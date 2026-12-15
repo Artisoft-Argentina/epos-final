@@ -5,16 +5,31 @@ Documentación de despliegue de EPOS. Los detalles de cada ambiente están en su
 
 ## Ambientes
 
-| Ambiente | Rama | Dominio | Base de datos | Runbook |
-|---|---|---|---|---|
-| **dev** | `dev` | `dev.artisoft-demo.store` | Postgres en Docker | [dev-qa/README.md](dev-qa/README.md) |
-| **qa** | `qa` | `qa.artisoft-demo.store` | Postgres en Docker | [dev-qa/README.md](dev-qa/README.md) |
-| **prod** | `main` | `epos.velto.ar` | Postgres **nativo** | [prod/README.md](prod/README.md) |
-| **demo** | `main` (réplica de prod, misma imagen `:prod`) | — | Postgres **nativo** | [prod/README.md](prod/README.md) en `/var/www/html/demo` |
-| **artisoft** | `main` (réplica de prod, misma imagen `:prod`) | `artisoft.velto.ar` | Postgres **nativo** | [prod/README.md](prod/README.md) en `/var/www/html/artisoft` |
-| **dev** | `main` (misma imagen `:prod`, mismo VPS) | `dev.velto.ar` | Postgres **nativo** | [prod/README.md](prod/README.md) en `/var/www/html/dev` |
+Un ambiente es **rama + tag de imagen + workflow** — no implica una infraestructura propia. El tenant (un
+deploy = una empresa, con su dominio y su base) es la unidad real de despliegue; ver más abajo dónde vive
+cada uno hoy.
 
-> dev y qa comparten un VPS; prod tiene el suyo dedicado.
+| Ambiente | Rama | Tag de imagen | Workflow | Config |
+|---|---|---|---|---|
+| **dev** | `dev` | `:dev` | `deploy-dev.yml` | `deployment-config.dev.json` |
+| **qa** | `qa` | `:qa` | `deploy-qa.yml` | `deployment-config.qa.json` |
+| **prod** | `main` | `:prod` (+ `:sha-<commit>`) | `deploy-prod.yml` | `deployment-config.prod.json` |
+
+**Estado real hoy** (verificado, no aspiracional): existe **un solo VPS** (`2.25.88.67`, IP de prod),
+que aloja los tenants `demo` y `dev` — ambos con Postgres **nativo** en ese host y la app en Docker. `qa`
+todavía **no se desplegó** en ningún lado. No existe (ni está planeado) un tenant "central" en
+`epos.velto.ar` — `prod` es el nombre del **ambiente** (rama `main`), no un tenant propio. `habitat` está
+en alta: DB, `.env`, compose, DNS/nginx/SSL y entrada en `deployment-config.prod.json` ya listos,
+pendiente el primer push a `main` que lo despliegue. `punto-compra-venta` queda para una segunda pasada.
+Detalle completo, con las fechas/commits de cada cambio, en [prod/README.md](prod/README.md).
+
+> ⚠️ El tenant `dev` (dominio `dev.velto.ar`, en el VPS de prod) y el **ambiente** CI/CD `dev` de la tabla
+> de arriba (rama `dev`, `deploy-dev.yml`, `deployment-config.dev.json` → `path: /var/www/html/dev`) usan
+> el mismo nombre pero **no sabemos si son la misma máquina** sin revisar el secret `VPS_HOST` del
+> Environment `dev` en GitHub. Ver el aviso en [prod/README.md](prod/README.md).
+
+- VPS nuevo desde cero → [vps-bootstrap.md](vps-bootstrap.md)
+- Sumar un tenant nuevo a un VPS existente → [nuevo-tenant.md](nuevo-tenant.md)
 
 ## Flujo de release
 
@@ -32,7 +47,7 @@ feature/xxx ──PR──► dev ──PR──► qa ──PR──► main
 - El VPS hace `docker pull` — **no compila**.
 - Tags: `:dev` / `:qa` / `:prod` (mutables, apuntan al último) + **`:sha-<commit>`** en prod (inmutable, para rollback).
 - El **código** va en la imagen; los **datos** (Postgres) y la **config** (`.env`) viven en el VPS y no se
-  reconstruyen — por eso los **backups** son imprescindibles (ver runbook de prod §8).
+  reconstruyen — por eso los **backups** son imprescindibles (ver [prod/README.md](prod/README.md), sección "Backups").
 
 ## Workflows (`.github/workflows/`)
 
@@ -43,32 +58,53 @@ feature/xxx ──PR──► dev ──PR──► qa ──PR──► main
 | `deploy-prod.yml` | push a `main` | build+push `:prod`+`:sha` → **aprobación** → un job por servidor de `deployment-config.prod.json` |
 
 En cada servidor: `cd path` → `beforeHooks` → `docker pull` → `compose up --wait` → `afterHooks`.
-`git pull` y el compose de dev/qa (`COMPOSE_FILE=docker-compose.prod.yml`) van en sus `beforeHooks`.
+
+> El `beforeHooks` está **vacío hoy en los tres JSON** (`dev`, `qa`, `prod`) — no hay `git pull` ni
+> `COMPOSE_FILE` automático. Hubo una versión anterior de `deployment-config.dev.json` con
+> `beforeHooks: "git config --global --add safe.directory /var/www/html/dev && git pull origin dev &&
+> export COMPOSE_FILE=docker-compose.prod.yml"`, pensada para un `docker-compose.prod.yml` (app + Postgres
+> + Redis en Docker) que existió en la raíz del repo — se vació el `beforeHooks` y se borró ese compose en
+> el commit `ec6dbbd` (2026-10-30). El modelo vigente para **los tres ambientes** es Postgres nativo + un
+> `docker-compose.yml` app-only escrito a mano en cada directorio del VPS (igual que `deploy/prod/docker-compose.yml`) — **no** se sincroniza con `git pull`, se edita directamente en el servidor.
 
 ### Matriz de servidores (`deploy/deployment-config.<env>.json`)
 
-Un archivo por ambiente (`dev`, `qa`, `prod`), cada uno una lista de servidores (una empresa = una entrada).
+Un archivo por ambiente (`dev`, `qa`, `prod`), cada uno una lista de servidores (un tenant = una entrada).
 La imagen se construye **una vez** y se despliega en paralelo a todos (`fail-fast: false`: si uno falla, los
-demás siguen).
+demás siguen). Hoy: `dev.json` y `qa.json` tienen 1 entrada cada uno (`dev` → `/var/www/html/dev`, `qa` →
+`/var/www/html/qa`); `prod.json` tiene `demo` y `habitat` (ni `dev` ni `artisoft` ni `punto-compra-venta`
+están ahí — ver [prod/README.md](prod/README.md) para el historial completo).
 
 ```json
 [
   {
-    "name": "velto",
+    "name": "demo",
     "ip": "",
     "username": "",
     "port": "22",
     "beforeHooks": "",
     "afterHooks": "",
-    "path": "/var/www/html/prod"
+    "path": "/var/www/html/demo"
+  },
+  {
+    "name": "habitat",
+    "ip": "",
+    "username": "",
+    "port": "22",
+    "beforeHooks": "",
+    "afterHooks": "",
+    "path": "/var/www/html/habitat"
   }
 ]
 ```
 - `name`: nombre del job en Actions.
-- `ip` / `username`: vacíos → usan los secrets `VPS_HOST` / `VPS_USER` del ambiente.
-- `path`: directorio del stack en el VPS (con su `docker-compose.yml` y `.env`, preparado según el runbook).
+- `ip` / `username`: vacíos → usan los secrets `VPS_HOST` / `VPS_USER` del Environment de GitHub que lleva
+  el nombre del ambiente (`dev`, `qa`, `production`).
+- `path`: directorio del tenant en el VPS (con su `docker-compose.yml` y `.env`, preparado según
+  [nuevo-tenant.md](nuevo-tenant.md)).
 - `beforeHooks` / `afterHooks`: comandos shell antes del `docker pull` / después del `compose up`. Corren en
-  el mismo shell, así que un `export` en `beforeHooks` afecta al compose.
+  el mismo shell, así que un `export` en `beforeHooks` afecta al compose. Hoy están vacíos en los tres
+  archivos (ver aviso arriba).
 - La clave es siempre `VPS_SSH_KEY` del ambiente → la pública de deploy tiene que estar en todos sus VPS.
 
 ## Migraciones
