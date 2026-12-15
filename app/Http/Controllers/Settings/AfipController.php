@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
-use App\Models\InitialSetting;
+use App\Models\Setting;
 use App\Services\Afip\AfipWebService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,27 +17,27 @@ class AfipController extends Controller
 
     public function index()
     {
-        $empresa  = InitialSetting::first();
-        $afipDir  = $this->afipDir();
+        $empresa = Setting::first();
+        $afipDir = $this->afipDir();
 
         return Inertia::render('settings/afip', [
             'config' => [
-                'cuit'        => $empresa?->cuit,
-                'ambiente'    => $empresa?->afip_ambiente ?? 'homologacion',
-                'punto_venta' => $empresa?->puntoventa ?? 1,
+                'cuit' => $empresa?->tax_id,
+                'ambiente' => $empresa?->afip_environment ?? 'homologacion',
+                'punto_venta' => $empresa?->pos_number ?? 1,
                 'cert_exists' => file_exists("{$afipDir}/cert.pem"),
-                'key_exists'  => file_exists("{$afipDir}/key.pem"),
-            ]
+                'key_exists' => file_exists("{$afipDir}/key.pem"),
+            ],
         ]);
     }
 
     public function healthCheck()
     {
         $results = [
-            'api_publica'   => $this->checkApiPublica(),
-            'wsfe'          => $this->checkWsfe(),
-            'padron'        => $this->checkPadron(),
-            'certificados'  => $this->checkCertificados(),
+            'api_publica' => $this->checkApiPublica(),
+            'wsfe' => $this->checkWsfe(),
+            'padron' => $this->checkPadron(),
+            'certificados' => $this->checkCertificados(),
         ];
 
         return response()->json($results);
@@ -57,11 +57,11 @@ class AfipController extends Controller
 
             $response = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $error    = curl_error($ch);
+            $error = curl_error($ch);
             curl_close($ch);
 
             if ($error) {
-                return ['status' => 'error', 'message' => 'Error de conexión: ' . $error];
+                return ['status' => 'error', 'message' => 'Error de conexión: '.$error];
             }
 
             if ($httpCode === 200) {
@@ -83,17 +83,17 @@ class AfipController extends Controller
         try {
             $afipDir = $this->afipDir();
 
-            if (!file_exists("{$afipDir}/cert.pem") || !file_exists("{$afipDir}/key.pem")) {
+            if (! file_exists("{$afipDir}/cert.pem") || ! file_exists("{$afipDir}/key.pem")) {
                 return ['status' => 'warning', 'message' => 'Certificados no configurados'];
             }
 
-            $afipWS     = new AfipWebService();
+            $afipWS = new AfipWebService;
             $reflection = new \ReflectionClass($afipWS);
-            $method     = $reflection->getMethod('getAuth');
+            $method = $reflection->getMethod('getAuth');
             $method->setAccessible(true);
             $auth = $method->invoke($afipWS, 'wsfe');
 
-            if (!empty($auth['token']) && !empty($auth['sign'])) {
+            if (! empty($auth['token']) && ! empty($auth['sign'])) {
                 return ['status' => 'ok', 'message' => 'Autenticación WSFE exitosa'];
             }
 
@@ -104,6 +104,7 @@ class AfipController extends Controller
             if (str_contains($message, 'no le permite actuar')) {
                 return ['status' => 'error', 'message' => 'CUIT configurado no coincide con certificados'];
             }
+
             return ['status' => 'error', 'message' => $message];
         }
     }
@@ -113,17 +114,17 @@ class AfipController extends Controller
         try {
             $afipDir = $this->afipDir();
 
-            if (!file_exists("{$afipDir}/cert.pem") || !file_exists("{$afipDir}/key.pem")) {
+            if (! file_exists("{$afipDir}/cert.pem") || ! file_exists("{$afipDir}/key.pem")) {
                 return ['status' => 'warning', 'message' => 'Certificados no configurados'];
             }
 
-            $afipWS     = new AfipWebService();
+            $afipWS = new AfipWebService;
             $reflection = new \ReflectionClass($afipWS);
-            $method     = $reflection->getMethod('getAuth');
+            $method = $reflection->getMethod('getAuth');
             $method->setAccessible(true);
             $auth = $method->invoke($afipWS, 'ws_sr_padron_a5');
 
-            if (!empty($auth['token']) && !empty($auth['sign'])) {
+            if (! empty($auth['token']) && ! empty($auth['sign'])) {
                 return ['status' => 'ok', 'message' => 'Autenticación Padrón exitosa'];
             }
 
@@ -134,68 +135,69 @@ class AfipController extends Controller
             if (str_contains($message, 'no le permite actuar')) {
                 return ['status' => 'error', 'message' => 'CUIT configurado no coincide con certificados'];
             }
+
             return ['status' => 'error', 'message' => $message];
         }
     }
 
     private function checkCertificados(): array
     {
-        $afipDir  = $this->afipDir();
+        $afipDir = $this->afipDir();
         $certPath = "{$afipDir}/cert.pem";
-        $keyPath  = "{$afipDir}/key.pem";
+        $keyPath = "{$afipDir}/key.pem";
 
         $certExists = file_exists($certPath);
-        $keyExists  = file_exists($keyPath);
+        $keyExists = file_exists($keyPath);
 
-        if (!$certExists || !$keyExists) {
+        if (! $certExists || ! $keyExists) {
             return [
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Faltan archivos de certificado',
                 'details' => [
                     'cert' => $certExists ? 'OK' : 'No encontrado',
-                    'key'  => $keyExists  ? 'OK' : 'No encontrado',
-                ]
+                    'key' => $keyExists ? 'OK' : 'No encontrado',
+                ],
             ];
         }
 
         try {
             $certContent = file_get_contents($certPath);
-            $certInfo    = openssl_x509_parse($certContent);
+            $certInfo = openssl_x509_parse($certContent);
 
-            if (!$certInfo) {
+            if (! $certInfo) {
                 return ['status' => 'error', 'message' => 'Certificado inválido o corrupto'];
             }
 
-            $validTo  = $certInfo['validTo_time_t'];
+            $validTo = $certInfo['validTo_time_t'];
             $daysLeft = floor(($validTo - time()) / 86400);
 
             if ($daysLeft < 0) {
-                return ['status' => 'error', 'message' => 'Certificado expirado hace ' . abs($daysLeft) . ' días'];
+                return ['status' => 'error', 'message' => 'Certificado expirado hace '.abs($daysLeft).' días'];
             }
 
             if ($daysLeft < 30) {
                 return [
-                    'status'  => 'warning',
+                    'status' => 'warning',
                     'message' => "Certificado expira en {$daysLeft} días",
                     'details' => [
-                        'subject'   => $certInfo['subject']['CN'] ?? 'N/A',
-                        'expires'   => date('d/m/Y', $validTo),
-                    ]
+                        'subject' => $certInfo['subject']['CN'] ?? 'N/A',
+                        'expires' => date('d/m/Y', $validTo),
+                    ],
                 ];
             }
 
             return [
-                'status'  => 'ok',
+                'status' => 'ok',
                 'message' => 'Certificados válidos',
                 'details' => [
-                    'subject'   => $certInfo['subject']['CN'] ?? 'N/A',
-                    'expires'   => date('d/m/Y', $validTo),
+                    'subject' => $certInfo['subject']['CN'] ?? 'N/A',
+                    'expires' => date('d/m/Y', $validTo),
                     'days_left' => $daysLeft,
-                ]
+                ],
             ];
 
         } catch (\Exception $e) {
-            return ['status' => 'error', 'message' => 'Error verificando certificado: ' . $e->getMessage()];
+            return ['status' => 'error', 'message' => 'Error verificando certificado: '.$e->getMessage()];
         }
     }
 
@@ -203,12 +205,12 @@ class AfipController extends Controller
     {
         $request->validate([
             'cert_file' => 'required|file',
-            'key_file'  => 'required|file',
+            'key_file' => 'required|file',
         ]);
 
         $afipDir = $this->afipDir();
 
-        if (!is_dir($afipDir)) {
+        if (! is_dir($afipDir)) {
             mkdir($afipDir, 0755, true);
         }
 

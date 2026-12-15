@@ -11,7 +11,7 @@ class EcommerceController extends Controller
 {
     public function index()
     {
-        $articulos = Product::with(['category', 'brand', 'images' => fn($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])->paginate(12);
+        $articulos = Product::with(['category', 'brand', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])->paginate(12);
 
         $cartCount = $this->getCartCount();
 
@@ -20,9 +20,9 @@ class EcommerceController extends Controller
 
     public function show(Product $articulo)
     {
-        $articulo->load(['category', 'brand', 'images' => fn($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')]);
+        $articulo->load(['category', 'brand', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')]);
 
-        $relacionados = Product::with(['images' => fn($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
+        $relacionados = Product::with(['images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
             ->where('category_id', $articulo->category_id)
             ->where('id', '!=', $articulo->id)
             ->limit(4)
@@ -38,7 +38,7 @@ class EcommerceController extends Controller
         $request->validate(['quantity' => 'required|integer|min:1']);
 
         $sessionId = session()->getId();
-        $userId    = auth()->id();
+        $userId = auth()->id();
 
         $cart = Cart::where('product_id', $articulo->id)
             ->where(function ($q) use ($userId, $sessionId) {
@@ -50,10 +50,10 @@ class EcommerceController extends Controller
             $cart->increment('quantity', $request->quantity);
         } else {
             Cart::create([
-                'user_id'    => $userId,
+                'user_id' => $userId,
                 'session_id' => $userId ? null : $sessionId,
                 'product_id' => $articulo->id,
-                'quantity'   => $request->quantity,
+                'quantity' => $request->quantity,
             ]);
         }
 
@@ -65,13 +65,14 @@ class EcommerceController extends Controller
     public function cart()
     {
         $sessionId = session()->getId();
-        $userId    = auth()->id();
+        $userId = auth()->id();
 
-        $cartItems = Cart::with(['product', 'product.images'])
+        $cartItems = Cart::with(['product.images', 'product.priceLists'])
             ->where(function ($q) use ($userId, $sessionId) {
                 $userId ? $q->where('user_id', $userId) : $q->where('session_id', $sessionId);
             })
-            ->get();
+            ->get()
+            ->each->resolveProductPrice();
 
         return Inertia::render('ecommerce/cart', compact('cartItems'));
     }
@@ -79,7 +80,7 @@ class EcommerceController extends Controller
     public function clearCart()
     {
         $sessionId = session()->getId();
-        $userId    = auth()->id();
+        $userId = auth()->id();
 
         Cart::where(function ($q) use ($userId, $sessionId) {
             $userId ? $q->where('user_id', $userId) : $q->where('session_id', $sessionId);
@@ -108,7 +109,7 @@ class EcommerceController extends Controller
     private function getCartCount(): int
     {
         $sessionId = session()->getId();
-        $userId    = auth()->id();
+        $userId = auth()->id();
 
         return Cart::where(function ($q) use ($userId, $sessionId) {
             $userId ? $q->where('user_id', $userId) : $q->where('session_id', $sessionId);
@@ -117,13 +118,17 @@ class EcommerceController extends Controller
 
     private function authorizeCartItem(Cart $cartItem): void
     {
-        $userId    = auth()->id();
+        $userId = auth()->id();
         $sessionId = session()->getId();
 
         if ($userId) {
-            if ($cartItem->user_id !== $userId) abort(403);
+            if ($cartItem->user_id !== $userId) {
+                abort(403);
+            }
         } else {
-            if ($cartItem->session_id !== $sessionId) abort(403);
+            if ($cartItem->session_id !== $sessionId) {
+                abort(403);
+            }
         }
     }
 

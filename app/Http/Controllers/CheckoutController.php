@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SaleCondition;
+use App\Enums\SaleType;
 use App\Models\Cart;
-use App\Models\Factura;
-use App\Models\FacturaPago;
-use App\Models\Cliente;
+use App\Models\Customer;
+use App\Models\SalePayment;
+use App\Models\Setting;
+use App\Services\SaleService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use MercadoPago\Client\Payment\PaymentClient;
@@ -14,37 +19,25 @@ use MercadoPago\MercadoPagoConfig;
 
 class CheckoutController extends Controller
 {
+    public function __construct(private readonly SaleService $saleService) {}
+
     public function index()
     {
-        if (!auth()->check()) {
+        if (! auth()->check()) {
             // Guardar URL de retorno y redirigir a login
             session(['url.intended' => route('checkout.index')]);
+
             return redirect()->route('login')->with('message', 'Inicia sesión para continuar con tu compra');
         }
 
-        $sessionId = session()->getId();
-        $userId = auth()->id();
-
-        $cartItems = Cart::with(['articulo', 'articulo.imagenes'])
-            ->where(function ($query) use ($userId, $sessionId) {
-                if ($userId) {
-                    $query->where('user_id', $userId);
-                } else {
-                    $query->where('session_id', $sessionId);
-                }
-            })
-            ->get();
+        $cartItems = $this->cartItems();
 
         if ($cartItems->isEmpty()) {
             return redirect()->route('cart.index')->with('error', 'Tu carrito está vacío');
         }
 
-        $total = $cartItems->sum(function ($cartItem) {
-            return $cartItem->articulo->precio * $cartItem->quantity;
-        });
-
-        $empresa   = \App\Models\InitialSetting::first();
-        $publicKey = $empresa?->mp_public_key ?: config('mercadopago.public_key');
+        $total = $this->cartTotal($cartItems);
+        $publicKey = Setting::first()?->mp_public_key ?: config('mercadopago.public_key');
 
         return Inertia::render('ecommerce/checkout', compact('cartItems', 'total', 'publicKey'));
     }
@@ -58,97 +51,53 @@ class CheckoutController extends Controller
             'issuer_id' => 'nullable',
         ]);
 
-        if (!auth()->check()) {
+        if (! auth()->check()) {
             return redirect()->route('login')->with('error', 'Debes iniciar sesión para realizar el pago');
         }
 
+        $cartItems = $this->cartItems();
+
+        if ($cartItems->isEmpty()) {
+            return redirect()->route('cart.index')->with('error', 'Tu carrito está vacío');
+        }
+
         try {
-            $mpConfig    = \App\Models\InitialSetting::first();
-            $accessToken = $mpConfig?->mp_access_token ?: config('mercadopago.access_token');
-            MercadoPagoConfig::setAccessToken($accessToken);
+            $this->configureMercadoPago();
 
-            $sessionId = session()->getId();
-            $userId = auth()->id();
+            $user = auth()->user();
+            $setting = Setting::first();
 
-            $cartItems = Cart::with(['articulo', 'articulo.imagenes'])
-                ->where(function ($query) use ($userId, $sessionId) {
-                    if ($userId) {
-                        $query->where('user_id', $userId);
-                    } else {
-                        $query->where('session_id', $sessionId);
-                    }
-                })
-                ->get();
+            $customer = Customer::firstOrCreate(
+                ['email' => $user->email],
+                [
+                    'business_name' => $user->name,
+                    'tax_status' => 'Consumidor Final',
+                ]
+            );
 
-            $total = $cartItems->sum(function ($cartItem) {
-                return $cartItem->articulo->precio * $cartItem->quantity;
-            });
+            $sale = $this->saleService->create([
+                'customer_id' => $customer->id,
+                'sale_type' => SaleType::Ecommerce->value,
+                'point_of_sale_id' => $setting?->default_ecommerce_point_of_sale_id,
+                'warehouse_id' => $setting?->default_ecommerce_warehouse_id,
+                'items' => $cartItems->map(fn (Cart $item) => [
+                    'product_id' => $item->product_id,
+                    'quantity' => $item->quantity,
+                    'price' => $item->product->price,
+                ])->all(),
+            ], $user);
 
-            $userEmail = auth()->user()->email;
-            $client = Cliente::where('email', $userEmail)->first();
-            
-            if (!$client) {
-                $client = Cliente::create([
-                    'razonsocial' => auth()->user()->name,
-                    'email' => $userEmail,
-                    'direccion' => '',
-                    'telefono' => '',
-                    'condicioniva' => 'Consumidor Final',
-                ]);
-            }
-
-            $factura = Factura::create([
-                'user_id' => $userId,
-                'cliente_id' => $client->id,
-                'numfactura' => time() + $userId,
-                'ptoventa' => 1,
-                'codcomprobante' => 6,
-                'letracomprobante' => 'B',
-                'cuit' => $client->documentounico ?? 0,
-                'total' => $total,
-                'subtotal' => $total,
-                'bonificacion' => 0,
-                'recargo' => 0,
-                'descuento' => 0,
-                'pagada' => 'NO',
-                'condicionventa' => 'Contado',
-                'tipo_venta' => 'ecommerce',
-                'fecha' => now()->format('Y-m-d'),
-            ]);
-
-            foreach ($cartItems as $cartItem) {
-                $factura->articulos()->attach($cartItem->articulo_id, [
-                    'codprov' => '',
-                    'codarticulo' => $cartItem->articulo->codarticulo ?? '',
-                    'articulo' => $cartItem->articulo->articulo,
-                    'medida' => $cartItem->articulo->medida ?? 'UN',
-                    'cantidad' => $cartItem->quantity,
-                    'bonificacion' => 0,
-                    'alicuota' => $cartItem->articulo->alicuota ?? 21,
-                    'preciounitario' => $cartItem->articulo->precio,
-                    'subtotal' => $cartItem->quantity * $cartItem->articulo->precio,
-                ]);
-
-                // Crear entrega pendiente para e-commerce
-                \App\Models\Entrega::create([
-                    'factura_id' => $factura->id,
-                    'articulo_id' => $cartItem->articulo_id,
-                    'cantidad' => $cartItem->quantity,
-                    'fecha_entrega' => now()->addDays(3),
-                    'observaciones' => 'Entrega pendiente - Compra e-commerce',
-                    'estado' => 'pendiente',
-                ]);
-            }
+            $total = (float) $sale->total;
 
             $payment = [
-                'transaction_amount' => (float) $total,
+                'transaction_amount' => $total,
                 'token' => $request->token,
                 'description' => 'Compra en tienda online',
                 'installments' => (int) $request->installments,
                 'payment_method_id' => $request->payment_method_id,
-                'external_reference' => (string) $factura->id,
+                'external_reference' => (string) $sale->id,
                 'payer' => [
-                    'email' => auth()->user()->email,
+                    'email' => $user->email,
                 ],
             ];
 
@@ -160,25 +109,21 @@ class CheckoutController extends Controller
             $createdPayment = $client->create($payment);
 
             if ($createdPayment->status === 'approved') {
-                // Crear el pago completo
-                FacturaPago::create([
-                    'factura_id' => $factura->id,
-                    'monto' => $total,
-                    'metodo_pago' => 'MercadoPago',
-                    'fecha_pago' => now()->format('Y-m-d'),
-                    'observaciones' => 'Pago ecommerce - ID: ' . $createdPayment->id,
-                ]);
+                DB::transaction(function () use ($sale, $total, $user, $createdPayment) {
+                    SalePayment::create([
+                        'sale_id' => $sale->id,
+                        'amount' => $total,
+                        'payment_method' => 'mercadopago',
+                        'payment_date' => now(),
+                        'notes' => 'Pago ecommerce - ID: '.$createdPayment->id,
+                        'user_id' => $user->id,
+                    ]);
 
-                // Cambiar estado de factura a pagada
-                $factura->update(['pagada' => 'SI']);
+                    $sale->sale_condition = SaleCondition::Cash;
+                    $sale->recalcPaymentStatus();
 
-                Cart::where(function ($query) use ($userId, $sessionId) {
-                    if ($userId) {
-                        $query->where('user_id', $userId);
-                    } else {
-                        $query->where('session_id', $sessionId);
-                    }
-                })->delete();
+                    Cart::where('user_id', $user->id)->delete();
+                });
 
                 return redirect()->route('checkout.success', ['payment_id' => $createdPayment->id]);
             }
@@ -192,10 +137,10 @@ class CheckoutController extends Controller
         } catch (\Exception $e) {
             Log::error('Error en pago', [
                 'message' => $e->getMessage(),
-                'user_id' => $userId ?? null,
+                'user_id' => auth()->id(),
             ]);
 
-            return redirect()->route('checkout.failure')->with('error', 'Error al procesar el pago: ' . $e->getMessage());
+            return redirect()->route('checkout.failure')->with('error', 'Error al procesar el pago: '.$e->getMessage());
         }
     }
 
@@ -223,13 +168,11 @@ class CheckoutController extends Controller
     public function getPaymentStatus($paymentId)
     {
         try {
-            $mpConfig    = \App\Models\InitialSetting::first();
-            $accessToken = $mpConfig?->mp_access_token ?: config('mercadopago.access_token');
-            MercadoPagoConfig::setAccessToken($accessToken);
-            
-            $client = new PaymentClient();
+            $this->configureMercadoPago();
+
+            $client = new PaymentClient;
             $payment = $client->get($paymentId);
-            
+
             return response()->json([
                 'id' => $payment->id,
                 'status' => $payment->status,
@@ -239,12 +182,33 @@ class CheckoutController extends Controller
                 'date_created' => $payment->date_created,
                 'date_approved' => $payment->date_approved,
             ]);
-            
+
         } catch (\Exception $e) {
             return response()->json([
                 'error' => 'No se pudo consultar el pago',
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 404);
         }
+    }
+
+    private function configureMercadoPago(): void
+    {
+        MercadoPagoConfig::setAccessToken(
+            (string) (Setting::first()?->mp_access_token ?: config('mercadopago.access_token'))
+        );
+    }
+
+    /** Carrito del usuario logueado, con el precio online ya resuelto en cada producto. */
+    private function cartItems(): Collection
+    {
+        return Cart::with(['product.images', 'product.priceLists'])
+            ->where('user_id', auth()->id())
+            ->get()
+            ->each->resolveProductPrice();
+    }
+
+    private function cartTotal(Collection $cartItems): float
+    {
+        return round($cartItems->sum(fn (Cart $item) => $item->product->price * $item->quantity), 2);
     }
 }

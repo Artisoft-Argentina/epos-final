@@ -2,29 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Factura;
-use App\Models\Cliente;
+use App\Models\Customer;
+use App\Models\Sale;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class UserPurchaseController extends Controller
 {
-    public function index()
+    public function index(Request $request): Response
     {
-        $user = auth()->user();
-        
-        $client = Cliente::where('email', $user->email)->first();
-        
-        $facturas = collect();
-        if ($client) {
-            $facturas = Factura::where('cliente_id', $client->id)
-                ->with(['articulos', 'pagos'])
-                ->orderBy('created_at', 'desc')
-                ->get();
-        }
-        
+        $customer = Customer::where('email', $request->user()->email)->first();
+
+        $sales = $customer
+            ? Sale::where('customer_id', $customer->id)
+                ->with(['products', 'payments'])
+                ->latest()
+                ->get()
+            : collect();
+
         return Inertia::render('user/purchases', [
-            'facturas' => $facturas
+            'sales' => $sales,
         ]);
     }
 }

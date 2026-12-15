@@ -2,12 +2,19 @@ import AppLayout from '@/layouts/app-layout';
 import { Head } from '@inertiajs/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-interface Factura {
+const PAYMENT_STATUS = {
+    pending: { label: 'Pendiente', className: 'bg-yellow-100 text-yellow-800' },
+    partial: { label: 'Parcial', className: 'bg-blue-100 text-blue-800' },
+    paid: { label: 'Pagada', className: 'bg-green-100 text-green-800' },
+    cancelled: { label: 'Cancelada', className: 'bg-red-100 text-red-800' },
+};
+
+interface Sale {
     id: string;
     invoice_number: string;
     date: string;
     total: number;
-    payment_status: string;
+    payment_status: keyof typeof PAYMENT_STATUS;
     products: Array<{
         id: string;
         pivot: {
@@ -20,17 +27,17 @@ interface Factura {
 }
 
 interface Props {
-    facturas: Factura[];
+    sales: Sale[];
 }
 
-export default function UserPurchases({ facturas }: Props) {
+export default function UserPurchases({ sales }: Props) {
     return (
         <AppLayout>
             <Head title="Mis Compras" />
             <div className="container mx-auto px-4 py-8">
                 <h1 className="text-3xl font-bold mb-8">Mis Compras</h1>
 
-                {facturas.length === 0 ? (
+                {sales.length === 0 ? (
                     <Card>
                         <CardContent className="py-8 text-center">
                             <p className="text-gray-500">No tienes compras registradas</p>
@@ -38,19 +45,19 @@ export default function UserPurchases({ facturas }: Props) {
                     </Card>
                 ) : (
                     <div className="space-y-6">
-                        {facturas.map((factura) => (
-                            <Card key={factura.id}>
+                        {sales.map((sale) => (
+                            <Card key={sale.id}>
                                 <CardHeader>
                                     <CardTitle className="flex justify-between items-center">
-                                        <span>Factura #{factura.invoice_number}</span>
+                                        <span>Factura #{sale.invoice_number}</span>
                                         <span className="text-sm font-normal text-gray-500">
-                                            {new Date(factura.date).toLocaleDateString()}
+                                            {new Date(sale.date).toLocaleDateString()}
                                         </span>
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
                                     <div className="space-y-4">
-                                        {factura.products.map((p) => (
+                                        {sale.products.map((p) => (
                                             <div key={p.id} className="flex justify-between items-center border-b pb-2">
                                                 <div>
                                                     <p className="font-medium">{p.pivot.name}</p>
@@ -66,17 +73,13 @@ export default function UserPurchases({ facturas }: Props) {
                                         <div className="flex justify-between items-center pt-4 border-t-2">
                                             <span className="text-xl font-bold">Total:</span>
                                             <span className="text-xl font-bold">
-                                                ${Number(factura.total).toFixed(2)}
+                                                ${Number(sale.total).toFixed(2)}
                                             </span>
                                         </div>
                                         <div className="flex justify-between items-center">
                                             <span>Estado:</span>
-                                            <span className={`px-3 py-1 rounded ${
-                                                factura.payment_status === 'SI'
-                                                    ? 'bg-green-100 text-green-800'
-                                                    : 'bg-yellow-100 text-yellow-800'
-                                            }`}>
-                                                {factura.payment_status === 'SI' ? 'Pagada' : 'Pendiente'}
+                                            <span className={`px-3 py-1 rounded ${PAYMENT_STATUS[sale.payment_status].className}`}>
+                                                {PAYMENT_STATUS[sale.payment_status].label}
                                             </span>
                                         </div>
                                     </div>

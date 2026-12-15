@@ -121,7 +121,7 @@ export default function AsistenteComprasIndex() {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                 },
                 body: JSON.stringify({
-                    items: result.items,
+                    items: result.items.filter((item: any) => item.encontrado),
                     supplier_id: null,
                 }),
             });
