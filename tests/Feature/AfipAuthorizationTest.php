@@ -182,11 +182,6 @@ it('no llama a ARCA si la venta no se puede facturar', function (Closure $makeSa
     'factura A sin CUIT' => [fn () => makeSale(['tax_status' => 'RI', 'dni' => '12345678']), 'necesita un CUIT'],
     'sin artículos' => [fn () => makeSale(lines: [], sale: ['total' => 100]), 'no tiene artículos'],
     'alícuota inexistente' => [fn () => makeSale(lines: [[100, 19]]), 'alícuota de IVA'],
-    'empresa monotributista' => [function () {
-        Setting::first()->update(['tax_status' => 'Monotributo']);
-
-        return makeSale();
-    }, 'factura C'],
 ]);
 
 it('no vuelve a emitir una factura ya autorizada', function () {
@@ -233,6 +228,35 @@ it('reparte el recargo entre las alícuotas según su peso', function () {
     expect($this->arca->sent[0]['body'])
         ->toContain('<Id>5</Id><BaseImp>110.00</BaseImp><Importe>23.10</Importe>')
         ->toContain('<Id>4</Id><BaseImp>110.00</BaseImp><Importe>11.55</Importe>');
+});
+
+it('emite factura C si la empresa es monotributista o exenta', function (string $status, array $customer) {
+    Setting::first()->update(['tax_status' => $status]);
+    $sale = makeSale($customer, [[121, 21], [110.5, 10.5]], ['surcharge' => 10]);
+
+    authorizeSale($sale)->assertSessionHas('success');
+
+    expect($this->arca->sent[0])
+        ->toMatchArray(['CbteTipo' => '11', 'ImpTotal' => '241.50', 'ImpNeto' => '241.50', 'ImpIVA' => '0.00'])
+        ->and($this->arca->sent[0]['body'])->not->toContain('<Iva>');
+    expect($sale->fresh())->voucher_letter->toBe('C')->voucher_code->toBe(11)->invoice_number->toBe(1);
+})->with([
+    'monotributo a consumidor' => ['Monotributo', []],
+    'monotributo a inscripto' => ['Monotributo', ['tax_status' => 'RI', 'tax_id' => '30678901236']],
+    'exento' => ['Exento', ['dni' => '12345678']],
+]);
+
+it('el PDF de la factura C no discrimina IVA', function () {
+    $sale = makeSale(sale: ['voucher_letter' => 'C', 'cae' => '1', 'surcharge' => 10]);
+
+    $html = fn () => view('pdf.factura', ['factura' => $sale->fresh(['customer', 'products']), 'empresa' => Setting::first()])->render();
+
+    // 1 artículo + 9 filas vacías, todas con las mismas 7 columnas.
+    expect(substr_count($html(), '<td>&nbsp;</td>'))->toBe(63);
+    expect($html())->toContain('Cód. 11')->toContain('Recargo')->not->toContain('IVA 21%')->not->toContain('21.00%');
+
+    $sale->update(['voucher_letter' => 'B']);
+    expect($html())->toContain('IVA 21%');
 });
 
 it('muestra el motivo si ARCA rechaza y permite corregir y reintentar', function () {

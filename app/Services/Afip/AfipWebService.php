@@ -491,12 +491,15 @@ XML);
      */
     public function solicitarCae(array $datos, int $numero): array
     {
-        $iva = '';
+        $alicuotas = '';
         foreach ($datos['Iva'] as $alicuota) {
-            $iva .= "<ar:AlicIva><ar:Id>{$alicuota['Id']}</ar:Id>"
+            $alicuotas .= "<ar:AlicIva><ar:Id>{$alicuota['Id']}</ar:Id>"
                 ."<ar:BaseImp>{$this->amount($alicuota['BaseImp'])}</ar:BaseImp>"
                 ."<ar:Importe>{$this->amount($alicuota['Importe'])}</ar:Importe></ar:AlicIva>";
         }
+
+        // ARCA rechaza el nodo Iva en los comprobantes C, incluso vacío.
+        $iva = $alicuotas === '' ? '' : "<ar:Iva>{$alicuotas}</ar:Iva>";
 
         $result = $this->callWsfe('FECAESolicitar', <<<XML
             <ar:FeCAEReq>
@@ -522,7 +525,7 @@ XML);
                         <ar:MonId>{$datos['MonId']}</ar:MonId>
                         <ar:MonCotiz>{$datos['MonCotiz']}</ar:MonCotiz>
                         <ar:CondicionIVAReceptorId>{$datos['CondicionIVAReceptor']}</ar:CondicionIVAReceptorId>
-                        <ar:Iva>{$iva}</ar:Iva>
+                        {$iva}
                     </ar:FECAEDetRequest>
                 </ar:FeDetReq>
             </ar:FeCAEReq>

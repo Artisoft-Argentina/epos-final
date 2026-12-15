@@ -14,9 +14,8 @@ use RuntimeException;
 
 class AfipService
 {
-    private const VOUCHER_A = 1;
-
-    private const VOUCHER_B = 6;
+    /** Letra → código de comprobante de ARCA. */
+    private const VOUCHER_TYPES = ['A' => 1, 'B' => 6, 'C' => 11];
 
     private const DOC_CUIT = 80;
 
@@ -146,7 +145,7 @@ class AfipService
         $sale->update([
             'invoice_number' => $result['numero'],
             'voucher_code' => $result['tipo'],
-            'voucher_letter' => $result['tipo'] === self::VOUCHER_A ? 'A' : 'B',
+            'voucher_letter' => array_search($result['tipo'], self::VOUCHER_TYPES, true),
             'cae' => $result['cae'],
             'cae_expiration' => CarbonImmutable::createFromFormat('!Ymd', $result['vencimiento_cae']),
             'afip_authorized' => true,
@@ -158,35 +157,35 @@ class AfipService
     /** @return array<string, mixed> */
     private function buildVoucher(Sale $sale): array
     {
-        $issuer = strtolower((string) Setting::first()?->tax_status);
-        if (str_contains($issuer, 'monotribut') || str_contains($issuer, 'exento')) {
-            throw new RuntimeException('Tu empresa debe emitir factura C y todavía no está disponible.');
-        }
-
         $total = round((float) $sale->total, 2);
         if ($total <= 0) {
             throw new RuntimeException('El total de la venta debe ser mayor a 0.');
         }
 
-        $type = Sale::resolveVoucherLetter($sale->customer) === 'A' ? self::VOUCHER_A : self::VOUCHER_B;
+        $letter = Sale::resolveVoucherLetter($sale->customer, Setting::first());
         [$docType, $docNumber] = $this->customerDocument($sale);
 
-        if ($type === self::VOUCHER_A && $docType !== self::DOC_CUIT) {
+        if ($letter === 'A' && $docType !== self::DOC_CUIT) {
             throw new RuntimeException('Para emitir factura A el cliente necesita un CUIT válido. Completalo en su ficha.');
         }
 
-        $taxes = $this->taxBreakdown($sale, $total);
+        if ($sale->products->isEmpty()) {
+            throw new RuntimeException('La venta no tiene artículos para facturar.');
+        }
+
+        // El comprobante C no discrimina IVA: el neto es el total y no lleva alícuotas.
+        $taxes = $letter === 'C' ? [] : $this->taxBreakdown($sale, $total);
 
         return [
             'PtoVta' => (int) $sale->pos_number,
-            'CbteTipo' => $type,
+            'CbteTipo' => self::VOUCHER_TYPES[$letter],
             'Concepto' => 1,
             'DocTipo' => $docType,
             'DocNro' => $docNumber,
             'CbteFch' => $sale->date->format('Ymd'),
             'ImpTotal' => $total,
             'ImpTotConc' => 0,
-            'ImpNeto' => round(array_sum(array_column($taxes, 'BaseImp')), 2),
+            'ImpNeto' => $letter === 'C' ? $total : round(array_sum(array_column($taxes, 'BaseImp')), 2),
             'ImpOpEx' => 0,
             'ImpTrib' => 0,
             'ImpIVA' => round(array_sum(array_column($taxes, 'Importe')), 2),

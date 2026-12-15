@@ -276,9 +276,9 @@ Solo disponible si la entrega está en estado `pendiente`. No afecta stock.
    | Responsable Inscripto | Monotributista | 1 | Factura A |
    | Responsable Inscripto | Exento | 6 | Factura B |
    | Responsable Inscripto | Consumidor Final | 6 | Factura B |
-   | Monotributista / Exento | Cualquiera | 11 | Factura C (pendiente: hoy se bloquea con un aviso) |
+   | Monotributista / Exento | Cualquiera | 11 | Factura C |
 
-3. Se calcula el desglose de IVA por alícuota desde los artículos. El recargo y el descuento de la venta se reparten entre las alícuotas según su peso, de modo que neto + IVA = total.
+3. Se calcula el desglose de IVA por alícuota desde los artículos. El recargo y el descuento de la venta se reparten entre las alícuotas según su peso, de modo que neto + IVA = total. La factura C no discrimina IVA: `ImpNeto = total`, `ImpIVA = 0` y sin alícuotas.
 4. Se determina el documento del cliente: CUIT (tipo 80), DNI (tipo 96) o sin identificación (tipo 99). La factura A exige CUIT.
 5. Se bloquea la numeración del punto de venta, se pide a ARCA el último número y se guarda en `afip_voucher` el comprobante que se va a enviar (`tipo-puntoVenta-número`).
 6. Si ARCA lo autoriza, se actualiza la venta con `cae`, `cae_expiration`, `invoice_number` (número oficial), `voucher_code`, `voucher_letter` y `afip_authorized = true`. Si lo rechaza, se borra `afip_voucher`.

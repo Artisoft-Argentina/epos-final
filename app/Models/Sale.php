@@ -170,12 +170,17 @@ class Sale extends Model
     }
 
     /**
-     * Deriva la letra de comprobante (A/B) según la condición IVA del cliente.
+     * Deriva la letra de comprobante: C si la empresa es monotributista o exenta;
+     * si no, A o B según la condición IVA del cliente.
      * Maneja tanto los códigos cortos (RI/MO/CF/EX de seeders) como los
      * strings largos que guarda el formulario ('Responsable Inscripto', etc.).
      */
-    public static function resolveVoucherLetter(?Customer $customer): string
+    public static function resolveVoucherLetter(?Customer $customer, ?Setting $issuer = null): string
     {
+        if ($issuer?->issuesVoucherC()) {
+            return 'C';
+        }
+
         $status = $customer?->tax_status;
         if (! $status) {
             return 'B';

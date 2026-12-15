@@ -11,6 +11,7 @@ use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SalePayment;
+use App\Models\Setting;
 use App\Models\Stock;
 use App\Models\Warehouse;
 use App\Services\AfipService;
@@ -74,6 +75,7 @@ class SaleController extends Controller
             // Solo artículos activos: uno dado de baja no debe poder venderse.
             'products' => Product::active()->with(['category', 'brand', 'priceLists', 'images'])->get(),
             'priceLists' => $priceLists,
+            'issuesVoucherC' => (bool) Setting::first()?->issuesVoucherC(),
             'defaultPosList' => $defaultPosList,
             'pointsOfSale' => $pointsOfSale,
             'warehouses' => $warehouses,

@@ -11,6 +11,7 @@ use App\Models\PointOfSale;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SalePayment;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +45,7 @@ class SaleService
                 throw new RuntimeException('No hay un punto de venta configurado.');
             }
 
-            $letter = Sale::resolveVoucherLetter($customer);
+            $letter = Sale::resolveVoucherLetter($customer, Setting::first());
             $invoiceNumber = $this->invoiceNumberService->next($pos, $letter);
             $warehouseId = $this->resolveSaleWarehouseId($data, $pos);
 

@@ -111,7 +111,9 @@
                     <th style="width: 8%;">U. Medida</th>
                     <th style="width: 12%;">Precio Unit.</th>
                     <th style="width: 8%;">% Bonif.</th>
-                    <th style="width: 6%;">IVA</th>
+                    @if($factura->voucher_letter !== 'C')
+                        <th style="width: 6%;">IVA</th>
+                    @endif
                     <th style="width: 8%;">Subtotal</th>
                 </tr>
             </thead>
@@ -124,20 +126,17 @@
                     <td class="text-center">{{ $product->unit }}</td>
                     <td class="text-right">${{ number_format($product->pivot->unit_price, 2) }}</td>
                     <td class="text-center">{{ number_format($product->pivot->discount, 2) }}%</td>
-                    <td class="text-center">{{ $product->pivot->tax_rate }}%</td>
+                    @if($factura->voucher_letter !== 'C')
+                        <td class="text-center">{{ $product->pivot->tax_rate }}%</td>
+                    @endif
                     <td class="text-right">${{ number_format($product->pivot->subtotal, 2) }}</td>
                 </tr>
                 @endforeach
                 @for($i = count($factura->products); $i < 10; $i++)
                 <tr>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
+                    @foreach(range(1, $factura->voucher_letter === 'C' ? 7 : 8) as $column)
+                        <td>&nbsp;</td>
+                    @endforeach
                 </tr>
                 @endfor
             </tbody>
@@ -150,10 +149,25 @@
                     <td><strong>Subtotal</strong></td>
                     <td class="text-right">${{ number_format($factura->subtotal, 2) }}</td>
                 </tr>
+                @if($factura->voucher_letter !== 'C')
                 <tr>
                     <td><strong>IVA 21%</strong></td>
                     <td class="text-right">${{ number_format($factura->total - $factura->subtotal, 2) }}</td>
                 </tr>
+                @else
+                    @if($factura->surcharge > 0)
+                    <tr>
+                        <td><strong>Recargo</strong></td>
+                        <td class="text-right">${{ number_format($factura->surcharge, 2) }}</td>
+                    </tr>
+                    @endif
+                    @if($factura->additional_discount > 0)
+                    <tr>
+                        <td><strong>Descuento</strong></td>
+                        <td class="text-right">-${{ number_format($factura->additional_discount, 2) }}</td>
+                    </tr>
+                    @endif
+                @endif
                 <tr>
                     <td><strong>Importe Otros Tributos</strong></td>
                     <td class="text-right">$ 0,00</td>
