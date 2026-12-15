@@ -1,7 +1,13 @@
 # Flujos del Sistema — EPOS
 
+> ⚠️ **Desactualizado**: este documento describe la arquitectura **multi-tenant** (`stancl/tenancy`, Panel
+> Central/Landlord) de una etapa anterior. Se quitó: hoy EPOS es **single-tenant** por código (un deploy =
+> una empresa); lo que hoy se opera como "varios tenants" es a nivel de infraestructura (varios deploys en
+> un mismo VPS, ver `deploy/`), no el paquete de tenancy. Para la arquitectura actual, ver
+> [CLAUDE.md](../CLAUDE.md).
+
 **Última actualización:** 2026-04-01
-**Stack:** Laravel 12 + React 19 + Inertia.js + Multitenancy (Stancl)
+**Stack:** Laravel 12 + React 19 + Inertia.js + Multitenancy (Stancl) — histórico, ver aviso arriba
 
 ---
 

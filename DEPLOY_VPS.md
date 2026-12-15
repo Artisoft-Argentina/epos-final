@@ -1,6 +1,6 @@
 # EPOS — Despliegue en VPS Hostinger
 
-> ⚠️ **Desactualizado**: describe el deploy **multi-tenant** (wildcard SSL por subdominio, `tenants:migrate`). Esa arquitectura se quitó — EPOS es single-tenant. El runbook vigente, probado contra el deploy real, es [deploy/prod/README.md](deploy/prod/README.md) (prod, Postgres nativo) y [deploy/dev-qa/README.md](deploy/dev-qa/README.md) (dev/qa, Postgres en Docker). Este archivo queda como referencia histórica.
+> ⚠️ **Desactualizado**: describe el deploy con el paquete de multi-tenancy (`stancl/tenancy`: wildcard SSL por subdominio, `tenants:migrate`, una DB por tenant con nombre UUID). Ese paquete se quitó — EPOS es single-tenant por código; lo que hoy se llama "multi-tenant" es **operativo**: varios deploys single-tenant (uno por empresa/tenant, su propia base en el mismo cluster Postgres nativo) conviviendo en un mismo VPS. El runbook vigente, probado contra el deploy real, es [deploy/README.md](deploy/README.md) (índice), con [deploy/vps-bootstrap.md](deploy/vps-bootstrap.md) (VPS nuevo, una vez), [deploy/nuevo-tenant.md](deploy/nuevo-tenant.md) (sumar un tenant, repetible) y [deploy/prod/README.md](deploy/prod/README.md) (estado real de tenants + operación del VPS de prod). Este archivo queda como referencia histórica.
 
 > Guía completa para poner EPOS en producción en un VPS de Hostinger.
 > Al final tendrás el sistema corriendo con HTTPS, multitenant funcional
