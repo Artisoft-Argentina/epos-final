@@ -10,11 +10,15 @@ class GroqService
 
     public function __construct()
     {
-        $this->apiKey = config('telegram-agents.groq.api_key');
+        $this->apiKey = (string) config('telegram-agents.groq.api_key');
     }
 
     public function chat(array $messages, array $tools = []): array
     {
+        if (! $this->isAvailable()) {
+            throw new \Exception('El asistente de IA no está configurado: falta la clave GROQ_API_KEY.');
+        }
+
         $payload = [
             'model' => 'llama-3.3-70b-versatile',
             'messages' => $messages,
@@ -22,7 +26,7 @@ class GroqService
             'max_tokens' => 1000,
         ];
 
-        if (!empty($tools)) {
+        if (! empty($tools)) {
             $payload['tools'] = $tools;
             $payload['tool_choice'] = 'auto';
         }
@@ -34,13 +38,13 @@ class GroqService
             ])
             ->post('https://api.groq.com/openai/v1/chat/completions', $payload);
 
-        if (!$response->successful()) {
-            throw new \Exception('HTTP ' . $response->status() . ': ' . $response->body());
+        if (! $response->successful()) {
+            throw new \Exception('HTTP '.$response->status().': '.$response->body());
         }
 
         $data = $response->json();
         $choice = $data['choices'][0] ?? [];
-        
+
         return [
             'content' => $choice['message']['content'] ?? null,
             'role' => 'assistant',
@@ -51,6 +55,6 @@ class GroqService
 
     public function isAvailable(): bool
     {
-        return !empty($this->apiKey);
+        return ! empty($this->apiKey);
     }
 }

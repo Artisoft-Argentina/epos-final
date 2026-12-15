@@ -6,13 +6,18 @@ use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\AI\GroqService;
 use App\Services\PdfProcessorService;
 use Database\Seeders\InitSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Support\Facades\Http;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // Como en una instalación nueva: sin clave de IA la pantalla tiene que funcionar igual.
+    config(['telegram-agents.groq.api_key' => null]);
+
     $this->seed([RoleSeeder::class, InitSeeder::class]);
     $this->actingAs(User::factory()->create()->assignRole('admin'));
 
@@ -61,4 +66,12 @@ it('no asigna a un ítem sin código el artículo del ítem anterior', function 
 
     expect($items[0]['articulo_id'])->toBe($this->product->id);
     expect($items[1]['encontrado'])->toBeFalse();
+});
+
+it('avisa que falta la clave de IA sin llamar al servicio', function () {
+    Http::fake();
+
+    expect(fn () => app(GroqService::class)->chat([]))->toThrow(Exception::class, 'GROQ_API_KEY');
+
+    Http::assertNothingSent();
 });

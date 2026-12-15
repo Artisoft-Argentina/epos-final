@@ -18,6 +18,7 @@ interface PdfResult {
     };
     items: Array<{
         codigo: string;
+        encontrado?: boolean;
         descripcion: string;
         cantidad: number;
         precio_unitario: number;
@@ -121,7 +122,7 @@ export default function AsistenteComprasIndex() {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                 },
                 body: JSON.stringify({
-                    items: result.items.filter((item: any) => item.encontrado),
+                    items: result.items.filter((item) => item.encontrado),
                     supplier_id: null,
                 }),
             });
