@@ -3,13 +3,24 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Settings\GenerateAfipCsrRequest;
+use App\Http\Requests\Settings\InstallAfipCertificateRequest;
 use App\Models\Setting;
 use App\Services\Afip\AfipWebService;
+use App\Services\Afip\CertificateService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AfipController extends Controller
 {
+    public function __construct(private readonly CertificateService $certificates) {}
+
     private function afipDir(): string
     {
         return storage_path('app/private/afip');
@@ -28,6 +39,12 @@ class AfipController extends Controller
                 'cert_exists' => file_exists("{$afipDir}/cert.pem"),
                 'key_exists' => file_exists("{$afipDir}/key.pem"),
             ],
+            'company' => [
+                'business_name' => $empresa?->business_name,
+                'tax_id' => $empresa?->tax_id,
+            ],
+            'certificate' => $this->certificates->current(),
+            'pending' => $this->certificates->pending(),
         ]);
     }
 
@@ -46,33 +63,14 @@ class AfipController extends Controller
     private function checkApiPublica(): array
     {
         try {
-            $url = 'https://soa.afip.gob.ar/sr-padron/v2/persona/33693450239';
+            $response = Http::timeout(10)->connectTimeout(5)
+                ->get('https://soa.afip.gob.ar/sr-padron/v2/persona/33693450239');
 
-            $ch = curl_init();
-            curl_setopt($ch, CURLOPT_URL, $url);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
-
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $error = curl_error($ch);
-            curl_close($ch);
-
-            if ($error) {
-                return ['status' => 'error', 'message' => 'Error de conexión: '.$error];
+            if ($response->ok() && $response->json('datosGenerales')) {
+                return ['status' => 'ok', 'message' => 'API pública funcionando correctamente'];
             }
 
-            if ($httpCode === 200) {
-                $data = json_decode($response, true);
-                if (isset($data['datosGenerales'])) {
-                    return ['status' => 'ok', 'message' => 'API pública funcionando correctamente'];
-                }
-            }
-
-            return ['status' => 'error', 'message' => "API respondió con código HTTP {$httpCode}"];
-
+            return ['status' => 'error', 'message' => "API respondió con código HTTP {$response->status()}"];
         } catch (\Exception $e) {
             return ['status' => 'error', 'message' => $e->getMessage()];
         }
@@ -80,60 +78,38 @@ class AfipController extends Controller
 
     private function checkWsfe(): array
     {
-        try {
-            $afipDir = $this->afipDir();
-
-            if (! file_exists("{$afipDir}/cert.pem") || ! file_exists("{$afipDir}/key.pem")) {
-                return ['status' => 'warning', 'message' => 'Certificados no configurados'];
-            }
-
-            $afipWS = new AfipWebService;
-            $reflection = new \ReflectionClass($afipWS);
-            $method = $reflection->getMethod('getAuth');
-            $method->setAccessible(true);
-            $auth = $method->invoke($afipWS, 'wsfe');
-
-            if (! empty($auth['token']) && ! empty($auth['sign'])) {
-                return ['status' => 'ok', 'message' => 'Autenticación WSFE exitosa'];
-            }
-
-            return ['status' => 'error', 'message' => 'No se pudo obtener token de autenticación'];
-
-        } catch (\Exception $e) {
-            $message = $e->getMessage();
-            if (str_contains($message, 'no le permite actuar')) {
-                return ['status' => 'error', 'message' => 'CUIT configurado no coincide con certificados'];
-            }
-
-            return ['status' => 'error', 'message' => $message];
-        }
+        return $this->checkService('wsfe', 'Autenticación WSFE exitosa');
     }
 
     private function checkPadron(): array
     {
+        return $this->checkService('ws_sr_padron_a5', 'Autenticación Padrón exitosa');
+    }
+
+    private function checkService(string $service, string $successMessage): array
+    {
+        $afipDir = $this->afipDir();
+
+        if (! file_exists("{$afipDir}/cert.pem") || ! file_exists("{$afipDir}/key.pem")) {
+            return ['status' => 'warning', 'message' => 'Certificados no configurados'];
+        }
+
         try {
-            $afipDir = $this->afipDir();
-
-            if (! file_exists("{$afipDir}/cert.pem") || ! file_exists("{$afipDir}/key.pem")) {
-                return ['status' => 'warning', 'message' => 'Certificados no configurados'];
-            }
-
-            $afipWS = new AfipWebService;
-            $reflection = new \ReflectionClass($afipWS);
-            $method = $reflection->getMethod('getAuth');
-            $method->setAccessible(true);
-            $auth = $method->invoke($afipWS, 'ws_sr_padron_a5');
+            $getAuth = new \ReflectionMethod(AfipWebService::class, 'getAuth');
+            $auth = $getAuth->invoke(new AfipWebService, $service);
 
             if (! empty($auth['token']) && ! empty($auth['sign'])) {
-                return ['status' => 'ok', 'message' => 'Autenticación Padrón exitosa'];
+                return ['status' => 'ok', 'message' => $successMessage];
             }
 
             return ['status' => 'error', 'message' => 'No se pudo obtener token de autenticación'];
-
         } catch (\Exception $e) {
             $message = $e->getMessage();
+
             if (str_contains($message, 'no le permite actuar')) {
-                return ['status' => 'error', 'message' => 'CUIT configurado no coincide con certificados'];
+                $message = 'CUIT configurado no coincide con certificados';
+            } elseif (str_contains(mb_strtolower($message), 'no autorizado a acceder')) {
+                $message = "El certificado es válido, pero falta autorizarlo en ARCA para usar el servicio «{$service}».";
             }
 
             return ['status' => 'error', 'message' => $message];
@@ -180,7 +156,7 @@ class AfipController extends Controller
                     'status' => 'warning',
                     'message' => "Certificado expira en {$daysLeft} días",
                     'details' => [
-                        'subject' => $certInfo['subject']['CN'] ?? 'N/A',
+                        'subject' => preg_replace('/\D/', '', $certInfo['subject']['serialNumber'] ?? '') ?: 'N/A',
                         'expires' => date('d/m/Y', $validTo),
                     ],
                 ];
@@ -190,7 +166,7 @@ class AfipController extends Controller
                 'status' => 'ok',
                 'message' => 'Certificados válidos',
                 'details' => [
-                    'subject' => $certInfo['subject']['CN'] ?? 'N/A',
+                    'subject' => preg_replace('/\D/', '', $certInfo['subject']['serialNumber'] ?? '') ?: 'N/A',
                     'expires' => date('d/m/Y', $validTo),
                     'days_left' => $daysLeft,
                 ],
@@ -201,27 +177,57 @@ class AfipController extends Controller
         }
     }
 
-    public function upload(Request $request)
+    public function generateCsr(GenerateAfipCsrRequest $request): RedirectResponse
+    {
+        $this->reportingErrorsOn('environment', fn () => $this->certificates->generateRequest(
+            Arr::only($request->validated(), ['environment', 'tax_id', 'holder_tax_id', 'business_name', 'alias'])
+        ));
+
+        return back()->with('success', 'Pedido de certificado generado');
+    }
+
+    public function downloadCsr(): StreamedResponse
+    {
+        $pending = $this->certificates->pending();
+
+        abort_unless((bool) $pending, 404);
+
+        return response()->streamDownload(
+            fn () => print ($pending['csr']),
+            "{$pending['alias']}.csr",
+            ['Content-Type' => 'application/pkcs10']
+        );
+    }
+
+    public function installCertificate(InstallAfipCertificateRequest $request): RedirectResponse
+    {
+        $this->reportingErrorsOn('certificate', fn () => $this->certificates->installCertificate($request->certificate()));
+
+        return back()->with('success', 'Certificado instalado correctamente');
+    }
+
+    public function upload(Request $request): RedirectResponse
     {
         $request->validate([
-            'cert_file' => 'required|file',
-            'key_file' => 'required|file',
+            'cert_file' => 'required|file|max:64',
+            'key_file' => 'required|file|max:64',
         ]);
 
-        $afipDir = $this->afipDir();
-
-        if (! is_dir($afipDir)) {
-            mkdir($afipDir, 0755, true);
-        }
-
-        $request->file('cert_file')->move($afipDir, 'cert.pem');
-        $request->file('key_file')->move($afipDir, 'key.pem');
-
-        // Limpiar tokens existentes para que se regeneren con los nuevos certificados
-        foreach (glob("{$afipDir}/token_*.json") as $file) {
-            unlink($file);
-        }
+        $this->reportingErrorsOn('cert_file', fn () => $this->certificates->installPair(
+            $request->file('cert_file')->get(),
+            $request->file('key_file')->get()
+        ));
 
         return back()->with('success', 'Certificados subidos correctamente');
+    }
+
+    /** Muestra como error del campo lo que rechaza el servicio de certificados. */
+    private function reportingErrorsOn(string $field, callable $action): void
+    {
+        try {
+            $action();
+        } catch (RuntimeException $e) {
+            throw ValidationException::withMessages([$field => $e->getMessage()]);
+        }
     }
 }

@@ -30,6 +30,8 @@ export interface SharedData {
     auth: Auth;
     ziggy: Config & { location: string };
     sidebarOpen: boolean;
+    /** Días hasta el vencimiento del certificado de ARCA; null si no hay o el usuario no lo administra. */
+    afipCertificateDaysLeft?: number | null;
     [key: string]: unknown;
 }
 

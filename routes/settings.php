@@ -32,6 +32,10 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/afip/upload', [\App\Http\Controllers\Settings\AfipController::class, 'upload'])->name('afip.upload')->middleware('can:afip.upload');
     Route::get('settings/afip/health', [\App\Http\Controllers\Settings\AfipController::class, 'healthCheck'])->name('afip.health')->middleware('can:afip.health');
 
+    Route::post('settings/afip/csr', [\App\Http\Controllers\Settings\AfipController::class, 'generateCsr'])->name('afip.csr.store')->middleware('can:afip.upload');
+    Route::get('settings/afip/csr', [\App\Http\Controllers\Settings\AfipController::class, 'downloadCsr'])->name('afip.csr.download')->middleware('can:afip.upload');
+    Route::post('settings/afip/certificate', [\App\Http\Controllers\Settings\AfipController::class, 'installCertificate'])->name('afip.certificate.store')->middleware('can:afip.upload');
+
     // MercadoPago
     Route::get('settings/mercadopago', [\App\Http\Controllers\Settings\MercadoPagoController::class, 'index'])->name('mercadopago.settings')->middleware('can:mercadopago.settings');
     Route::post('settings/mercadopago', [\App\Http\Controllers\Settings\MercadoPagoController::class, 'update'])->name('mercadopago.update')->middleware('can:mercadopago.update');

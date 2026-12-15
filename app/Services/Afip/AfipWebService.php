@@ -2,7 +2,9 @@
 
 namespace App\Services\Afip;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -41,7 +43,7 @@ class AfipWebService
 
         $afipDir = $this->getAfipDir();
         $this->certPath = "{$afipDir}/cert.pem";
-        $this->keyPath  = "{$afipDir}/key.pem";
+        $this->keyPath = "{$afipDir}/key.pem";
 
         $ambiente = $empresa?->afip_environment ?? config('afip.environment', 'homologacion');
         $this->production = $ambiente === 'production';
@@ -57,7 +59,7 @@ class AfipWebService
 
     private function validateTokenCuit(): void
     {
-        $tokenFile = $this->getAfipDir() . '/token_wsfe.json';
+        $tokenFile = $this->getAfipDir().'/token_wsfe.json';
 
         if (file_exists($tokenFile)) {
             $tokenData = json_decode(file_get_contents($tokenFile), true);
@@ -81,8 +83,8 @@ class AfipWebService
 
     private function getAuth(string $service): array
     {
-        $cacheKey  = "afip_auth_{$service}";
-        $tokenFile = $this->getAfipDir() . "/token_{$service}.json";
+        $cacheKey = "afip_auth_{$service}";
+        $tokenFile = $this->getAfipDir()."/token_{$service}.json";
 
         // Intentar obtener del caché de Laravel
         if (Cache::has($cacheKey)) {
@@ -94,6 +96,7 @@ class AfipWebService
             $tokenData = json_decode(file_get_contents($tokenFile), true);
             if ($tokenData && isset($tokenData['expires_at']) && $tokenData['expires_at'] > time()) {
                 Cache::put($cacheKey, $tokenData['auth'], now()->addHours(11));
+
                 return $tokenData['auth'];
             }
         }
@@ -107,7 +110,7 @@ class AfipWebService
         // Guardar en caché y archivo (incluir CUIT y ambiente para validación)
         Cache::put($cacheKey, $auth, now()->addHours(11));
         $dir = dirname($tokenFile);
-        if (!is_dir($dir)) {
+        if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
         file_put_contents($tokenFile, json_encode([
@@ -147,7 +150,7 @@ XML;
                 'cert' => $this->certPath,
                 'key' => $this->keyPath,
                 'cert_exists' => file_exists($this->certPath),
-                'key_exists' => file_exists($this->keyPath)
+                'key_exists' => file_exists($this->keyPath),
             ]);
             throw new \Exception('Certificados AFIP no encontrados');
         }
@@ -171,9 +174,9 @@ XML;
             Log::error('AFIP: Error al firmar TRA', [
                 'command' => $command,
                 'output' => implode("\n", $output),
-                'return_code' => $returnCode
+                'return_code' => $returnCode,
             ]);
-            throw new \Exception('Error al firmar TRA: ' . implode(', ', $output));
+            throw new \Exception('Error al firmar TRA: '.implode(', ', $output));
         }
 
         $cms = base64_encode(file_get_contents($cmsFile));
@@ -200,18 +203,16 @@ XML;
 </soapenv:Envelope>
 XML;
 
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $soap);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Content-Type: text/xml; charset=utf-8',
-            'SOAPAction: ""',
-        ]);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-
-        return curl_exec($ch);
+        try {
+            return Http::timeout(30)->connectTimeout(10)
+                ->withHeaders(['SOAPAction' => '""'])
+                ->withBody($soap, 'text/xml; charset=utf-8')
+                ->post($url)
+                ->body();
+        } catch (ConnectionException $e) {
+            Log::error('AFIP: Sin conexión con WSAA', ['error' => $e->getMessage()]);
+            throw new \Exception('No se pudo conectar con ARCA. Probá de nuevo en unos minutos.');
+        }
     }
 
     private function parseWSAAResponse(string $response): array
@@ -225,15 +226,15 @@ XML;
         // Verificar si es un SOAP Fault
         $xml->registerXPathNamespace('soapenv', 'http://schemas.xmlsoap.org/soap/envelope/');
         $faults = $xml->xpath('//soapenv:Fault/faultstring');
-        if (!empty($faults)) {
+        if (! empty($faults)) {
             $faultMsg = (string) $faults[0];
-            
+
             // Si el error es que ya existe un token válido, informar al usuario
             if (str_contains($faultMsg, 'El CEE ya posee un TA valido')) {
                 throw new \Exception('AFIP ya tiene un token activo. Espere unos minutos o ejecute: php artisan afip:clear-tokens');
             }
-            
-            throw new \Exception('WSAA Fault: ' . $faultMsg);
+
+            throw new \Exception('WSAA Fault: '.$faultMsg);
         }
 
         $xml->registerXPathNamespace('ns', 'http://wsaa.view.sua.dvadac.desein.afip.gov');
@@ -434,7 +435,7 @@ XML;
         $ultimoComprobante = $this->getUltimoComprobante($auth, $datos['PtoVta'], $datos['CbteTipo']);
         $datos['CbteDesde'] = $ultimoComprobante + 1;
         $datos['CbteHasta'] = $ultimoComprobante + 1;
-        
+
         $soap = $this->buildFacturaSoap($auth, $datos);
 
         $ch = curl_init();
@@ -492,7 +493,7 @@ XML;
         $dom = new \DOMDocument;
         libxml_use_internal_errors(true);
 
-        if (!$dom->loadXML($response)) {
+        if (! $dom->loadXML($response)) {
             throw new \Exception('Error parseando respuesta de FECompUltimoAutorizado');
         }
 
@@ -600,7 +601,7 @@ XML;
                 $msg = $err->getElementsByTagName('Msg')->item(0)->nodeValue ?? '';
                 $errMsg[] = "[$code] $msg";
             }
-            throw new \Exception('Error AFIP: ' . implode('; ', $errMsg));
+            throw new \Exception('Error AFIP: '.implode('; ', $errMsg));
         }
 
         $detalle = $resultado->getElementsByTagName('FECAEDetResponse')->item(0);
