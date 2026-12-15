@@ -3,18 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PaymentStatus;
-use App\Models\Product;
+use App\Http\Requests\StoreSaleRequest;
+use App\Http\Requests\UpdateSaleRequest;
 use App\Models\Customer;
+use App\Models\PointOfSale;
+use App\Models\PriceList;
+use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\Stock;
-use App\Models\PriceList;
 use App\Models\Warehouse;
-use App\Models\PointOfSale;
 use App\Services\AfipService;
 use App\Services\SaleService;
-use App\Http\Requests\StoreSaleRequest;
-use App\Http\Requests\UpdateSaleRequest;
 use Inertia\Inertia;
 
 class SaleController extends Controller
@@ -30,7 +30,7 @@ class SaleController extends Controller
         $user = auth()->user();
         if ($user && $user->isVendedor()) {
             $query->where('user_id', $user->id)
-                  ->where('point_of_sale_id', $user->point_of_sale_id);
+                ->where('point_of_sale_id', $user->point_of_sale_id);
         }
 
         return Inertia::render('Sales/Index', [
@@ -45,8 +45,8 @@ class SaleController extends Controller
             return redirect()->route('dashboard')->with('error', 'Tu cuenta no tiene un punto de venta asignado. Contactá al administrador.');
         }
 
-        $priceLists      = PriceList::all();
-        $defaultPosList  = $priceLists->where('default_pos', true)->first();
+        $priceLists = PriceList::all();
+        $defaultPosList = $priceLists->where('default_pos', true)->first();
 
         // `warehouse` hace falta para la barra de contexto del POS, que nombra
         // el almacén que va a descontar la venta.
@@ -64,29 +64,29 @@ class SaleController extends Controller
             ? $user->point_of_sale_id
             : (session('active_point_of_sale_id') ?? $pointsOfSale->firstWhere('is_default', true)?->id);
 
-        $activePos      = $pointsOfSale->firstWhere('id', $activePosId) ?? $pointsOfSale->first();
+        $activePos = $pointsOfSale->firstWhere('id', $activePosId) ?? $pointsOfSale->first();
         $posWarehouseId = $activePos?->warehouse_id
             ?? $warehouses->firstWhere('is_default', true)?->id
             ?? $warehouses->first()?->id;
 
         return Inertia::render('Sales/Create', [
-            'customers'      => Customer::all(),
+            'customers' => Customer::all(),
             // Solo artículos activos: uno dado de baja no debe poder venderse.
-            'products'       => Product::active()->with(['category', 'brand', 'priceLists', 'images'])->get(),
-            'priceLists'     => $priceLists,
+            'products' => Product::active()->with(['category', 'brand', 'priceLists', 'images'])->get(),
+            'priceLists' => $priceLists,
             'defaultPosList' => $defaultPosList,
-            'pointsOfSale'   => $pointsOfSale,
-            'warehouses'     => $warehouses,
+            'pointsOfSale' => $pointsOfSale,
+            'warehouses' => $warehouses,
             // Stock del almacén del punto de venta, para mostrarlo en el catálogo.
             // Es una sola consulta agregada —no una por artículo—: el detalle por
             // almacén se sigue pidiendo bajo demanda al agregar el artículo.
-            'posStock'       => $posWarehouseId
+            'posStock' => $posWarehouseId
                 ? Stock::where('warehouse_id', $posWarehouseId)
                     ->pluck('quantity', 'product_id')
                     ->map(fn ($quantity) => (int) $quantity)
                 : [],
             'customerBalances' => $this->customerBalances(),
-            'paymentMethods'   => SalePayment::METHOD_LABELS,
+            'paymentMethods' => SalePayment::METHOD_LABELS,
         ]);
     }
 
@@ -138,7 +138,7 @@ class SaleController extends Controller
     public function show(Sale $sale)
     {
         return Inertia::render('Sales/Show', [
-            'factura'    => $sale->load(['customer', 'user', 'products', 'payments', 'deliveries.product', 'deliveries.warehouse']),
+            'factura' => $sale->load(['customer', 'user', 'products', 'payments', 'deliveries.product', 'deliveries.warehouse']),
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -180,22 +180,12 @@ class SaleController extends Controller
         return redirect()->route('sales.index')->with('success', 'Venta cancelada exitosamente');
     }
 
-    public function authorizeAfip(Sale $sale)
+    public function authorizeAfip(Sale $sale, AfipService $afipService)
     {
-        try {
-            $afipService = new AfipService();
-            $resultado   = $afipService->autorizarFactura($sale);
+        $result = $afipService->autorizarFactura($sale);
 
-            if ($resultado['success']) {
-                return redirect()->route('sales.index')
-                    ->with('success', 'Factura autorizada en AFIP correctamente. CAE: ' . $resultado['cae']);
-            }
-
-            return redirect()->route('sales.index')
-                ->with('error', 'Error al autorizar en AFIP: ' . $resultado['error']);
-        } catch (\Exception $e) {
-            return redirect()->route('sales.index')
-                ->with('error', 'Error al autorizar en AFIP: ' . $e->getMessage());
-        }
+        return redirect()->route('sales.index')->with(...$result['success']
+            ? ['success', "Factura autorizada en ARCA. CAE: {$result['cae']}"]
+            : ['error', "No se pudo autorizar la factura: {$result['error']}"]);
     }
 }

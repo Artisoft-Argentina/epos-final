@@ -208,7 +208,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('quotes/{quote}', [\App\Http\Controllers\QuoteController::class, 'destroy'])->name('quotes.destroy')->middleware('can:presupuestos.destroy');
     Route::post('quotes/{quote}/convert-to-sale', [\App\Http\Controllers\QuoteController::class, 'convertToSale'])->name('quotes.convert-to-sale')->middleware('can:presupuestos.convertir-venta');
 
-    Route::post('afip/authorize/{factura}', [\App\Http\Controllers\SaleController::class, 'authorizeAfip'])->name('afip.authorize')->middleware('can:afip.authorize');
+    Route::post('afip/authorize/{sale}', [\App\Http\Controllers\SaleController::class, 'authorizeAfip'])->name('afip.authorize')->middleware('can:afip.authorize');
 
     // Pagos
     Route::get('sales/{sale}/payments/create', [\App\Http\Controllers\PaymentController::class, 'create'])->name('payments.create')->middleware('can:pagos.create');
