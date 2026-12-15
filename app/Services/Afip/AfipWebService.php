@@ -124,6 +124,27 @@ class AfipWebService
         return $auth;
     }
 
+    /**
+     * ARCA reemplazó ws_sr_padron_a5 por ws_sr_constancia_inscripcion. Las empresas
+     * que autorizaron el anterior siguen funcionando con ese.
+     */
+    private function getPadronAuth(): array
+    {
+        try {
+            return $this->getAuth('ws_sr_constancia_inscripcion');
+        } catch (\Exception $e) {
+            if (! str_contains(mb_strtolower($e->getMessage()), 'no autorizado a acceder')) {
+                throw $e;
+            }
+        }
+
+        try {
+            return $this->getAuth('ws_sr_padron_a5');
+        } catch (\Exception) {
+            throw $e;
+        }
+    }
+
     private function createTRA(string $service): string
     {
         $uniqueId = time();
@@ -247,7 +268,7 @@ XML;
     public function consultarPadron(string $cuit): array
     {
         try {
-            $auth = $this->getAuth('ws_sr_padron_a5');
+            $auth = $this->getPadronAuth();
             $url = $this->production ? self::WSR5_URL_PROD : self::WSR5_URL_TEST;
 
             $soap = <<<XML

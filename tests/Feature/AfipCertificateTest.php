@@ -257,6 +257,38 @@ it('el estado distingue un certificado conectado de uno sin autorizar', function
     expect($response->json('wsfe.message'))->toContain($authorized ? 'exitosa' : 'falta autorizarlo en ARCA');
 })->with(['conectado' => true, 'sin autorizar' => false]);
 
+it('el padrón usa el servicio vigente y acepta el anterior si es el autorizado', function (array $authorized, string $status) {
+    $this->post('/settings/afip/certificate', ['certificate' => issueCertificate(requestCertificate())]);
+
+    $credentials = htmlspecialchars('<loginTicketResponse><credentials><token>tok</token><sign>sig</sign></credentials></loginTicketResponse>');
+    $envelope = fn (string $content) => Http::response('<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"><soapenv:Body>'.$content.'</soapenv:Body></soapenv:Envelope>');
+
+    Http::fake([
+        'wsaa.afip.gov.ar/*' => function ($request) use ($authorized, $credentials, $envelope) {
+            preg_match('/in0>(.*?)</s', $request->body(), $cms);
+            preg_match('/<service>(.*?)<\/service>/', base64_decode($cms[1]), $service);
+
+            return $envelope(in_array($service[1], $authorized, true)
+                ? '<loginCmsResponse xmlns="http://wsaa.view.sua.dvadac.desein.afip.gov"><loginCmsReturn>'.$credentials.'</loginCmsReturn></loginCmsResponse>'
+                : '<soapenv:Fault><faultstring>Computador no autorizado a acceder al servicio</faultstring></soapenv:Fault>');
+        },
+        'soa.afip.gob.ar/*' => Http::response('', 404),
+    ]);
+
+    $response = $this->getJson('/settings/afip/health')->assertOk()
+        ->assertJsonPath('padron.status', $status)
+        ->assertJsonPath('wsfe.status', 'error')
+        ->assertJsonPath('api_publica.status', 'warning');
+
+    if ($status === 'error') {
+        expect($response->json('padron.message'))->toContain('ws_sr_constancia_inscripcion');
+    }
+})->with([
+    'vigente' => [['ws_sr_constancia_inscripcion'], 'ok'],
+    'anterior' => [['ws_sr_padron_a5'], 'ok'],
+    'ninguno' => [[], 'error'],
+]);
+
 it('verifica el CUIT', function (string $cuit, bool $valid) {
     expect(CertificateService::isValidCuit($cuit))->toBe($valid);
 })->with([

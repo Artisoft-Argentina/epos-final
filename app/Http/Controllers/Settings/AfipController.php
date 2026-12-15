@@ -70,10 +70,11 @@ class AfipController extends Controller
                 return ['status' => 'ok', 'message' => 'API pública funcionando correctamente'];
             }
 
-            return ['status' => 'error', 'message' => "API respondió con código HTTP {$response->status()}"];
-        } catch (\Exception $e) {
-            return ['status' => 'error', 'message' => $e->getMessage()];
+        } catch (\Exception) {
+            // ARCA no garantiza este servicio: su caída no impide facturar.
         }
+
+        return ['status' => 'warning', 'message' => 'ARCA no lo tiene disponible. No hace falta para facturar ni depende de tu certificado.'];
     }
 
     private function checkWsfe(): array
@@ -83,10 +84,10 @@ class AfipController extends Controller
 
     private function checkPadron(): array
     {
-        return $this->checkService('ws_sr_padron_a5', 'Autenticación Padrón exitosa');
+        return $this->checkService('ws_sr_constancia_inscripcion', 'Autenticación Padrón exitosa', 'getPadronAuth');
     }
 
-    private function checkService(string $service, string $successMessage): array
+    private function checkService(string $service, string $successMessage, string $authMethod = 'getAuth'): array
     {
         $afipDir = $this->afipDir();
 
@@ -95,7 +96,7 @@ class AfipController extends Controller
         }
 
         try {
-            $getAuth = new \ReflectionMethod(AfipWebService::class, 'getAuth');
+            $getAuth = new \ReflectionMethod(AfipWebService::class, $authMethod);
             $auth = $getAuth->invoke(new AfipWebService, $service);
 
             if (! empty($auth['token']) && ! empty($auth['sign'])) {
@@ -109,7 +110,7 @@ class AfipController extends Controller
             if (str_contains($message, 'no le permite actuar')) {
                 $message = 'CUIT configurado no coincide con certificados';
             } elseif (str_contains(mb_strtolower($message), 'no autorizado a acceder')) {
-                $message = "El certificado es válido, pero falta autorizarlo en ARCA para usar el servicio «{$service}».";
+                $message = "El certificado es válido, pero falta autorizarlo en ARCA para usar el servicio «{$service}». Seguí el paso 4 del asistente.";
             }
 
             return ['status' => 'error', 'message' => $message];

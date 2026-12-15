@@ -1,3 +1,4 @@
+import { CertificateHelp } from '@/components/afip/certificate-help';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,9 @@ export function CertificateWizard({ company, environment, certificate, pending, 
     } else if (pending) {
         content = <PendingRequest pending={pending} onInstalled={onInstalled} onRestart={() => setEditing(true)} />;
     } else if (certificate) {
-        content = <InstalledCertificate certificate={certificate} environment={environment} taxId={company.tax_id} onRenew={() => setEditing(true)} />;
+        content = (
+            <InstalledCertificate certificate={certificate} environment={environment} taxId={company.tax_id} onRenew={() => setEditing(true)} />
+        );
     }
 
     return (
@@ -67,7 +70,10 @@ export function CertificateWizard({ company, environment, certificate, pending, 
                 <CardTitle>Asistente de certificado</CardTitle>
                 <CardDescription>Conectá EPOS con ARCA para emitir facturas electrónicas. Nunca te vamos a pedir tu clave fiscal.</CardDescription>
             </CardHeader>
-            <CardContent>{content}</CardContent>
+            <CardContent className="space-y-8">
+                {content}
+                <CertificateHelp environment={pending?.environment ?? environment} />
+            </CardContent>
         </Card>
     );
 }
@@ -140,7 +146,7 @@ function RequestForm({
                         value={data.holder_tax_id}
                         onChange={(e) => setData('holder_tax_id', e.target.value)}
                     />
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-xs text-muted-foreground">
                         {data.environment === 'homologacion'
                             ? 'El de la persona que va a entrar a ARCA con su clave fiscal. No puede ser el de una sociedad.'
                             : 'Normalmente, el mismo de la empresa.'}
@@ -151,7 +157,7 @@ function RequestForm({
                 <div className="grid content-start gap-2">
                     <Label htmlFor="alias">Alias</Label>
                     <Input id="alias" value={data.alias} onChange={(e) => setData('alias', e.target.value)} />
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-xs text-muted-foreground">
                         {certificate
                             ? 'Si vas a renovar, dejá el mismo alias para conservar las autorizaciones.'
                             : 'Un nombre para reconocer el certificado en ARCA.'}
@@ -174,15 +180,7 @@ function RequestForm({
     );
 }
 
-function PendingRequest({
-    pending,
-    onInstalled,
-    onRestart,
-}: {
-    pending: AfipPendingRequest;
-    onInstalled: () => void;
-    onRestart: () => void;
-}) {
+function PendingRequest({ pending, onInstalled, onRestart }: { pending: AfipPendingRequest; onInstalled: () => void; onRestart: () => void }) {
     const { data, setData, post, processing, errors } = useForm<{ certificate: string; certificate_file: File | null }>({
         certificate: '',
         certificate_file: null,
@@ -230,14 +228,17 @@ function PendingRequest({
                     {pending.environment === 'homologacion' ? (
                         <>
                             <li>
-                                Abrí el servicio <strong>WSASS</strong> (Autogestión de certificados para homologación). Si no aparece, agregalo desde
-                                el <strong>Administrador de Relaciones de Clave Fiscal</strong>.
+                                Abrí el servicio <strong>WSASS</strong> (Autogestión de certificados para homologación). Si no aparece, mirá «No
+                                encuentro WSASS en ARCA» en la ayuda de abajo.
                             </li>
                             <li>
                                 Elegí <strong>Nuevo Certificado</strong> y poné el alias <strong>{pending.alias}</strong>. Si ese alias ya existe, usá{' '}
                                 <strong>Agregar certificado a alias</strong>.
                             </li>
-                            <li>Pegá el pedido y confirmá. ARCA muestra el certificado en pantalla: copialo completo.</li>
+                            <li>
+                                Pegá el pedido y tocá <strong>Crear DN y obtener certificado</strong>. El certificado aparece en{' '}
+                                <strong>Resultado</strong>: copialo completo.
+                            </li>
                         </>
                     ) : (
                         <>
@@ -326,8 +327,8 @@ function InstalledCertificate({
             </div>
 
             <section className="space-y-4">
-                <h3 className="font-medium">Paso 4 de 4: autorizar la facturación en ARCA</h3>
-                <p className="text-muted-foreground text-sm">
+                <h3 className="font-medium">Paso 4 de 4: autorizar los servicios en ARCA</h3>
+                <p className="text-sm text-muted-foreground">
                     Se hace una sola vez por alias. Si «Facturación Electrónica (WSFE)» figura como operativo, ya está listo.
                 </p>
                 {environment === 'homologacion' ? (
@@ -339,10 +340,11 @@ function InstalledCertificate({
                             Elegí el alias <strong>{certificate.alias}</strong> y, en CUIT representado, poné <strong>{taxId}</strong>.
                         </li>
                         <li>
-                            Elegí el servicio <strong>wsfe</strong> y confirmá.
+                            Elegí el servicio <strong>wsfe</strong> (facturación electrónica) y tocá <strong>Crear autorización de acceso</strong>.
                         </li>
                         <li>
-                            Opcional: repetí con <strong>ws_sr_padron_a5</strong> para consultar los datos de tus clientes por CUIT.
+                            Opcional: repetí los pasos con <strong>ws_sr_constancia_inscripcion</strong> para completar los datos de tus clientes por
+                            CUIT.
                         </li>
                     </ol>
                 ) : (
@@ -360,9 +362,13 @@ function InstalledCertificate({
                         <li>
                             Presioná el segundo <strong>Buscar</strong>, elegí el certificado <strong>{certificate.alias}</strong> y confirmá.
                         </li>
+                        <li>
+                            Opcional: repetí los pasos con <strong>ws_sr_constancia_inscripcion</strong> (consulta de constancia de inscripción) para
+                            completar los datos de tus clientes por CUIT.
+                        </li>
                     </ol>
                 )}
-                <p className="text-muted-foreground text-sm">Después presioná «Verificar» en Estado de Servicios AFIP.</p>
+                <p className="text-sm text-muted-foreground">Después presioná «Verificar» en Estado de Servicios AFIP.</p>
             </section>
         </div>
     );

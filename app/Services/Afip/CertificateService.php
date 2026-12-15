@@ -16,7 +16,7 @@ use RuntimeException;
  */
 class CertificateService
 {
-    private const SERVICES = ['wsfe', 'ws_sr_padron_a5'];
+    private const SERVICES = ['wsfe', 'ws_sr_constancia_inscripcion', 'ws_sr_padron_a5'];
 
     /**
      * Genera la clave privada y el pedido de certificado (CSR). Reemplaza un pedido anterior sin completar.

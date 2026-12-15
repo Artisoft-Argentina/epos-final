@@ -17,16 +17,17 @@ class ClearAfipTokens extends Command
 
         // Limpiar archivos de tokens
         $tokenPath = storage_path('app/private/afip');
-        $tokens = glob($tokenPath . '/token_*.json');
+        $tokens = glob($tokenPath.'/token_*.json');
 
         foreach ($tokens as $token) {
             if (unlink($token)) {
-                $this->info('✓ Eliminado: ' . basename($token));
+                $this->info('✓ Eliminado: '.basename($token));
             }
         }
 
         // Limpiar caché
         Cache::forget('afip_auth_wsfe');
+        Cache::forget('afip_auth_ws_sr_constancia_inscripcion');
         Cache::forget('afip_auth_ws_sr_padron_a5');
         $this->info('✓ Caché de AFIP limpiado');
 
