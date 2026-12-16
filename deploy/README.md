@@ -16,12 +16,12 @@ cada uno hoy.
 | **prod** | `main` | `:prod` (+ `:sha-<commit>`) | `deploy-prod.yml` | `deployment-config.prod.json` |
 
 **Estado real hoy** (verificado, no aspiracional): existe **un solo VPS** (`2.25.88.67`, IP de prod),
-que aloja los tenants `demo` y `dev` — ambos con Postgres **nativo** en ese host y la app en Docker. `qa`
-todavía **no se desplegó** en ningún lado. No existe (ni está planeado) un tenant "central" en
-`epos.velto.ar` — `prod` es el nombre del **ambiente** (rama `main`), no un tenant propio. `habitat` está
-en alta: DB, `.env`, compose, DNS/nginx/SSL y entrada en `deployment-config.prod.json` ya listos,
-pendiente el primer push a `main` que lo despliegue. `punto-compra-venta` queda para una segunda pasada.
-Detalle completo, con las fechas/commits de cada cambio, en [prod/README.md](prod/README.md).
+que aloja los tenants `demo`, `dev` y `habitat` — todos con Postgres **nativo** en ese host y la app en
+Docker. `qa` todavía **no se desplegó** en ningún lado. No existe (ni está planeado) un tenant "central"
+en `epos.velto.ar` — `prod` es el nombre del **ambiente** (rama `main`), no un tenant propio.
+`punto-compra-venta` está en alta: DB, `.env`, compose, DNS/nginx/SSL y entrada en
+`deployment-config.prod.json` ya listos, pendiente el primer push a `main` que lo despliegue. Detalle
+completo, con las fechas/commits de cada cambio, en [prod/README.md](prod/README.md).
 
 > ⚠️ El tenant `dev` (dominio `dev.velto.ar`, en el VPS de prod) y el **ambiente** CI/CD `dev` de la tabla
 > de arriba (rama `dev`, `deploy-dev.yml`, `deployment-config.dev.json` → `path: /var/www/html/dev`) usan
@@ -72,7 +72,7 @@ En cada servidor: `cd path` → `beforeHooks` → `docker pull` → `compose up 
 Un archivo por ambiente (`dev`, `qa`, `prod`), cada uno una lista de servidores (un tenant = una entrada).
 La imagen se construye **una vez** y se despliega en paralelo a todos (`fail-fast: false`: si uno falla, los
 demás siguen). Hoy: `dev.json` y `qa.json` tienen 1 entrada cada uno (`dev` → `/var/www/html/dev`, `qa` →
-`/var/www/html/qa`); `prod.json` tiene `demo` y `habitat` (ni `dev` ni `artisoft` ni `punto-compra-venta`
+`/var/www/html/qa`); `prod.json` tiene `demo`, `habitat` y `punto-compra-venta` (ni `dev` ni `artisoft`
 están ahí — ver [prod/README.md](prod/README.md) para el historial completo).
 
 ```json
@@ -94,6 +94,15 @@ están ahí — ver [prod/README.md](prod/README.md) para el historial completo)
     "beforeHooks": "",
     "afterHooks": "",
     "path": "/var/www/html/habitat"
+  },
+  {
+    "name": "punto-compra-venta",
+    "ip": "",
+    "username": "",
+    "port": "22",
+    "beforeHooks": "",
+    "afterHooks": "",
+    "path": "/var/www/html/punto-compra-venta"
   }
 ]
 ```
