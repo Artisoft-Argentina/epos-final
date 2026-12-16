@@ -25,10 +25,12 @@ Internet ──HTTPS──► nginx (host, 1 cert por dominio) ──► app (Do
 |---|---|---|---|---|---|
 | demo | `demo.velto.ar` | `8081` (verificado) | `/var/www/html/demo` | `epos_demo` | ✅ activo |
 | dev ⚠️ *(ver nota abajo)* | `dev.velto.ar` | `8080` (verificado) | `/var/www/html/dev` | `epos_dev` | ✅ activo |
+| habitat | `habitat.velto.ar` | `8082` (verificado) | `/var/www/html/habitat` | `epos_habitat` (rol propio `epos_habitat_user`) | ✅ activo |
+| punto-compra-venta | `puntocompraventa.velto.ar` | `8083` | `/var/www/html/punto-compra-venta` | `epos_punto_compra_venta` (rol propio `epos_punto_compra_venta_user`) | ⏳ pendiente de primer deploy (DB/DNS/nginx/SSL listos, falta el push a `main`) |
 
 > No existe (ni está planeado) un tenant "central"/`prod` propio en `epos.velto.ar` — `prod` es el nombre
-> del **ambiente** CI/CD (rama `main`), no un tenant. Los tenants reales son `demo`, `dev`, y los que se
-> vayan agregando (`habitat` y `punto-compra-venta` en curso).
+> del **ambiente** CI/CD (rama `main`), no un tenant. Los tenants reales son `demo`, `dev`, `habitat` y
+> `punto-compra-venta`.
 
 > IP del VPS: `2.25.88.67` (`srv1847046`), Ubuntu 24.04 LTS. **Actualizá esta tabla** cuando cambie el
 > estado de un tenant (es la fuente de verdad de qué corre acá). Para sumar uno nuevo, seguí
@@ -52,10 +54,9 @@ Internet ──HTTPS──► nginx (host, 1 cert por dominio) ──► app (Do
 
 `deploy/deployment-config.prod.json` controla qué tenants reciben `docker pull` + `docker compose up`
 automático en cada push a `main` (vía `deploy-prod.yml`, job `deploy`, con aprobación manual del
-Environment `production`). **Hoy tiene `demo` y `habitat`** — `dev` no tiene entrada ahí, así que se
-actualiza **a mano** (ver abajo) hasta que alguien la agregue (§5 de
-[../nuevo-tenant.md](../nuevo-tenant.md)). `punto-compra-venta` queda para una segunda pasada (todavía no
-tiene DB/directorio/compose en este VPS).
+Environment `production`). **Hoy tiene `demo`, `habitat` y `punto-compra-venta`** — `dev` no tiene
+entrada ahí, así que se actualiza **a mano** (ver abajo) hasta que alguien la agregue (§5 de
+[../nuevo-tenant.md](../nuevo-tenant.md)).
 
 > Antes de asumir que un tenant se actualiza solo con el deploy a prod, revisá ese JSON — históricamente
 > cambió más de una vez (ver el aviso de `artisoft` arriba).
@@ -156,6 +157,9 @@ Todo levanta solo (Postgres/systemd, contenedores `unless-stopped`, nginx). Hace
 | **Login tira 419 en loop**, no hay ninguna cookie en DevTools → Application → Cookies | `SESSION_DOMAIN` del `.env` quedó con el dominio de **otro** tenant (copy-paste) → el navegador rechaza la cookie por mismatch de dominio | `SESSION_DOMAIN=null` en el `.env` del tenant + `docker compose up -d --force-recreate --wait` |
 | **502 al recargar (F5)** una página | Headers de Inertia > buffer default de nginx | `proxy_buffer_size 128k` + `proxy_buffers 4 256k` (ver [../nuevo-tenant.md](../nuevo-tenant.md) §4.2) |
 | El arranque del contenedor **cuelga** esperando la BD | El entrypoint lee `DB_HOST` del shell, no del `.env` | `DB_HOST=host.docker.internal` en `environment` del compose |
+| **Deploy de un tenant nuevo falla en `migrate`** con `no pg_hba.conf entry for host "...", user "epos_<tenant>_user"` (y el contenedor queda `unhealthy`) | Este VPS se bootstrapeó antes de que `vps-bootstrap.md` §2 tuviera la regla `all` — su `pg_hba.conf` real solo tenía una línea para `epos_user`, así que el primer rol dedicado de un tenant real (`habitat`) no matcheaba ninguna línea. Ya se corrigió en este VPS (ver fix) — no debería repetirse, salvo en un VPS nuevo bootstrapeado con una versión vieja del doc | `echo "host  all  all  172.16.0.0/12  scram-sha-256" \| sudo tee -a /etc/postgresql/16/main/pg_hba.conf && sudo systemctl reload postgresql` (no hace falta restart, alcanza con reload) |
+| `permission denied` al abrir `/var/www/html/<tenant>/.env` en el deploy automático | El `.env` quedó `root:root` (se armó con `sudo nano`/`sudo tee` sin el `chown` posterior) — el usuario `deploy` del CI/CD no puede leerlo | `sudo chown deploy:deploy /var/www/html/<tenant>/.env && sudo chmod 600 ...` (ver §3 de [../nuevo-tenant.md](../nuevo-tenant.md)) |
+| El job de un tenant tira `dial tcp ***:22: i/o timeout` en el step de SSH, mientras otro tenant en la misma corrida conecta bien | Blip puntual de red/conexión (dos SSH simultáneos al mismo VPS) — no es config rota | Reintentar el job fallido ("Re-run failed jobs" en Actions), sin necesidad de un commit nuevo |
 | `docker pull` da `denied` | El package GHCR no da acceso al repo, o falta login | Package settings → Manage Actions access → repo con **Write**; y `docker login` como `deploy` |
 | Build de prod: `invalid reference format` en el tag | Comentario inline dentro del bloque `tags: \|` de YAML | Sacar el `#` del block scalar (poner el comentario arriba de `tags:`) |
 | `CREATE ROLE ... syntax error at "L"` | Password sin comillas en el SQL / con símbolos | Password **hex** entre comillas simples en el SQL |
