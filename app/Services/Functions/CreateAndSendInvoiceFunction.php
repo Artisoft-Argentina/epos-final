@@ -10,12 +10,12 @@ class CreateAndSendInvoiceFunction
     public static function execute(array $params, string $userId): array
     {
         $steps = [];
-        
+
         try {
             // Paso 1: Buscar cliente
             $steps[] = 'Buscando cliente...';
             $clienteTerm = $params['cliente'] ?? null;
-            if (!$clienteTerm) {
+            if (! $clienteTerm) {
                 return [
                     'success' => false,
                     'message' => 'Debe especificar el cliente',
@@ -27,7 +27,7 @@ class CreateAndSendInvoiceFunction
                 ->orWhere('tax_id', 'LIKE', "%{$clienteTerm}%")
                 ->first();
 
-            if (!$customer) {
+            if (! $customer) {
                 return ['success' => false, 'message' => "Cliente '{$clienteTerm}' no encontrado", 'steps' => $steps];
             }
             $steps[] = "✓ Cliente encontrado: {$customer->business_name}";
@@ -40,14 +40,14 @@ class CreateAndSendInvoiceFunction
                     ->orWhere('sku', 'LIKE', "%{$prod['nombre']}%")
                     ->first();
 
-                if (!$product) {
+                if (! $product) {
                     return ['success' => false, 'message' => "Producto '{$prod['nombre']}' no encontrado", 'steps' => $steps];
                 }
 
                 $items[] = [
                     'articulo_id' => $product->id,
-                    'cantidad'    => $prod['cantidad'] ?? 1,
-                    'precio'      => $prod['precio'] ?? null,
+                    'cantidad' => $prod['cantidad'] ?? 1,
+                    'precio' => $prod['precio'] ?? null,
                 ];
                 $steps[] = "✓ Producto encontrado: {$product->name} x{$prod['cantidad']}";
             }
@@ -55,11 +55,11 @@ class CreateAndSendInvoiceFunction
             // Paso 3: Crear venta
             $steps[] = 'Creando factura...';
             $saleResult = CreateSaleFunction::execute([
-                'cliente_id' => $cliente->id,
+                'cliente_id' => $customer->id,
                 'items' => $items,
             ], $userId);
 
-            if (!$saleResult['success']) {
+            if (! $saleResult['success']) {
                 return [
                     'success' => false,
                     'message' => $saleResult['message'],
@@ -70,13 +70,13 @@ class CreateAndSendInvoiceFunction
 
             // Paso 4: Autorizar en AFIP
             $steps[] = 'Autorizando en AFIP...';
-            $authorizeFunction = new AuthorizeInvoiceFunction();
+            $authorizeFunction = new AuthorizeInvoiceFunction;
             $afipResult = $authorizeFunction->execute([
                 'factura_id' => $saleResult['factura_id'],
                 'enviar_email' => true,
             ]);
 
-            if (!$afipResult['success']) {
+            if (! $afipResult['success']) {
                 return [
                     'success' => false,
                     'message' => $afipResult['message'],
@@ -89,28 +89,29 @@ class CreateAndSendInvoiceFunction
 
             // Paso 5: Email
             if ($afipResult['email_enviado'] ?? false) {
-                $steps[] = "✓ Email enviado a {$cliente->email}";
+                $steps[] = "✓ Email enviado a {$customer->email}";
             } else {
-                $steps[] = "⚠ No se pudo enviar el email";
+                $steps[] = '⚠ No se pudo enviar el email';
             }
 
             return [
-                'success'      => true,
-                'factura_id'   => $saleResult['factura_id'],
-                'numero'       => $saleResult['numero'],
-                'cliente'      => $customer->business_name,
-                'total'        => $saleResult['total'],
-                'cae'          => $afipResult['cae'],
-                'email_enviado'=> $afipResult['email_enviado'] ?? false,
-                'steps'        => $steps,
-                'message'      => "Proceso completado: Factura #{$saleResult['numero']} creada, autorizada (CAE: {$afipResult['cae']}) y enviada a {$customer->email}",
+                'success' => true,
+                'factura_id' => $saleResult['factura_id'],
+                'numero' => $saleResult['numero'],
+                'cliente' => $customer->business_name,
+                'total' => $saleResult['total'],
+                'cae' => $afipResult['cae'],
+                'email_enviado' => $afipResult['email_enviado'] ?? false,
+                'steps' => $steps,
+                'message' => "Proceso completado: Factura #{$saleResult['numero']} creada, autorizada (CAE: {$afipResult['cae']}) y enviada a {$customer->email}",
             ];
 
         } catch (\Exception $e) {
             $steps[] = "✗ Error: {$e->getMessage()}";
+
             return [
                 'success' => false,
-                'message' => 'Error en el proceso: ' . $e->getMessage(),
+                'message' => 'Error en el proceso: '.$e->getMessage(),
                 'steps' => $steps,
             ];
         }

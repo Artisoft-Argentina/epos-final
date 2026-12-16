@@ -13,6 +13,7 @@ import { ActionButton } from '@/components/action-button';
 import { CheckCircle, XCircle, Warehouse as WarehouseIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import type { PaginationLink, SharedData } from '@/types';
 
 interface Warehouse {
     id: string;
@@ -41,7 +42,7 @@ interface Entrega {
 }
 
 interface Props {
-    entregas: { data: Entrega[]; links: any[] };
+    entregas: { data: Entrega[]; links: PaginationLink[] };
     warehouses: Warehouse[];
     selected_status: string;
     selected_warehouse_id: string | null;
@@ -61,7 +62,7 @@ const statusLabel: Record<string, string> = {
 };
 
 export default function Index({ entregas, warehouses, selected_status, selected_warehouse_id, selected_sale_id }: Props) {
-    const page = usePage<any>();
+    const page = usePage<SharedData>();
     const [markModal, setMarkModal] = useState<Entrega | null>(null);
     const [stockByWarehouse, setStockByWarehouse] = useState<WarehouseStock[]>([]);
     const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('');
@@ -102,7 +103,7 @@ export default function Index({ entregas, warehouses, selected_status, selected_
         if (confirm('¿Cancelar esta entrega?')) router.post(route('deliveries.cancel', id));
     };
 
-    const baseParams = (overrides: Record<string, any>) => ({
+    const baseParams = (overrides: Record<string, string | undefined>) => ({
         status: selected_status,
         warehouse_id: selected_warehouse_id ?? undefined,
         sale_id: selected_sale_id ?? undefined,

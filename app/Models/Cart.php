@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -18,12 +17,14 @@ class Cart extends Model
         'session_id',
     ];
 
-    protected function casts(): array
+    /**
+     * Expone el precio online como `product.price` y descarta las listas
+     * cargadas, para no enviar los demás precios (p. ej. mayorista) al front.
+     */
+    public function resolveProductPrice(): void
     {
-        return [
-            'user_id'    => 'integer',
-            'product_id' => 'integer',
-        ];
+        $this->product->setAttribute('price', $this->product->ecommerce_price);
+        $this->product->unsetRelation('priceLists');
     }
 
     public function product()

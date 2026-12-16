@@ -14,6 +14,7 @@ import { Plus, Edit, Package, AlertTriangle, SlidersHorizontal, History, Warehou
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { usePermission } from '@/hooks/use-permission';
+import type { SharedData } from '@/types';
 
 interface Stock {
     id: string;
@@ -47,7 +48,7 @@ interface AdjustState {
 }
 
 export default function Index({ inventarios, warehouses, selected_warehouse_id }: Props) {
-    const page = usePage<any>();
+    const page = usePage<SharedData>();
     const { can } = usePermission();
     const [adjustModal, setAdjustModal] = useState<AdjustState | null>(null);
     const [adjusting, setAdjusting] = useState(false);

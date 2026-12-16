@@ -2,19 +2,18 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
-
 use App\Enums\PaymentStatus;
 use App\Enums\SaleCondition;
 use App\Enums\SaleType;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Sale extends Model
 {
-    use SoftDeletes, LogsActivity, HasUuids;
+    use HasUuids, LogsActivity, SoftDeletes;
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -52,20 +51,20 @@ class Sale extends Model
     ];
 
     protected $casts = [
-        'date'                => 'date',
-        'due_date'            => 'date',
-        'cae_expiration'      => 'date',
-        'tax_id'              => 'string',
-        'afip_authorized'     => 'boolean',
-        'active'              => 'boolean',
-        'discount'            => 'decimal:2',
-        'surcharge'           => 'decimal:2',
+        'date' => 'date',
+        'due_date' => 'date',
+        'cae_expiration' => 'date',
+        'tax_id' => 'string',
+        'afip_authorized' => 'boolean',
+        'active' => 'boolean',
+        'discount' => 'decimal:2',
+        'surcharge' => 'decimal:2',
         'additional_discount' => 'decimal:2',
-        'subtotal'            => 'decimal:2',
-        'total'               => 'decimal:2',
-        'payment_status'      => PaymentStatus::class,
-        'sale_condition'      => SaleCondition::class,
-        'sale_type'           => SaleType::class,
+        'subtotal' => 'decimal:2',
+        'total' => 'decimal:2',
+        'payment_status' => PaymentStatus::class,
+        'sale_condition' => SaleCondition::class,
+        'sale_type' => SaleType::class,
     ];
 
     public function customer()
@@ -96,8 +95,8 @@ class Sale extends Model
     public function products()
     {
         return $this->belongsToMany(Product::class, 'sale_products')
-                    ->withPivot(['supplier_code', 'sku', 'name', 'unit', 'quantity', 'discount', 'tax_rate', 'unit_price', 'subtotal'])
-                    ->withTimestamps();
+            ->withPivot(['supplier_code', 'sku', 'name', 'unit', 'quantity', 'discount', 'tax_rate', 'unit_price', 'subtotal'])
+            ->withTimestamps();
     }
 
     public function payments()
@@ -141,6 +140,12 @@ class Sale extends Model
         return $this->payment_status === PaymentStatus::Cancelled;
     }
 
+    /** Se envió a ARCA y no llegó la respuesta: puede estar emitida sin CAE guardado. */
+    public function hasUnconfirmedAuthorization(): bool
+    {
+        return $this->afip_voucher !== null && ! $this->cae;
+    }
+
     /**
      * Recalcula payment_status a partir del saldo (fresh desde BD) y persiste.
      * No modifica una venta cancelada (estado terminal).
@@ -152,25 +157,30 @@ class Sale extends Model
             return;
         }
 
-        $paid  = round((float) $this->payments()->sum('amount'), 2);
+        $paid = round((float) $this->payments()->sum('amount'), 2);
         $total = round((float) $this->total, 2);
 
         $this->payment_status = match (true) {
             $paid >= $total => PaymentStatus::Paid,
-            $paid > 0       => PaymentStatus::Partial,
-            default         => PaymentStatus::Pending,
+            $paid > 0 => PaymentStatus::Partial,
+            default => PaymentStatus::Pending,
         };
 
         $this->save();
     }
 
     /**
-     * Deriva la letra de comprobante (A/B) según la condición IVA del cliente.
+     * Deriva la letra de comprobante: C si la empresa es monotributista o exenta;
+     * si no, A o B según la condición IVA del cliente.
      * Maneja tanto los códigos cortos (RI/MO/CF/EX de seeders) como los
      * strings largos que guarda el formulario ('Responsable Inscripto', etc.).
      */
-    public static function resolveVoucherLetter(?Customer $customer): string
+    public static function resolveVoucherLetter(?Customer $customer, ?Setting $issuer = null): string
     {
+        if ($issuer?->issuesVoucherC()) {
+            return 'C';
+        }
+
         $status = $customer?->tax_status;
         if (! $status) {
             return 'B';

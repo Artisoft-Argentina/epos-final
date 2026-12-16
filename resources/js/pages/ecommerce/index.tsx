@@ -4,6 +4,7 @@ import { Link, router } from '@inertiajs/react';
 import { CartProvider } from '@/contexts/CartContext';
 import { ShoppingCart, Sparkles, ArrowRight, Star } from 'lucide-react';
 import { useState } from 'react';
+import type { PaginationLink } from '@/types';
 
 interface Articulo {
     id: string;
@@ -21,7 +22,7 @@ interface Articulo {
 interface Props {
     articulos: {
         data: Articulo[];
-        links: any[];
+        links: PaginationLink[];
         current_page: number;
         last_page: number;
     };

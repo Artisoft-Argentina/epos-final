@@ -8,12 +8,12 @@ import AuthLayout from '@/layouts/auth-layout';
 
 export default function VerifyEmail({ status }: { status?: string }) {
     return (
-        <AuthLayout title="Verify email" description="Please verify your email address by clicking on the link we just emailed to you.">
-            <Head title="Email verification" />
+        <AuthLayout title="Confirmá tu email" description="Para ver tus compras y tus datos, entrá al enlace que te enviamos por email.">
+            <Head title="Confirmar email" />
 
             {status === 'verification-link-sent' && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address you provided during registration.
+                    Te enviamos un enlace nuevo. Si no lo ves, revisá la carpeta de spam.
                 </div>
             )}
 
@@ -22,11 +22,11 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     <>
                         <Button disabled={processing} variant="secondary">
                             {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                            Resend verification email
+                            Reenviar el email
                         </Button>
 
                         <TextLink href={route('logout')} method="post" className="mx-auto block text-sm">
-                            Log out
+                            Cerrar sesión
                         </TextLink>
                     </>
                 )}

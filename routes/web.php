@@ -208,7 +208,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('quotes/{quote}', [\App\Http\Controllers\QuoteController::class, 'destroy'])->name('quotes.destroy')->middleware('can:presupuestos.destroy');
     Route::post('quotes/{quote}/convert-to-sale', [\App\Http\Controllers\QuoteController::class, 'convertToSale'])->name('quotes.convert-to-sale')->middleware('can:presupuestos.convertir-venta');
 
-    Route::post('afip/authorize/{factura}', [\App\Http\Controllers\SaleController::class, 'authorizeAfip'])->name('afip.authorize')->middleware('can:afip.authorize');
+    Route::post('afip/authorize/{sale}', [\App\Http\Controllers\SaleController::class, 'authorizeAfip'])->name('afip.authorize')->middleware('can:afip.authorize');
 
     // Pagos
     Route::get('sales/{sale}/payments/create', [\App\Http\Controllers\PaymentController::class, 'create'])->name('payments.create')->middleware('can:pagos.create');
@@ -255,13 +255,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('checkout/pending', [\App\Http\Controllers\CheckoutController::class, 'pending'])->name('checkout.pending')->middleware('can:checkout.pending');
     Route::get('payment/{paymentId}/status', [\App\Http\Controllers\CheckoutController::class, 'getPaymentStatus'])->name('payment.status')->middleware('can:payment.status');
 
-    Route::get('my-purchases', [\App\Http\Controllers\UserPurchaseController::class, 'index'])->name('user.purchases')->middleware('can:user.purchases');
+    Route::get('my-purchases', [\App\Http\Controllers\UserPurchaseController::class, 'index'])->name('user.purchases')->middleware(['verified', 'can:user.purchases']);
 
     // Rutas para clientes
     // Route::middleware(['role:cliente'])->group(function () {
-        Route::get('client/dashboard', [\App\Http\Controllers\ClientDashboardController::class, 'index'])->name('client.dashboard')->middleware('can:client.dashboard');
-        Route::get('client/profile', [\App\Http\Controllers\ClientDashboardController::class, 'profile'])->name('client.profile')->middleware('can:client.profile');
-        Route::put('client/profile', [\App\Http\Controllers\ClientDashboardController::class, 'updateProfile'])->name('client.profile.update')->middleware('can:client.profile.update');
+    Route::get('client/dashboard', [\App\Http\Controllers\ClientDashboardController::class, 'index'])->name('client.dashboard')->middleware(['verified', 'can:client.dashboard']);
+    Route::get('client/profile', [\App\Http\Controllers\ClientDashboardController::class, 'profile'])->name('client.profile')->middleware(['verified', 'can:client.profile']);
+    Route::put('client/profile', [\App\Http\Controllers\ClientDashboardController::class, 'updateProfile'])->name('client.profile.update')->middleware(['verified', 'can:client.profile.update']);
     // });
 });
 

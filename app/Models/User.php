@@ -2,16 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasFactory, Notifiable, HasRoles, HasUuids;
+    use HasFactory, HasRoles, HasUuids, Notifiable;
 
     protected $fillable = [
         'name',
@@ -45,6 +45,19 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return in_array($this->primaryRole()?->name, ['admin', 'superadmin'], true);
+    }
+
+    /**
+     * Al cliente se le muestran los datos del Customer que tiene su email, así que
+     * debe confirmar que es suyo. A los empleados los da de alta un administrador.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        if ($this->email_verified_at !== null) {
+            return true;
+        }
+
+        return $this->roles->isNotEmpty() && ! $this->hasRole('cliente');
     }
 
     protected $hidden = [

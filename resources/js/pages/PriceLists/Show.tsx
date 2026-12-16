@@ -12,6 +12,7 @@ import { FormField } from '@/components/form-field';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ChevronRight, RefreshCw, Pencil, Search } from 'lucide-react';
 import { useState } from 'react';
+import type { PaginationLink } from '@/types';
 
 interface PriceList {
     id: string;
@@ -38,7 +39,7 @@ interface Props {
     priceList: PriceList;
     products: {
         data: PriceListProduct[];
-        links: any[];
+        links: PaginationLink[];
         meta?: { total: number };
     };
     filters: {

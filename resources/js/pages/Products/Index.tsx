@@ -14,6 +14,7 @@ import { Pagination } from '@/components/pagination';
 import { Plus, Search, Printer, Eye, Edit, Power, Package, PackageCheck, AlertTriangle, PackageX } from 'lucide-react';
 import { useState, useRef } from 'react';
 import { usePermission } from '@/hooks/use-permission';
+import type { PaginationLink, PaginationMeta } from '@/types';
 
 interface Category { id: string; name: string; }
 interface Brand { id: string; name: string; }
@@ -36,7 +37,7 @@ interface Product {
 }
 
 interface Props {
-    products: { data: Product[]; links: any[]; meta: any };
+    products: { data: Product[]; links: PaginationLink[]; meta: PaginationMeta };
     filters: { search?: string; active?: string; category_id?: string; brand_id?: string; supplier_id?: string; stock_status?: string };
     categories: Category[];
     brands: Brand[];
@@ -47,7 +48,7 @@ interface Props {
 const fmt = (n: string | number) =>
     `$${Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 
-export default function Index({ products, filters, categories, brands, suppliers, kpis }: Props) {
+export default function Index({ products, filters, categories, brands, kpis }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const timeoutRef = useRef<ReturnType<typeof setTimeout>>();

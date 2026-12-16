@@ -1,6 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/page-header';
 import { DataTable, type Column } from '@/components/data-table';
@@ -8,6 +7,7 @@ import { Pagination } from '@/components/pagination';
 import { ActionButton } from '@/components/action-button';
 import { FileText, Search, Download } from 'lucide-react';
 import { useState } from 'react';
+import type { PaginationLink, PaginationMeta } from '@/types';
 
 interface Cliente {
     id: string;
@@ -19,11 +19,10 @@ interface Cliente {
 }
 
 interface Props {
-    clientes: { data: Cliente[]; links: any; meta: any };
+    clientes: { data: Cliente[]; links: PaginationLink[]; meta: PaginationMeta };
 }
 
 export default function Index({ clientes }: Props) {
-    const page = usePage<any>();
     const [search, setSearch] = useState('');
 
     const filtered = clientes.data.filter((c) =>

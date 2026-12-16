@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { useEffect } from 'react';
+import type { SharedData } from '@/types';
 
 interface Inventario {
     id: string;
@@ -26,7 +27,7 @@ interface Props {
 }
 
 export default function Edit({ inventario, articulos }: Props) {
-    const page = usePage<any>();
+    const page = usePage<SharedData>();
     const { data, setData, put, processing, errors } = useForm({
         quantity: inventario.quantity.toString(),
         product_id: inventario.product_id.toString(),

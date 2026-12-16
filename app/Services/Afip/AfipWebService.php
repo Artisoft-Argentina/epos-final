@@ -2,7 +2,9 @@
 
 namespace App\Services\Afip;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -41,7 +43,7 @@ class AfipWebService
 
         $afipDir = $this->getAfipDir();
         $this->certPath = "{$afipDir}/cert.pem";
-        $this->keyPath  = "{$afipDir}/key.pem";
+        $this->keyPath = "{$afipDir}/key.pem";
 
         $ambiente = $empresa?->afip_environment ?? config('afip.environment', 'homologacion');
         $this->production = $ambiente === 'production';
@@ -57,7 +59,7 @@ class AfipWebService
 
     private function validateTokenCuit(): void
     {
-        $tokenFile = $this->getAfipDir() . '/token_wsfe.json';
+        $tokenFile = $this->getAfipDir().'/token_wsfe.json';
 
         if (file_exists($tokenFile)) {
             $tokenData = json_decode(file_get_contents($tokenFile), true);
@@ -81,8 +83,8 @@ class AfipWebService
 
     private function getAuth(string $service): array
     {
-        $cacheKey  = "afip_auth_{$service}";
-        $tokenFile = $this->getAfipDir() . "/token_{$service}.json";
+        $cacheKey = "afip_auth_{$service}";
+        $tokenFile = $this->getAfipDir()."/token_{$service}.json";
 
         // Intentar obtener del caché de Laravel
         if (Cache::has($cacheKey)) {
@@ -94,6 +96,7 @@ class AfipWebService
             $tokenData = json_decode(file_get_contents($tokenFile), true);
             if ($tokenData && isset($tokenData['expires_at']) && $tokenData['expires_at'] > time()) {
                 Cache::put($cacheKey, $tokenData['auth'], now()->addHours(11));
+
                 return $tokenData['auth'];
             }
         }
@@ -107,7 +110,7 @@ class AfipWebService
         // Guardar en caché y archivo (incluir CUIT y ambiente para validación)
         Cache::put($cacheKey, $auth, now()->addHours(11));
         $dir = dirname($tokenFile);
-        if (!is_dir($dir)) {
+        if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
         file_put_contents($tokenFile, json_encode([
@@ -119,6 +122,27 @@ class AfipWebService
         ]));
 
         return $auth;
+    }
+
+    /**
+     * ARCA reemplazó ws_sr_padron_a5 por ws_sr_constancia_inscripcion. Las empresas
+     * que autorizaron el anterior siguen funcionando con ese.
+     */
+    private function getPadronAuth(): array
+    {
+        try {
+            return $this->getAuth('ws_sr_constancia_inscripcion');
+        } catch (\Exception $e) {
+            if (! str_contains(mb_strtolower($e->getMessage()), 'no autorizado a acceder')) {
+                throw $e;
+            }
+        }
+
+        try {
+            return $this->getAuth('ws_sr_padron_a5');
+        } catch (\Exception) {
+            throw $e;
+        }
     }
 
     private function createTRA(string $service): string
@@ -147,7 +171,7 @@ XML;
                 'cert' => $this->certPath,
                 'key' => $this->keyPath,
                 'cert_exists' => file_exists($this->certPath),
-                'key_exists' => file_exists($this->keyPath)
+                'key_exists' => file_exists($this->keyPath),
             ]);
             throw new \Exception('Certificados AFIP no encontrados');
         }
@@ -171,9 +195,9 @@ XML;
             Log::error('AFIP: Error al firmar TRA', [
                 'command' => $command,
                 'output' => implode("\n", $output),
-                'return_code' => $returnCode
+                'return_code' => $returnCode,
             ]);
-            throw new \Exception('Error al firmar TRA: ' . implode(', ', $output));
+            throw new \Exception('Error al firmar TRA: '.implode(', ', $output));
         }
 
         $cms = base64_encode(file_get_contents($cmsFile));
@@ -200,18 +224,7 @@ XML;
 </soapenv:Envelope>
 XML;
 
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $soap);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Content-Type: text/xml; charset=utf-8',
-            'SOAPAction: ""',
-        ]);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-
-        return curl_exec($ch);
+        return $this->postSoap($url, '', $soap);
     }
 
     private function parseWSAAResponse(string $response): array
@@ -225,15 +238,15 @@ XML;
         // Verificar si es un SOAP Fault
         $xml->registerXPathNamespace('soapenv', 'http://schemas.xmlsoap.org/soap/envelope/');
         $faults = $xml->xpath('//soapenv:Fault/faultstring');
-        if (!empty($faults)) {
+        if (! empty($faults)) {
             $faultMsg = (string) $faults[0];
-            
+
             // Si el error es que ya existe un token válido, informar al usuario
             if (str_contains($faultMsg, 'El CEE ya posee un TA valido')) {
                 throw new \Exception('AFIP ya tiene un token activo. Espere unos minutos o ejecute: php artisan afip:clear-tokens');
             }
-            
-            throw new \Exception('WSAA Fault: ' . $faultMsg);
+
+            throw new \Exception('WSAA Fault: '.$faultMsg);
         }
 
         $xml->registerXPathNamespace('ns', 'http://wsaa.view.sua.dvadac.desein.afip.gov');
@@ -255,7 +268,7 @@ XML;
     public function consultarPadron(string $cuit): array
     {
         try {
-            $auth = $this->getAuth('ws_sr_padron_a5');
+            $auth = $this->getPadronAuth();
             $url = $this->production ? self::WSR5_URL_PROD : self::WSR5_URL_TEST;
 
             $soap = <<<XML
@@ -273,19 +286,7 @@ XML;
 </soapenv:Envelope>
 XML;
 
-            $ch = curl_init();
-            curl_setopt($ch, CURLOPT_URL, $url);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $soap);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Content-Type: text/xml; charset=utf-8',
-                'SOAPAction: ""',
-            ]);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-
-            $response = curl_exec($ch);
-            curl_close($ch);
+            $response = $this->postSoap($url, '', $soap);
 
             return $this->parsePadronResponse($response);
         } catch (\Exception $e) {
@@ -426,113 +427,81 @@ XML;
         }
     }
 
-    public function autorizarFactura(array $datos): array
+    /** Último número autorizado para el punto de venta y tipo de comprobante. */
+    public function ultimoComprobante(int $ptoVta, int $cbteTipo): int
     {
-        $auth = $this->getAuth('wsfe');
-        $url = $this->production ? self::WSFE_URL_PROD : self::WSFE_URL_TEST;
-
-        $ultimoComprobante = $this->getUltimoComprobante($auth, $datos['PtoVta'], $datos['CbteTipo']);
-        $datos['CbteDesde'] = $ultimoComprobante + 1;
-        $datos['CbteHasta'] = $ultimoComprobante + 1;
-        
-        $soap = $this->buildFacturaSoap($auth, $datos);
-
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $soap);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Content-Type: text/xml; charset=utf-8',
-            'SOAPAction: "http://ar.gov.afip.dif.FEV1/FECAESolicitar"',
-        ]);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-
-        $response = curl_exec($ch);
-
-        return $this->parseFacturaResponse($response);
-    }
-
-    private function getUltimoComprobante(array $auth, int $ptoVta, int $cbteTipo): int
-    {
-        $url = $this->production ? self::WSFE_URL_PROD : self::WSFE_URL_TEST;
-
-        $soap = <<<XML
-<?xml version="1.0" encoding="UTF-8"?>
-<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ar="http://ar.gov.afip.dif.FEV1/">
-    <soapenv:Header/>
-    <soapenv:Body>
-        <ar:FECompUltimoAutorizado>
-            <ar:Auth>
-                <ar:Token>{$auth['token']}</ar:Token>
-                <ar:Sign>{$auth['sign']}</ar:Sign>
-                <ar:Cuit>{$this->cuit}</ar:Cuit>
-            </ar:Auth>
+        $result = $this->callWsfe('FECompUltimoAutorizado', <<<XML
             <ar:PtoVta>{$ptoVta}</ar:PtoVta>
             <ar:CbteTipo>{$cbteTipo}</ar:CbteTipo>
-        </ar:FECompUltimoAutorizado>
-    </soapenv:Body>
-</soapenv:Envelope>
-XML;
+XML);
 
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $soap);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Content-Type: text/xml; charset=utf-8',
-            'SOAPAction: "http://ar.gov.afip.dif.FEV1/FECompUltimoAutorizado"',
-        ]);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        $this->throwIfErrors($result);
 
-        $response = curl_exec($ch);
-
-        // Usar DOMDocument para mejor manejo de namespaces
-        $dom = new \DOMDocument;
-        libxml_use_internal_errors(true);
-
-        if (!$dom->loadXML($response)) {
-            throw new \Exception('Error parseando respuesta de FECompUltimoAutorizado');
+        $number = $this->nodeText($result, 'CbteNro');
+        if ($number === '') {
+            throw new \Exception('ARCA no informó el último comprobante autorizado.');
         }
 
-        libxml_clear_errors();
-
-        // Verificar errores
-        $errores = $dom->getElementsByTagName('Err');
-        if ($errores->length > 0) {
-            $code = $dom->getElementsByTagName('Code')->item(0)->nodeValue ?? '';
-            $msg = $dom->getElementsByTagName('Msg')->item(0)->nodeValue ?? '';
-            throw new \Exception("Error AFIP [$code]: $msg");
-        }
-
-        $cbteNro = $dom->getElementsByTagName('CbteNro');
-        if ($cbteNro->length === 0) {
-            throw new \Exception('No se encontró CbteNro en respuesta');
-        }
-
-        return (int) $cbteNro->item(0)->nodeValue;
+        return (int) $number;
     }
 
-    private function buildFacturaSoap(array $auth, array $datos): string
+    /**
+     * Datos de un comprobante ya autorizado, o null si no existe.
+     *
+     * @return array{cae: string, vencimiento_cae: string, numero: int, total: float, doc_nro: int}|null
+     */
+    public function consultarComprobante(int $ptoVta, int $cbteTipo, int $numero): ?array
     {
-        $ivaXml = '';
-        if (isset($datos['Iva'])) {
-            foreach ($datos['Iva'] as $iva) {
-                $ivaXml .= "<ar:AlicIva><ar:Id>{$iva['Id']}</ar:Id><ar:BaseImp>{$iva['BaseImp']}</ar:BaseImp><ar:Importe>{$iva['Importe']}</ar:Importe></ar:AlicIva>";
-            }
+        $result = $this->callWsfe('FECompConsultar', <<<XML
+            <ar:FeCompConsReq>
+                <ar:CbteTipo>{$cbteTipo}</ar:CbteTipo>
+                <ar:CbteNro>{$numero}</ar:CbteNro>
+                <ar:PtoVta>{$ptoVta}</ar:PtoVta>
+            </ar:FeCompConsReq>
+XML);
+
+        // 602: el comprobante no existe en ARCA.
+        $error = $result->getElementsByTagName('Err')->item(0);
+        if ($error && $this->nodeText($error, 'Code') === '602') {
+            return null;
+        }
+        $this->throwIfErrors($result);
+
+        $cae = $this->nodeText($result, 'CodAutorizacion');
+        if ($cae === '') {
+            throw new \Exception('ARCA no informó el CAE del comprobante consultado.');
         }
 
-        return <<<XML
-<?xml version="1.0" encoding="UTF-8"?>
-<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ar="http://ar.gov.afip.dif.FEV1/">
-    <soapenv:Body>
-        <ar:FECAESolicitar>
-            <ar:Auth>
-                <ar:Token>{$auth['token']}</ar:Token>
-                <ar:Sign>{$auth['sign']}</ar:Sign>
-                <ar:Cuit>{$this->cuit}</ar:Cuit>
-            </ar:Auth>
+        return [
+            'cae' => $cae,
+            'vencimiento_cae' => $this->nodeText($result, 'FchVto'),
+            'numero' => $numero,
+            'total' => (float) $this->nodeText($result, 'ImpTotal'),
+            'doc_nro' => (int) $this->nodeText($result, 'DocNro'),
+        ];
+    }
+
+    /**
+     * Pide el CAE de un comprobante.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return array{cae: string, vencimiento_cae: string, numero: int}
+     *
+     * @throws AfipConnectionException Si no se sabe si ARCA llegó a emitirlo.
+     */
+    public function solicitarCae(array $datos, int $numero): array
+    {
+        $alicuotas = '';
+        foreach ($datos['Iva'] as $alicuota) {
+            $alicuotas .= "<ar:AlicIva><ar:Id>{$alicuota['Id']}</ar:Id>"
+                ."<ar:BaseImp>{$this->amount($alicuota['BaseImp'])}</ar:BaseImp>"
+                ."<ar:Importe>{$this->amount($alicuota['Importe'])}</ar:Importe></ar:AlicIva>";
+        }
+
+        // ARCA rechaza el nodo Iva en los comprobantes C, incluso vacío.
+        $iva = $alicuotas === '' ? '' : "<ar:Iva>{$alicuotas}</ar:Iva>";
+
+        $result = $this->callWsfe('FECAESolicitar', <<<XML
             <ar:FeCAEReq>
                 <ar:FeCabReq>
                     <ar:CantReg>1</ar:CantReg>
@@ -544,91 +513,143 @@ XML;
                         <ar:Concepto>{$datos['Concepto']}</ar:Concepto>
                         <ar:DocTipo>{$datos['DocTipo']}</ar:DocTipo>
                         <ar:DocNro>{$datos['DocNro']}</ar:DocNro>
-                        <ar:CbteDesde>{$datos['CbteDesde']}</ar:CbteDesde>
-                        <ar:CbteHasta>{$datos['CbteHasta']}</ar:CbteHasta>
+                        <ar:CbteDesde>{$numero}</ar:CbteDesde>
+                        <ar:CbteHasta>{$numero}</ar:CbteHasta>
                         <ar:CbteFch>{$datos['CbteFch']}</ar:CbteFch>
-                        <ar:ImpTotal>{$datos['ImpTotal']}</ar:ImpTotal>
-                        <ar:ImpTotConc>{$datos['ImpTotConc']}</ar:ImpTotConc>
-                        <ar:ImpNeto>{$datos['ImpNeto']}</ar:ImpNeto>
-                        <ar:ImpOpEx>{$datos['ImpOpEx']}</ar:ImpOpEx>
-                        <ar:ImpTrib>{$datos['ImpTrib']}</ar:ImpTrib>
-                        <ar:ImpIVA>{$datos['ImpIVA']}</ar:ImpIVA>
+                        <ar:ImpTotal>{$this->amount($datos['ImpTotal'])}</ar:ImpTotal>
+                        <ar:ImpTotConc>{$this->amount($datos['ImpTotConc'])}</ar:ImpTotConc>
+                        <ar:ImpNeto>{$this->amount($datos['ImpNeto'])}</ar:ImpNeto>
+                        <ar:ImpOpEx>{$this->amount($datos['ImpOpEx'])}</ar:ImpOpEx>
+                        <ar:ImpTrib>{$this->amount($datos['ImpTrib'])}</ar:ImpTrib>
+                        <ar:ImpIVA>{$this->amount($datos['ImpIVA'])}</ar:ImpIVA>
                         <ar:MonId>{$datos['MonId']}</ar:MonId>
                         <ar:MonCotiz>{$datos['MonCotiz']}</ar:MonCotiz>
                         <ar:CondicionIVAReceptorId>{$datos['CondicionIVAReceptor']}</ar:CondicionIVAReceptorId>
-                        <ar:Iva>{$ivaXml}</ar:Iva>
+                        {$iva}
                     </ar:FECAEDetRequest>
                 </ar:FeDetReq>
             </ar:FeCAEReq>
-        </ar:FECAESolicitar>
-    </soapenv:Body>
-</soapenv:Envelope>
-XML;
-    }
+XML);
 
-    private function parseFacturaResponse(string $response): array
-    {
-        $dom = new \DOMDocument;
-        libxml_use_internal_errors(true);
+        $detail = $result->getElementsByTagName('FECAEDetResponse')->item(0);
 
-        if (! $dom->loadXML($response)) {
-            throw new \Exception('No se pudo parsear XML de respuesta');
-        }
-
-        libxml_clear_errors();
-
-        // Verificar SOAP Fault
-        $faults = $dom->getElementsByTagName('Fault');
-        if ($faults->length > 0) {
-            $faultString = $faults->item(0)->getElementsByTagName('faultstring')->item(0)->nodeValue ?? 'Error desconocido';
-            throw new \Exception('SOAP Fault: '.$faultString);
-        }
-
-        // Buscar resultado
-        $resultado = $dom->getElementsByTagName('FECAESolicitarResult')->item(0);
-
-        if (! $resultado) {
-            throw new \Exception('No se encontró FECAESolicitarResult en la respuesta');
-        }
-
-        // Verificar errores de nivel superior (ej: CUIT inválido, token expirado)
-        $errores = $resultado->getElementsByTagName('Err');
-        if ($errores->length > 0) {
-            $errMsg = [];
-            foreach ($errores as $err) {
-                $code = $err->getElementsByTagName('Code')->item(0)->nodeValue ?? '';
-                $msg = $err->getElementsByTagName('Msg')->item(0)->nodeValue ?? '';
-                $errMsg[] = "[$code] $msg";
-            }
-            throw new \Exception('Error AFIP: ' . implode('; ', $errMsg));
-        }
-
-        $detalle = $resultado->getElementsByTagName('FECAEDetResponse')->item(0);
-
-        if (! $detalle) {
-            throw new \Exception('No se encontró FECAEDetResponse en la respuesta');
-        }
-
-        $resultadoNode = $detalle->getElementsByTagName('Resultado')->item(0);
-        $resultadoValor = $resultadoNode ? $resultadoNode->nodeValue : '';
-
-        if ($resultadoValor === 'A') {
-            $cae = $detalle->getElementsByTagName('CAE')->item(0)->nodeValue ?? '';
-            $caeFchVto = $detalle->getElementsByTagName('CAEFchVto')->item(0)->nodeValue ?? '';
-            $cbteDesde = $detalle->getElementsByTagName('CbteDesde')->item(0)->nodeValue ?? 0;
-
+        if ($detail && $this->nodeText($detail, 'Resultado') === 'A') {
             return [
-                'success' => true,
-                'cae' => $cae,
-                'vencimiento_cae' => $caeFchVto,
-                'numero' => (int) $cbteDesde,
+                'cae' => $this->nodeText($detail, 'CAE'),
+                'vencimiento_cae' => $this->nodeText($detail, 'CAEFchVto'),
+                'numero' => (int) $this->nodeText($detail, 'CbteDesde'),
             ];
         }
 
-        // Buscar observaciones
-        $obs = $detalle->getElementsByTagName('Obs')->item(0);
-        $msg = $obs ? $obs->getElementsByTagName('Msg')->item(0)->nodeValue ?? 'Error desconocido' : 'Error desconocido';
+        $codes = $this->errorCodes($result);
+        $internalError = array_filter($codes, fn (int $code) => $code >= 500 && $code < 600);
+        $rejected = $codes || $this->nodeText($result, 'Resultado') === 'R';
 
-        throw new \Exception('Error: '.$msg);
+        // Un error interno de ARCA (500 a 502) o una respuesta incompleta no prueban que se haya rechazado.
+        if ($internalError || ! $rejected) {
+            Log::error('AFIP: Autorización sin resultado', ['errors' => $this->messages($result, 'Err')]);
+            throw new AfipConnectionException('ARCA tuvo un error interno. Probá de nuevo en unos minutos.');
+        }
+
+        $this->throwIfErrors($result);
+
+        $reasons = $detail ? $this->messages($detail, 'Obs') : '';
+        throw new \Exception('ARCA rechazó la factura: '.($reasons ?: 'sin detalle.'));
+    }
+
+    /** Llama a un método de facturación y devuelve el nodo con su resultado. */
+    private function callWsfe(string $method, string $body): \DOMElement
+    {
+        $auth = $this->getAuth('wsfe');
+
+        $response = $this->postSoap(
+            $this->production ? self::WSFE_URL_PROD : self::WSFE_URL_TEST,
+            "http://ar.gov.afip.dif.FEV1/{$method}",
+            <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ar="http://ar.gov.afip.dif.FEV1/">
+    <soapenv:Header/>
+    <soapenv:Body>
+        <ar:{$method}>
+            <ar:Auth>
+                <ar:Token>{$auth['token']}</ar:Token>
+                <ar:Sign>{$auth['sign']}</ar:Sign>
+                <ar:Cuit>{$this->cuit}</ar:Cuit>
+            </ar:Auth>
+{$body}
+        </ar:{$method}>
+    </soapenv:Body>
+</soapenv:Envelope>
+XML
+        );
+
+        $dom = new \DOMDocument;
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $response !== '' && $dom->loadXML($response);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $result = $loaded ? $dom->getElementsByTagName("{$method}Result")->item(0) : null;
+        if ($result) {
+            return $result;
+        }
+
+        Log::error("AFIP: Respuesta inesperada de {$method}", ['response' => mb_substr($response, 0, 2000)]);
+        throw new AfipConnectionException('ARCA no está respondiendo correctamente. Probá de nuevo en unos minutos.');
+    }
+
+    /** @throws AfipConnectionException */
+    private function postSoap(string $url, string $action, string $soap): string
+    {
+        try {
+            return Http::timeout(30)->connectTimeout(10)
+                // El DHE que ofrece ARCA en producción es débil y OpenSSL 3 lo rechaza: se usa ECDHE.
+                ->withOptions(['curl' => [CURLOPT_SSL_CIPHER_LIST => 'DEFAULT:!DHE']])
+                ->withHeaders(['SOAPAction' => "\"{$action}\""])
+                ->withBody($soap, 'text/xml; charset=utf-8')
+                ->post($url)
+                ->body();
+        } catch (ConnectionException $e) {
+            Log::error('AFIP: Sin conexión', ['url' => $url, 'error' => $e->getMessage()]);
+            throw new AfipConnectionException('No se pudo conectar con ARCA. Probá de nuevo en unos minutos.');
+        }
+    }
+
+    private function throwIfErrors(\DOMElement $result): void
+    {
+        if ($errors = $this->messages($result, 'Err')) {
+            throw new \Exception("ARCA respondió: {$errors}");
+        }
+    }
+
+    /** @return list<int> */
+    private function errorCodes(\DOMElement $result): array
+    {
+        $codes = [];
+        foreach ($result->getElementsByTagName('Err') as $error) {
+            $codes[] = (int) $this->nodeText($error, 'Code');
+        }
+
+        return $codes;
+    }
+
+    private function messages(\DOMElement $node, string $tag): string
+    {
+        $messages = [];
+        foreach ($node->getElementsByTagName($tag) as $item) {
+            $messages[] = "[{$this->nodeText($item, 'Code')}] {$this->nodeText($item, 'Msg')}";
+        }
+
+        return implode('; ', $messages);
+    }
+
+    private function nodeText(\DOMElement $node, string $tag): string
+    {
+        return trim($node->getElementsByTagName($tag)->item(0)?->textContent ?? '');
+    }
+
+    private function amount(float|int $value): string
+    {
+        return number_format($value, 2, '.', '');
     }
 }

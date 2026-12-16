@@ -86,7 +86,7 @@ export default function Create({ factura, warehouses }: Props) {
         setData('entregas', nuevasEntregas);
     };
 
-    const updateEntrega = (index: number, field: keyof EntregaItem, value: any) => {
+    const updateEntrega = (index: number, field: keyof EntregaItem, value: string | number) => {
         const nuevasEntregas = [...entregas];
         nuevasEntregas[index] = { ...nuevasEntregas[index], [field]: value };
         setEntregas(nuevasEntregas);

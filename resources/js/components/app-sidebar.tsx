@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid, Users, Package, Tag, ShoppingCart, FileText, Settings, Truck, MessageSquare, Brain, ShoppingBag, PackageCheck, Camera, Warehouse, Store, ArrowLeftRight } from 'lucide-react';
+import { BookOpen, Folder, LayoutGrid, Users, Package, Tag, ShoppingCart, Settings, Truck, Brain, PackageCheck, Warehouse, Store, ArrowLeftRight } from 'lucide-react';
 import AppLogo from './app-logo';
 import AppLogoIcon from './app-logo-icon';
 import { usePermission } from '@/hooks/use-permission';

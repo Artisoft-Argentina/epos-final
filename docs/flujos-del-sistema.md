@@ -267,7 +267,7 @@ Solo disponible si la entrega está en estado `pendiente`. No afecta stock.
 
 ## 11. Facturación Electrónica AFIP
 
-**Ruta:** `POST /afip/authorize/{factura}`
+**Ruta:** `POST /afip/authorize/{sale}`
 
 > Flujo crítico. Requiere certificados AFIP configurados y conexión a los WebServices de AFIP.
 
@@ -284,12 +284,12 @@ Solo disponible si la entrega está en estado `pendiente`. No afecta stock.
    | Responsable Inscripto | Consumidor Final | 6 | Factura B |
    | Monotributista / Exento | Cualquiera | 11 | Factura C |
 
-3. Se calcula el desglose de IVA por alícuota desde los artículos de la factura.
-   - Para Factura C: `ImpNeto = total`, `ImpIVA = 0`, sin array de alícuotas (no discrimina IVA).
-4. Se determina el tipo de documento del cliente: CUIT (11 dígitos, tipo 80), DNI (8 dígitos, tipo 96) o sin identificación (tipo 99).
-5. Se llama a `AfipWebService::autorizarFactura()` con todos los datos.
-6. Si AFIP responde con éxito, se actualiza la factura con `cae`, `vencimiento_cae`, `numfactura` (número oficial AFIP) y `autorizada_afip = true`.
-7. Una factura autorizada no puede editarse ni eliminarse.
+3. Se calcula el desglose de IVA por alícuota desde los artículos. El recargo y el descuento de la venta se reparten entre las alícuotas según su peso, de modo que neto + IVA = total. La factura C no discrimina IVA: `ImpNeto = total`, `ImpIVA = 0` y sin alícuotas.
+4. Se determina el documento del cliente: CUIT (tipo 80), DNI (tipo 96) o sin identificación (tipo 99). La factura A exige CUIT.
+5. Se bloquea la numeración del punto de venta, se pide a ARCA el último número y se guarda en `afip_voucher` el comprobante que se va a enviar (`tipo-puntoVenta-número-documento`).
+6. Si ARCA lo autoriza, se actualiza la venta con `cae`, `cae_expiration`, `invoice_number` (número oficial), `voucher_code`, `voucher_letter` y `afip_authorized = true`. Si lo rechaza, se borra `afip_voucher`. Un error interno de ARCA (500 a 502) no cuenta como rechazo.
+7. Si ARCA no responde, `afip_voucher` queda guardado y la venta no puede editarse ni cancelarse. Al reintentar se consulta ese número en ARCA: si ya estaba emitido se toma su CAE en lugar de emitir otra factura.
+8. Una venta cancelada o ya autorizada no se puede autorizar; una autorizada no puede editarse ni cancelarse.
 
 ### 11.1 Generación de PDF de factura
 

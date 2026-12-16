@@ -122,7 +122,7 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
         setData('detalles', nuevos);
     };
 
-    const actualizarDetalle = (index: number, campo: keyof DetalleForm, valor: any) => {
+    const actualizarDetalle = (index: number, campo: keyof DetalleForm, valor: string | number) => {
         const nuevos = [...detalles];
         nuevos[index] = { ...nuevos[index], [campo]: valor };
 

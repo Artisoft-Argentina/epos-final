@@ -2,9 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
-
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -14,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
-    use SoftDeletes, HasUuids;
+    use HasUuids, SoftDeletes;
 
     protected $fillable = [
         'supplier_code',
@@ -37,11 +36,11 @@ class Product extends Model
     ];
 
     protected $casts = [
-        'cost'           => 'decimal:2',
+        'cost' => 'decimal:2',
         'markup_percent' => 'decimal:2',
-        'tax_rate'       => 'decimal:2',
-        'active'         => 'boolean',
-        'published'      => 'boolean',
+        'tax_rate' => 'decimal:2',
+        'active' => 'boolean',
+        'published' => 'boolean',
     ];
 
     // ─── Scopes ───────────────────────────────────────────────────────────────
@@ -54,9 +53,9 @@ class Product extends Model
     public function scopeSearch(Builder $query, string $term): Builder
     {
         return $query->where(function (Builder $q) use ($term) {
-            $q->whereRaw('LOWER(name) LIKE ?', ['%' . strtolower($term) . '%'])
-              ->orWhereRaw('LOWER(sku) LIKE ?', ['%' . strtolower($term) . '%'])
-              ->orWhereRaw('LOWER(ean) LIKE ?', ['%' . strtolower($term) . '%']);
+            $q->whereRaw('LOWER(name) LIKE ?', ['%'.strtolower($term).'%'])
+                ->orWhereRaw('LOWER(sku) LIKE ?', ['%'.strtolower($term).'%'])
+                ->orWhereRaw('LOWER(ean) LIKE ?', ['%'.strtolower($term).'%']);
         });
     }
 
@@ -95,8 +94,8 @@ class Product extends Model
     public function priceLists(): BelongsToMany
     {
         return $this->belongsToMany(PriceList::class, 'price_list_products')
-                    ->withPivot(['price', 'is_manual'])
-                    ->withTimestamps();
+            ->withPivot(['price', 'is_manual'])
+            ->withTimestamps();
     }
 
     public function images(): HasMany
@@ -120,6 +119,18 @@ class Product extends Model
     {
         $list = $this->priceLists()->where('default_pos', true)->first()
              ?? $this->priceLists()->first();
+
+        return $list ? (float) $list->pivot->price : 0.0;
+    }
+
+    /**
+     * Precio de venta online: lista `default_ecommerce`; si no hay, la del POS.
+     */
+    public function getEcommercePriceAttribute(): float
+    {
+        $list = $this->priceLists->firstWhere('default_ecommerce', true)
+             ?? $this->priceLists->firstWhere('default_pos', true)
+             ?? $this->priceLists->first();
 
         return $list ? (float) $list->pivot->price : 0.0;
     }

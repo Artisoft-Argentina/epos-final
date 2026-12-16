@@ -4,6 +4,7 @@ import { Form, Head } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, AlertTriangle, RefreshCw, Loader2 } from 'lucide-react';
 
+import { type AfipCertificate, type AfipPendingRequest, CertificateWizard } from '@/components/afip/certificate-wizard';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,7 +24,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 interface HealthCheckResult {
     status: 'ok' | 'warning' | 'error';
     message: string;
-    details?: Record<string, any>;
+    details?: { subject?: string; expires?: string; days_left?: number };
 }
 
 interface HealthCheckResponse {
@@ -41,9 +42,12 @@ interface Props {
         cert_exists?: boolean;
         key_exists?: boolean;
     };
+    company: { business_name?: string | null; tax_id?: string | null };
+    certificate: AfipCertificate | null;
+    pending: AfipPendingRequest | null;
 }
 
-export default function Afip({ config }: Props) {
+export default function Afip({ config, company, certificate, pending }: Props) {
     const [certFile, setCertFile] = useState<File | null>(null);
     const [keyFile, setKeyFile] = useState<File | null>(null);
     const [healthCheck, setHealthCheck] = useState<HealthCheckResponse | null>(null);
@@ -94,6 +98,14 @@ export default function Afip({ config }: Props) {
 
             <SettingsLayout>
                 <div className="space-y-6">
+                    <CertificateWizard
+                        company={company}
+                        environment={config?.ambiente === 'production' ? 'production' : 'homologacion'}
+                        certificate={certificate}
+                        pending={pending}
+                        onInstalled={runHealthCheck}
+                    />
+
                     {/* Health Check Section */}
                     <Card>
                         <CardHeader>
@@ -242,9 +254,9 @@ export default function Afip({ config }: Props) {
                     {/* Upload de certificados */}
                     <Card>
                         <CardHeader>
-                            <CardTitle>Certificados AFIP</CardTitle>
+                            <CardTitle>Ya tengo un certificado y su clave</CardTitle>
                             <CardDescription>
-                                Sube los archivos de certificado y clave privada de AFIP
+                                Si los generaste fuera de EPOS, subí los dos archivos
                             </CardDescription>
                         </CardHeader>
                         <CardContent>

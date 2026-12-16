@@ -9,6 +9,7 @@ import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialo
 import { ActionButton } from '@/components/action-button';
 import { Pagination } from '@/components/pagination';
 import { Plus, Edit, Warehouse as WarehouseIcon } from 'lucide-react';
+import type { PaginationLink, PaginationMeta } from '@/types';
 
 interface Warehouse {
     id: string;
@@ -20,7 +21,7 @@ interface Warehouse {
     active: boolean;
 }
 
-interface Props { warehouses: { data: Warehouse[]; links: any; meta: any }; }
+interface Props { warehouses: { data: Warehouse[]; links: PaginationLink[]; meta: PaginationMeta }; }
 
 export default function Index({ warehouses }: Props) {
     const { can } = usePermission();

@@ -5,8 +5,10 @@ use Illuminate\Support\Facades\Hash;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
+beforeEach(fn () => $this->seed(\Database\Seeders\RoleSeeder::class));
+
 test('password can be updated', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create()->assignRole('cliente');
 
     $response = $this
         ->actingAs($user)
@@ -25,7 +27,7 @@ test('password can be updated', function () {
 });
 
 test('correct password must be provided to update password', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create()->assignRole('cliente');
 
     $response = $this
         ->actingAs($user)

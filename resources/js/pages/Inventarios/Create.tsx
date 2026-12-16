@@ -7,13 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormField } from '@/components/form-field';
 import { toast } from 'sonner';
 import { useEffect } from 'react';
+import type { SharedData } from '@/types';
 
 interface Product { id: string; name: string; sku: string; }
 interface Warehouse { id: string; name: string; is_default: boolean; }
 interface Props { articulos: Product[]; warehouses: Warehouse[]; }
 
 export default function Create({ articulos, warehouses }: Props) {
-    const page = usePage<any>();
+    const page = usePage<SharedData>();
     const defaultWarehouse = warehouses.find((w) => w.is_default) ?? warehouses[0];
     const { data, setData, post, processing, errors } = useForm({
         quantity: '',

@@ -43,6 +43,7 @@ export interface PointOfSale {
     warehouse?: { id: string; name: string } | null;
     next_invoice_number_a?: number | null;
     next_invoice_number_b?: number | null;
+    next_invoice_number_c?: number | null;
 }
 
 export interface Warehouse {
@@ -55,6 +56,8 @@ export interface SaleFormProps {
     customers: Customer[];
     products: Product[];
     priceLists: PriceList[];
+    /** La empresa es monotributista o exenta: todas sus ventas llevan comprobante C. */
+    issuesVoucherC?: boolean;
     defaultPosList: PriceList | null;
     pointsOfSale?: PointOfSale[];
     warehouses?: Warehouse[];
@@ -107,8 +110,9 @@ export function taxStatusLabel(taxStatus: string): string {
     return TAX_STATUS_LABELS[taxStatus.trim().toUpperCase()] ?? taxStatus;
 }
 
-/** Deriva la letra de comprobante (A/B) según la condición IVA del cliente. */
-function resolveVoucherLetter(taxStatus?: string | null): 'A' | 'B' {
+/** Deriva la letra: C si la empresa es monotributista o exenta; si no, A o B según la condición IVA del cliente. */
+function resolveVoucherLetter(taxStatus: string | null | undefined, issuesVoucherC: boolean): 'A' | 'B' | 'C' {
+    if (issuesVoucherC) return 'C';
     if (!taxStatus) return 'B';
     const code = taxStatus.trim().toUpperCase();
     if (code === 'RI' || code === 'MO') return 'A';
@@ -169,6 +173,7 @@ export function useSaleForm({
     posStock = {},
     customerBalances = {},
     paymentMethods = {},
+    issuesVoucherC = false,
 }: SaleFormProps) {
     const page = usePage<PageProps>();
     const activePosId = page.props.activePointOfSaleId;
@@ -492,7 +497,7 @@ export function useSaleForm({
     };
 
     const selectedCustomer = customers.find((c) => c.id.toString() === data.customer_id);
-    const voucherLetter = resolveVoucherLetter(selectedCustomer?.tax_status);
+    const voucherLetter = resolveVoucherLetter(selectedCustomer?.tax_status, issuesVoucherC);
     const customerBalance = selectedCustomer ? Number(customerBalances[String(selectedCustomer.id)] ?? 0) : 0;
     const customerCredit = selectedCustomer ? Number(selectedCustomer.credit ?? 0) : 0;
 
@@ -505,7 +510,11 @@ export function useSaleForm({
      */
     const nextVoucherNumber = useMemo(() => {
         if (!activePos) return null;
-        const counter = voucherLetter === 'A' ? activePos.next_invoice_number_a : activePos.next_invoice_number_b;
+        const counter = {
+            A: activePos.next_invoice_number_a,
+            B: activePos.next_invoice_number_b,
+            C: activePos.next_invoice_number_c,
+        }[voucherLetter];
         if (!counter || counter < 1) return null;
 
         return `${voucherLetter} ${String(activePos.pos_number).padStart(4, '0')}-${String(counter).padStart(8, '0')}`;

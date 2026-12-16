@@ -7,7 +7,7 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({ children, initialCartCount = 0 }: { children: React.ReactNode; initialCartCount?: number; initialCartItems?: any[] }) {
+export function CartProvider({ children, initialCartCount = 0 }: { children: React.ReactNode; initialCartCount?: number; initialCartItems?: unknown[] }) {
     const [cartCount, setCartCount] = useState(initialCartCount);
 
     return (
