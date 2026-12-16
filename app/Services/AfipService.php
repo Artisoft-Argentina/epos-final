@@ -59,16 +59,16 @@ class AfipService
     {
         $this->ensureCanAuthorize($sale);
 
-        $voucher = $this->buildVoucher($sale);
         $webService = new AfipWebService;
 
         if ($sale->hasUnconfirmedAuthorization()) {
-            $previous = $this->findPreviousAuthorization($sale, $voucher, $webService);
+            $previous = $this->findPreviousAuthorization($sale, $webService);
             if ($previous) {
                 return $this->storeAuthorization($sale, $previous);
             }
         }
 
+        $voucher = $this->buildVoucher($sale);
         $number = $webService->ultimoComprobante($voucher['PtoVta'], $voucher['CbteTipo']) + 1;
         $this->markAsSent($sale, $voucher, $number);
 
@@ -76,7 +76,7 @@ class AfipService
             $result = $webService->solicitarCae($voucher, $number);
         } catch (AfipConnectionException) {
             // Pudo haberse emitido: la marca queda puesta y el reintento lo verifica.
-            throw new RuntimeException('ARCA no respondió y la factura pudo haber quedado emitida. Volvé a autorizarla: antes de emitir se verifica si ya tiene CAE.');
+            throw new RuntimeException('ARCA no confirmó el resultado y la factura pudo haber quedado emitida. Volvé a autorizarla: antes de emitir se verifica si ya tiene CAE.');
         } catch (\Exception $e) {
             $sale->update(['afip_voucher' => null]);
             throw $e;
@@ -96,7 +96,7 @@ class AfipService
     }
 
     /**
-     * Deja registrado qué número se envió antes de enviarlo. El lock de la fila
+     * Deja registrado qué número y documento se enviaron antes de enviarlos. El lock de la fila
      * evita que la venta se cancele o edite en el medio.
      *
      * @param  array<string, mixed>  $voucher
@@ -111,19 +111,19 @@ class AfipService
                 throw new RuntimeException('La venta cambió mientras se autorizaba. Probá de nuevo.');
             }
 
-            $sale->update(['afip_voucher' => "{$voucher['CbteTipo']}-{$voucher['PtoVta']}-{$number}"]);
+            $sale->update(['afip_voucher' => "{$voucher['CbteTipo']}-{$voucher['PtoVta']}-{$number}-{$voucher['DocNro']}"]);
         });
     }
 
     /**
      * Busca en ARCA el comprobante de un envío que quedó sin respuesta.
+     * Se compara con lo que se envió: el cliente pudo cambiar después.
      *
-     * @param  array<string, mixed>  $voucher
      * @return array{cae: string, vencimiento_cae: string, numero: int, tipo: int}|null
      */
-    private function findPreviousAuthorization(Sale $sale, array $voucher, AfipWebService $webService): ?array
+    private function findPreviousAuthorization(Sale $sale, AfipWebService $webService): ?array
     {
-        [$type, $pos, $number] = array_map('intval', explode('-', $sale->afip_voucher));
+        [$type, $pos, $number, $document] = array_map('intval', explode('-', $sale->afip_voucher));
 
         $found = $webService->consultarComprobante($pos, $type, $number);
 
@@ -132,8 +132,9 @@ class AfipService
             return null;
         }
 
-        if (abs($found['total'] - $voucher['ImpTotal']) >= 0.01 || $found['doc_nro'] !== $voucher['DocNro']) {
-            throw new RuntimeException("ARCA tiene autorizado el comprobante {$pos}-{$number} con otros datos (total \${$found['total']}). Revisalo en ARCA antes de volver a emitir esta venta.");
+        // Con otros datos es de otro sistema que factura en el mismo punto de venta: el envío no llegó.
+        if (abs($found['total'] - (float) $sale->total) >= 0.01 || $found['doc_nro'] !== $document) {
+            return null;
         }
 
         return [...$found, 'tipo' => $type];

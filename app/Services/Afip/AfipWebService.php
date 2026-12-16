@@ -541,6 +541,16 @@ XML);
             ];
         }
 
+        $codes = $this->errorCodes($result);
+        $internalError = array_filter($codes, fn (int $code) => $code >= 500 && $code < 600);
+        $rejected = $codes || $this->nodeText($result, 'Resultado') === 'R';
+
+        // Un error interno de ARCA (500 a 502) o una respuesta incompleta no prueban que se haya rechazado.
+        if ($internalError || ! $rejected) {
+            Log::error('AFIP: Autorización sin resultado', ['errors' => $this->messages($result, 'Err')]);
+            throw new AfipConnectionException('ARCA tuvo un error interno. Probá de nuevo en unos minutos.');
+        }
+
         $this->throwIfErrors($result);
 
         $reasons = $detail ? $this->messages($detail, 'Obs') : '';
@@ -610,6 +620,17 @@ XML
         if ($errors = $this->messages($result, 'Err')) {
             throw new \Exception("ARCA respondió: {$errors}");
         }
+    }
+
+    /** @return list<int> */
+    private function errorCodes(\DOMElement $result): array
+    {
+        $codes = [];
+        foreach ($result->getElementsByTagName('Err') as $error) {
+            $codes[] = (int) $this->nodeText($error, 'Code');
+        }
+
+        return $codes;
     }
 
     private function messages(\DOMElement $node, string $tag): string

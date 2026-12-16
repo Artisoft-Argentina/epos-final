@@ -42,7 +42,8 @@ afterEach(fn () => File::deleteDirectory($this->storage));
 /**
  * ARCA simulado: numera, recuerda lo emitido y responde con el formato oficial.
  * `$onRequest`: null autoriza, 'reject' rechaza, 'lost' emite y corta la
- * conexión, 'down' corta la conexión sin emitir.
+ * conexión, 'down' corta la conexión sin emitir, '500' y 'empty' emiten y
+ * responden un error interno o nada.
  */
 function fakeArca(): void
 {
@@ -88,6 +89,12 @@ function fakeArca(): void
         $cae = '7500000000000'.count($arca->issued);
         $arca->issued[$key($sent['CbteDesde'])] = [...$sent, 'cae' => $cae];
 
+        if ($arca->onRequest === '500') {
+            return $reply('<FeCabResp><Resultado>R</Resultado></FeCabResp><Errors><Err><Code>500</Code><Msg>Error interno de aplicación.</Msg></Err></Errors>');
+        }
+        if ($arca->onRequest === 'empty') {
+            return $reply('');
+        }
         if ($arca->onRequest === 'lost') {
             throw new ConnectionException('timeout');
         }
@@ -287,6 +294,47 @@ it('recupera el CAE si se cortó la conexión después de emitir', function () {
     expect($this->arca->issued)->toHaveCount(2)
         ->and($sale->fresh())->cae->toBe('75000000000000')->invoice_number->toBe(1)
         ->and($other->fresh())->cae->toBe('75000000000001')->invoice_number->toBe(2);
+});
+
+it('no duplica la factura si ARCA emite pero responde con un error interno', function (string $response) {
+    $sale = makeSale();
+    $this->arca->onRequest = $response;
+    authorizeSale($sale)->assertSessionHas('error');
+    expect($sale->fresh()->hasUnconfirmedAuthorization())->toBeTrue();
+
+    $this->arca->onRequest = null;
+    authorizeSale($sale)->assertSessionHas('success');
+
+    expect($this->arca->issued)->toHaveCount(1)
+        ->and($sale->fresh()->cae)->toBe('75000000000000');
+})->with(['500', 'empty']);
+
+it('recupera el CAE aunque después cambien los datos del cliente', function (array $changes) {
+    $sale = makeSale(['tax_status' => 'RI', 'tax_id' => '30678901236']);
+    $this->arca->onRequest = 'lost';
+    authorizeSale($sale);
+    $sale->customer->update($changes);
+
+    $this->arca->onRequest = null;
+    authorizeSale($sale)->assertSessionHas('success');
+
+    expect($this->arca->issued)->toHaveCount(1)
+        ->and($sale->fresh())->cae->toBe('75000000000000')->voucher_letter->toBe('A');
+})->with([
+    'otro CUIT' => [['tax_id' => '20123456786']],
+    'sin CUIT' => [['tax_id' => null]],
+]);
+
+it('emite si el número enviado lo usó otro sistema', function () {
+    $sale = makeSale(['dni' => '12345678']);
+    $this->arca->onRequest = 'down';
+    authorizeSale($sale);
+    $this->arca->issued['6-3-1'] = ['DocNro' => '87654321', 'ImpTotal' => '121.00', 'cae' => '999'];
+
+    $this->arca->onRequest = null;
+    authorizeSale($sale)->assertSessionHas('success');
+
+    expect($sale->fresh())->invoice_number->toBe(2)->cae->not->toBe('999');
 });
 
 it('emite al reintentar si el envío anterior nunca llegó', function () {
