@@ -56,6 +56,19 @@ it('rechaza artículos inexistentes y cantidades inválidas', function () {
     expect(StockMovement::count())->toBe(0);
 });
 
+it('dice qué artículo tiene mal la cantidad', function (float $quantity) {
+    $this->postJson('/asistente-compras/add-inventory', [
+        'items' => [
+            ['articulo_id' => $this->product->id, 'descripcion' => 'Martillo', 'cantidad' => 2],
+            ['articulo_id' => $this->product->id, 'descripcion' => 'Cable', 'cantidad' => $quantity],
+        ],
+    ])->assertUnprocessable()->assertJsonPath('errors', [
+        'items.1.cantidad' => ['La cantidad de «Cable» tiene que ser un número entero mayor a 0.'],
+    ]);
+
+    expect(StockMovement::count())->toBe(0);
+})->with(['decimal' => 2.5, 'cero' => 0, 'negativa' => -1]);
+
 it('no asigna a un ítem sin código el artículo del ítem anterior', function () {
     $enrich = new ReflectionMethod(PdfProcessorService::class, 'enrichItems');
 

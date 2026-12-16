@@ -114,21 +114,28 @@ export default function AsistenteComprasIndex() {
         setAddingInventory(true);
         setInventoryResult(null);
 
+        const found = result.items.filter((item) => item.encontrado);
+        const skipped = found.filter((item) => item.cantidad === 0).map((item) => `«${item.descripcion}» tiene cantidad 0 y no se agregó.`);
+
         try {
             const response = await fetch('/asistente-compras/add-inventory', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    Accept: 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                 },
                 body: JSON.stringify({
-                    items: result.items.filter((item) => item.encontrado),
+                    items: found.filter((item) => item.cantidad !== 0),
                     supplier_id: null,
                 }),
             });
 
             const data = await response.json();
-            setInventoryResult(data);
+            // Las validaciones llegan como { campo: [mensajes] }.
+            const errors = Object.values(data.errors ?? {}).flat();
+            if (!response.ok && errors.length === 0) errors.push(data.message || 'Error al agregar al inventario');
+            setInventoryResult({ ...data, errors: [...errors, ...skipped] });
         } catch (error) {
             console.error('Error:', error);
             setInventoryResult({ success: false, errors: ['Error al agregar al inventario'] });

@@ -90,7 +90,15 @@ class AsistenteComprasController extends Controller
             'items.*.articulo_id' => 'required|exists:products,id',
             'items.*.cantidad' => 'required|integer|min:1',
             'supplier_id' => 'nullable|exists:suppliers,id',
-        ]);
+        ], [
+            'items.required' => 'No hay artículos con cantidad para agregar.',
+            'items.*.articulo_id.*' => 'El artículo :attribute no existe.',
+            'items.*.cantidad.*' => 'La cantidad de :attribute tiene que ser un número entero mayor a 0.',
+        ], collect($request->input('items'))->flatMap(function ($item, $i) {
+            $name = '«'.(data_get($item, 'descripcion') ?: 'ítem '.((int) $i + 1)).'»';
+
+            return ["items.{$i}.articulo_id" => $name, "items.{$i}.cantidad" => $name];
+        })->all());
 
         $warehouse = Warehouse::getDefault();
         if (! $warehouse) {
