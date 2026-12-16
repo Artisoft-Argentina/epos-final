@@ -16,5 +16,14 @@
     "beforeHooks": "",
     "afterHooks": "",
     "path": "/var/www/html/habitat"
+  },
+  {
+    "name": "punto-compra-venta",
+    "ip": "",
+    "username": "",
+    "port": "22",
+    "beforeHooks": "",
+    "afterHooks": "",
+    "path": "/var/www/html/punto-compra-venta"
   }
 ]
