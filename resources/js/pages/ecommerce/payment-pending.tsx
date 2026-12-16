@@ -30,7 +30,7 @@ export default function PaymentPending({ payment_id }: Props) {
 
                         {/* Description */}
                         <p className="text-gray-600 text-lg mb-6">
-                            Tu pago esta siendo procesado. Te notificaremos por email cuando se complete la transaccion.
+                            Tu pedido quedó registrado y estamos esperando la confirmación del pago. No hace falta que vuelvas a pagar.
                         </p>
 
                         {/* Payment ID */}

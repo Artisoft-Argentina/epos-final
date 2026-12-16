@@ -15,6 +15,7 @@ use Database\Seeders\InitSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SettingsSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
+use MercadoPago\Exceptions\MPApiException;
 use MercadoPago\MercadoPagoConfig;
 use MercadoPago\Net\MPDefaultHttpClient;
 use MercadoPago\Net\MPHttpClient;
@@ -23,15 +24,25 @@ use MercadoPago\Net\MPResponse;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-/** Reemplaza el cliente HTTP de MercadoPago: ningún test sale a internet. */
-function fakeMercadoPago(string $status): void
+/**
+ * Reemplaza el cliente HTTP de MercadoPago: ningún test sale a internet.
+ * Recibe el estado del pago, un código de error HTTP, o 0 para cortar la conexión.
+ */
+function fakeMercadoPago(string|int $status): void
 {
     MercadoPagoConfig::setHttpClient(new class($status) implements MPHttpClient
     {
-        public function __construct(private string $status) {}
+        public function __construct(private string|int $status) {}
 
         public function send(MPRequest $request): MPResponse
         {
+            if ($this->status === 0) {
+                throw new Exception('timeout');
+            }
+            if (is_int($this->status)) {
+                throw new MPApiException('Api error', new MPResponse($this->status, []));
+            }
+
             return new MPResponse(201, ['id' => 987, 'status' => $this->status, 'status_detail' => 'detalle',
                 'transaction_amount' => 360, 'external_reference' => 'venta', 'date_created' => '2026-01-01', 'date_approved' => '2026-01-01']);
         }
@@ -119,20 +130,52 @@ it('con pago aprobado registra venta, pago y entrega, y vacía el carrito', func
     expect(Cart::count())->toBe(0);
 });
 
-it('sin aprobación no registra el pago y conserva el carrito', function (string $status, string $route) {
+it('con el pago en proceso deja la venta pendiente y vacía el carrito para no cobrar dos veces', function (string $status) {
     fakeMercadoPago($status);
     fillCart();
 
-    $response = $this->post('/checkout/payment', $this->payload);
+    $this->post('/checkout/payment', $this->payload)
+        ->assertRedirect(route('checkout.pending', ['payment_id' => 987]));
 
-    expect($response->headers->get('Location'))->toStartWith(route($route));
-    expect(Sale::sole()->payment_status)->toBe(PaymentStatus::Pending);
-    expect(Sale::sole()->payments()->count())->toBe(0);
+    expect(Sale::sole())->payment_status->toBe(PaymentStatus::Pending)->payments->toBeEmpty();
+    expect(Cart::count())->toBe(0);
+})->with(['pending', 'in_process', 'authorized']);
+
+it('con el pago rechazado anula la venta y su entrega, y conserva el carrito', function (string|int $response) {
+    fakeMercadoPago($response);
+    fillCart();
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.failure'));
+
+    expect(Sale::sole())->payment_status->toBe(PaymentStatus::Cancelled)->payments->toBeEmpty();
+    expect(Delivery::sole()->status)->toBe(Delivery::STATUS_CANCELLED);
     expect(Cart::count())->toBe(1);
-})->with([
-    'pendiente' => ['pending', 'checkout.pending'],
-    'rechazado' => ['rejected', 'checkout.failure'],
-]);
+})->with(['tarjeta rechazada' => 'rejected', 'datos inválidos' => 400]);
+
+it('si no se sabe si se cobró, no anula la venta ni deja volver a pagar', function (int $response) {
+    fakeMercadoPago($response);
+    fillCart();
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.pending'));
+
+    expect(Sale::sole()->payment_status)->toBe(PaymentStatus::Pending);
+    expect(Cart::count())->toBe(0);
+})->with(['error de MercadoPago' => 500, 'conexión cortada' => 0]);
+
+it('el carrito funciona aunque se haya eliminado un producto', function () {
+    fakeMercadoPago('approved');
+    fillCart();
+    $deleted = $this->product->replicate()->fill(['sku' => 'ART-2']);
+    $deleted->save();
+    Cart::create(['user_id' => $this->user->id, 'product_id' => $deleted->id, 'quantity' => 1]);
+    $deleted->delete();
+
+    $this->get('/cart')->assertOk()->assertInertia(fn (Assert $page) => $page->has('cartItems', 1));
+    $this->get('/checkout')->assertOk()->assertInertia(fn (Assert $page) => $page->has('cartItems', 1)->where('total', 360));
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
+    expect((float) Sale::sole()->total)->toBe(360.0);
+});
 
 it('no crea ventas con el carrito vacío', function () {
     $this->post('/checkout/payment', $this->payload)->assertRedirect(route('cart.index'));

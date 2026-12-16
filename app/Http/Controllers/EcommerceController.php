@@ -71,6 +71,7 @@ class EcommerceController extends Controller
             ->where(function ($q) use ($userId, $sessionId) {
                 $userId ? $q->where('user_id', $userId) : $q->where('session_id', $sessionId);
             })
+            ->whereHas('product')
             ->get()
             ->each->resolveProductPrice();
 
@@ -113,7 +114,7 @@ class EcommerceController extends Controller
 
         return Cart::where(function ($q) use ($userId, $sessionId) {
             $userId ? $q->where('user_id', $userId) : $q->where('session_id', $sessionId);
-        })->sum('quantity');
+        })->whereHas('product')->sum('quantity');
     }
 
     private function authorizeCartItem(Cart $cartItem): void

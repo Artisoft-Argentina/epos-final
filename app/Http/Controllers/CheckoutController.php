@@ -6,19 +6,26 @@ use App\Enums\SaleCondition;
 use App\Enums\SaleType;
 use App\Models\Cart;
 use App\Models\Customer;
+use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\SaleService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use MercadoPago\Client\Payment\PaymentClient;
+use MercadoPago\Exceptions\MPApiException;
 use MercadoPago\MercadoPagoConfig;
 
 class CheckoutController extends Controller
 {
+    /** Estados de MercadoPago en los que seguro no se cobró. */
+    private const REJECTED_STATUSES = ['rejected', 'cancelled'];
+
     public function __construct(private readonly SaleService $saleService) {}
 
     public function index()
@@ -86,27 +93,32 @@ class CheckoutController extends Controller
                     'price' => $item->product->price,
                 ])->all(),
             ], $user);
+        } catch (\Exception $e) {
+            Log::error('Error al preparar el pago', ['message' => $e->getMessage(), 'user_id' => auth()->id()]);
 
-            $total = (float) $sale->total;
+            return redirect()->route('checkout.failure')->with('error', 'Error al procesar el pago: '.$e->getMessage());
+        }
 
-            $payment = [
-                'transaction_amount' => $total,
-                'token' => $request->token,
-                'description' => 'Compra en tienda online',
-                'installments' => (int) $request->installments,
-                'payment_method_id' => $request->payment_method_id,
-                'external_reference' => (string) $sale->id,
-                'payer' => [
-                    'email' => $user->email,
-                ],
-            ];
+        $total = (float) $sale->total;
 
-            if ($request->filled('issuer_id')) {
-                $payment['issuer_id'] = $request->issuer_id;
-            }
+        $payment = [
+            'transaction_amount' => $total,
+            'token' => $request->token,
+            'description' => 'Compra en tienda online',
+            'installments' => (int) $request->installments,
+            'payment_method_id' => $request->payment_method_id,
+            'external_reference' => (string) $sale->id,
+            'payer' => [
+                'email' => $user->email,
+            ],
+        ];
 
-            $client = new PaymentClient;
-            $createdPayment = $client->create($payment);
+        if ($request->filled('issuer_id')) {
+            $payment['issuer_id'] = $request->issuer_id;
+        }
+
+        try {
+            $createdPayment = (new PaymentClient)->create($payment);
 
             if ($createdPayment->status === 'approved') {
                 DB::transaction(function () use ($sale, $total, $user, $createdPayment) {
@@ -127,21 +139,42 @@ class CheckoutController extends Controller
 
                 return redirect()->route('checkout.success', ['payment_id' => $createdPayment->id]);
             }
+        } catch (\Throwable $e) {
+            $status = $e instanceof MPApiException ? $e->getApiResponse()->getStatusCode() : null;
 
-            if ($createdPayment->status === 'pending') {
-                return redirect()->route('checkout.pending', ['payment_id' => $createdPayment->id]);
-            }
-
-            return redirect()->route('checkout.failure', ['status_detail' => $createdPayment->status_detail]);
-
-        } catch (\Exception $e) {
             Log::error('Error en pago', [
                 'message' => $e->getMessage(),
-                'user_id' => auth()->id(),
+                'status' => $status,
+                'sale_id' => $sale->id,
+                'payment_id' => isset($createdPayment) ? $createdPayment->id : null,
             ]);
 
-            return redirect()->route('checkout.failure')->with('error', 'Error al procesar el pago: '.$e->getMessage());
+            // Un 4xx es un rechazo. Cualquier otra falla deja en duda si se cobró.
+            return $status >= 400 && $status < 500
+                ? $this->rejectPayment($sale)
+                : $this->waitForPayment($user);
         }
+
+        return in_array($createdPayment->status, self::REJECTED_STATUSES, true)
+            ? $this->rejectPayment($sale)
+            : $this->waitForPayment($user, $createdPayment->id);
+    }
+
+    /** No hubo cobro: se anula la venta y el carrito queda para reintentar. */
+    private function rejectPayment(Sale $sale): RedirectResponse
+    {
+        $this->saleService->cancel($sale);
+
+        return redirect()->route('checkout.failure')
+            ->with('error', 'El pago fue rechazado. Revisá los datos o probá con otro medio de pago.');
+    }
+
+    /** El cobro puede concretarse: la venta queda pendiente y se vacía el carrito para que no pague dos veces. */
+    private function waitForPayment(User $user, int|string|null $paymentId = null): RedirectResponse
+    {
+        Cart::where('user_id', $user->id)->delete();
+
+        return redirect()->route('checkout.pending', array_filter(['payment_id' => $paymentId]));
     }
 
     public function success(Request $request)
@@ -203,6 +236,7 @@ class CheckoutController extends Controller
     {
         return Cart::with(['product.images', 'product.priceLists'])
             ->where('user_id', auth()->id())
+            ->whereHas('product')
             ->get()
             ->each->resolveProductPrice();
     }
