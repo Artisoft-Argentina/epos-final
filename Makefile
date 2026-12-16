@@ -11,6 +11,7 @@
 #   make shell        Abrir shell en el contenedor app
 #   make migrate      Ejecutar migraciones
 #   make fresh        Borrar todo y empezar desde cero (¡CUIDADO!)
+#   make sonar        Analizar la rama con SonarQube
 #
 # PRODUCCIÓN (ejecutar en el VPS):
 #   make prod-up      Levantar entorno de producción
@@ -41,7 +42,7 @@ dev-rebuild: dev-down build-fresh dev-up
 
 .PHONY: up down build build-fresh logs shell migrate seed demo-seed fresh \
         rebuild rebuild-fresh prod-up prod-down prod-deploy migrate-prod backup \
-        artisan tinker queue-work dev-up dev-down dev-logs dev-shell dev-rebuild postgres-shell
+        sonar sonar-down artisan tinker queue-work dev-up dev-down dev-logs dev-shell dev-rebuild postgres-shell
 
 -include .env
 export
@@ -112,6 +113,12 @@ prod-fresh:
 	$(COMPOSE_PROD) down -v
 	$(COMPOSE_PROD) up -d --force-recreate
 	$(COMPOSE_PROD) exec app php artisan migrate:fresh --seed --force
+
+sonar:
+	bash docker/sonar/analizar.sh
+
+sonar-down:
+	docker compose -f docker/sonar/docker-compose.yml down
 
 artisan:
 	$(COMPOSE) exec app php artisan $(cmd)

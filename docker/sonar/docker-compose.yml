@@ -1,0 +1,20 @@
+# SonarQube local, accesible solo desde esta máquina. Lo levanta analizar.sh.
+name: artisoft-sonar
+
+services:
+  sonarqube:
+    image: sonarqube:community
+    container_name: artisoft-sonar
+    ports:
+      - '127.0.0.1:9000:9000'
+    environment:
+      - SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
+    volumes:
+      - data:/opt/sonarqube/data
+      - extensions:/opt/sonarqube/extensions
+
+volumes:
+  data:
+    name: artisoft_sonar_data
+  extensions:
+    name: artisoft_sonar_ext

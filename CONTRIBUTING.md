@@ -18,6 +18,7 @@ Aplica tanto para desarrollo humano como para asistentes de IA (Amazon Q, Copilo
 - [Frontend — Layouts](#frontend--layouts)
 - [Frontend — TypeScript](#frontend--typescript)
 - [Frontend — Modales vs. Páginas](#frontend--modales-vs-páginas)
+- [Calidad — SonarQube](#calidad--sonarqube)
 
 ---
 
@@ -369,3 +370,25 @@ interface Customer {
     </DialogContent>
 </Dialog>
 ```
+
+---
+
+## Calidad — SonarQube
+
+Antes de abrir un PR, la rama tiene que aprobar SonarQube en local. Con los contenedores levantados:
+
+```bash
+make sonar        # o, sin make: npm run sonar  /  bash docker/sonar/analizar.sh
+```
+
+Corre los tests con cobertura, compara la rama con `dev` y lista los problemas nuevos. La primera vez descarga alrededor de 1 GB.
+
+| Condición, solo sobre el código nuevo | Límite |
+|---|---|
+| Problemas | 0 |
+| Cobertura del backend | 80 % o más |
+| Código duplicado | 3 % o menos |
+
+- El detalle está en http://127.0.0.1:9000. El usuario y la clave se generan en `~/.artisoft-sonar.env`.
+- Los registros quedan en `.sonar/`, fuera de git. Para apagarlo: `make sonar-down`.
+- Si un aviso es incorrecto, no lo silencies en el código: explicalo en el PR.
