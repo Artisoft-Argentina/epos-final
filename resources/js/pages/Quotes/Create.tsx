@@ -57,7 +57,7 @@ export default function Create({ clientes, articulos }: Props) {
         updateTotal(newItems);
     };
 
-    const updateArticulo = (index: number, field: keyof ArticuloPresupuesto, value: any) => {
+    const updateArticulo = (index: number, field: keyof ArticuloPresupuesto, value: string | number) => {
         const newItems = [...articulosPresupuesto];
         newItems[index] = { ...newItems[index], [field]: value };
         

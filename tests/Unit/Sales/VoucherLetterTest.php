@@ -2,12 +2,12 @@
 
 use App\Models\Customer;
 use App\Models\Sale;
+use App\Models\Setting;
 
 /**
  * Derivación de la letra de comprobante a partir de la condición IVA del cliente.
  * Lógica pura: no toca base de datos.
  */
-
 function customerWithTaxStatus(?string $taxStatus): Customer
 {
     return new Customer(['business_name' => 'Test', 'tax_status' => $taxStatus]);
@@ -38,3 +38,14 @@ it('cae en factura B si no hay cliente o condición IVA', function () {
 it('cae en factura B ante una condición desconocida', function () {
     expect(Sale::resolveVoucherLetter(customerWithTaxStatus('CUALQUIER COSA')))->toBe('B');
 });
+
+it('la condición de la empresa manda sobre la del cliente', function (?string $issuer, string $letter) {
+    $setting = new Setting(['tax_status' => $issuer]);
+
+    expect(Sale::resolveVoucherLetter(customerWithTaxStatus('RI'), $setting))->toBe($letter);
+})->with([
+    ['Monotributo', 'C'],
+    ['Exento', 'C'],
+    ['Responsable Inscripto', 'A'],
+    [null, 'A'],
+]);

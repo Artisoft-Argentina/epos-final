@@ -7,7 +7,7 @@ import { CartProvider } from '@/contexts/CartContext';
 interface CartItem {
     id: string;
     quantity: number;
-    articulo: {
+    product: {
         id: string;
         name: string;
         price: number;
@@ -25,7 +25,7 @@ interface Props {
 
 export default function EcommerceCart({ cartItems }: Props) {
     const total = cartItems.reduce((sum, cartItem) =>
-        sum + (Number(cartItem.articulo.price) * cartItem.quantity), 0
+        sum + (Number(cartItem.product.price) * cartItem.quantity), 0
     );
 
     const cartCount = cartItems.reduce((sum, cartItem) => sum + cartItem.quantity, 0);
@@ -111,12 +111,12 @@ export default function EcommerceCart({ cartItems }: Props) {
                                 >
                                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                                         {/* Image */}
-                                        <Link href={`/shop/${cartItem.articulo.id}`} className="flex-shrink-0">
+                                        <Link href={`/shop/${cartItem.product.id}`} className="flex-shrink-0">
                                             <div className="w-24 h-24 md:w-28 md:h-28 bg-gradient-to-br from-gray-100 to-gray-50 rounded-xl overflow-hidden">
-                                                {cartItem.articulo.images && cartItem.articulo.images.length > 0 ? (
+                                                {cartItem.product.images && cartItem.product.images.length > 0 ? (
                                                     <img
-                                                        src={`/storage/${cartItem.articulo.images[0].path}`}
-                                                        alt={cartItem.articulo.name}
+                                                        src={`/storage/${cartItem.product.images[0].path}`}
+                                                        alt={cartItem.product.name}
                                                         className="w-full h-full object-cover hover:scale-105 transition-transform"
                                                     />
                                                 ) : (
@@ -129,13 +129,13 @@ export default function EcommerceCart({ cartItems }: Props) {
 
                                         {/* Info */}
                                         <div className="flex-1 min-w-0">
-                                            <Link href={`/shop/${cartItem.articulo.id}`}>
+                                            <Link href={`/shop/${cartItem.product.id}`}>
                                                 <h3 className="font-semibold text-gray-900 hover:text-violet-600 transition-colors line-clamp-2 mb-1">
-                                                    {cartItem.articulo.name}
+                                                    {cartItem.product.name}
                                                 </h3>
                                             </Link>
                                             <p className="text-gray-500 text-sm mb-3">
-                                                ${Number(cartItem.articulo.price).toLocaleString('es-AR', { minimumFractionDigits: 2 })} c/u
+                                                ${Number(cartItem.product.price).toLocaleString('es-AR', { minimumFractionDigits: 2 })} c/u
                                             </p>
 
                                             {/* Mobile: Price and Actions */}
@@ -157,7 +157,7 @@ export default function EcommerceCart({ cartItems }: Props) {
                                                     </button>
                                                 </div>
                                                 <p className="font-bold text-lg bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent">
-                                                    ${(Number(cartItem.articulo.price) * cartItem.quantity).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                                                    ${(Number(cartItem.product.price) * cartItem.quantity).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                                                 </p>
                                             </div>
                                         </div>
@@ -183,7 +183,7 @@ export default function EcommerceCart({ cartItems }: Props) {
 
                                             <div className="text-right min-w-[100px]">
                                                 <p className="font-bold text-xl bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent">
-                                                    ${(Number(cartItem.articulo.price) * cartItem.quantity).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                                                    ${(Number(cartItem.product.price) * cartItem.quantity).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                                                 </p>
                                             </div>
 

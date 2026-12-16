@@ -10,7 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('price_list_products', function (Blueprint $table) {
-            $table->uuid('id')->default(DB::raw('gen_random_uuid()'))->primary();
+            $table->uuid('id')->default(DB::raw('(gen_random_uuid())'))->primary();
             $table->foreignUuid('product_id')->constrained('products')->cascadeOnDelete();
             $table->foreignUuid('price_list_id')->constrained('price_lists')->cascadeOnDelete();
             $table->decimal('price', 12, 2);

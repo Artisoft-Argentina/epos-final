@@ -1,10 +1,10 @@
 import { usePage } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { useEffect } from 'react';
+import type { SharedData } from '@/types';
 
 export function useToast() {
-    const { props } = usePage();
-    const flash = (props as any).flash;
+    const { flash } = usePage<SharedData>().props;
 
     useEffect(() => {
         if (flash?.success) {

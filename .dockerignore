@@ -20,3 +20,4 @@ vendor/
 .pest/
 .claude/
 public/storage
+.sonar/

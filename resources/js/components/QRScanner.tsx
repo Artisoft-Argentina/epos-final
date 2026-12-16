@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Camera, X, Search } from 'lucide-react';
+import { Camera, X } from 'lucide-react';
 
 interface QRScannerProps {
   onScan: (result: string) => void;

@@ -11,6 +11,7 @@ use App\Models\PointOfSale;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SalePayment;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
@@ -31,11 +32,11 @@ class SaleService
     {
         return DB::transaction(function () use ($data, $user) {
             $customer = Customer::findOrFail($data['customer_id']);
-            $items    = $data['items'];
+            $items = $data['items'];
 
             // Precarga de productos con sus listas de precios (evita N+1).
             $productIds = collect($items)->pluck('product_id')->unique();
-            $products   = Product::with('priceLists')->whereIn('id', $productIds)->get()->keyBy('id');
+            $products = Product::with('priceLists')->whereIn('id', $productIds)->get()->keyBy('id');
 
             $saleType = SaleType::from($data['sale_type'] ?? 'pos');
 
@@ -44,32 +45,32 @@ class SaleService
                 throw new RuntimeException('No hay un punto de venta configurado.');
             }
 
-            $letter        = Sale::resolveVoucherLetter($customer);
+            $letter = Sale::resolveVoucherLetter($customer, Setting::first());
             $invoiceNumber = $this->invoiceNumberService->next($pos, $letter);
-            $warehouseId   = $this->resolveSaleWarehouseId($data, $pos);
+            $warehouseId = $this->resolveSaleWarehouseId($data, $pos);
 
-            $surcharge          = round((float) ($data['surcharge'] ?? 0), 2);
+            $surcharge = round((float) ($data['surcharge'] ?? 0), 2);
             $additionalDiscount = round((float) ($data['additional_discount'] ?? 0), 2);
 
             $sale = Sale::create([
-                'pos_number'          => $pos->pos_number,
-                'voucher_letter'      => $letter,
-                'invoice_number'      => $invoiceNumber,
-                'tax_id'              => $customer->tax_id ?? $customer->dni,
-                'date'                => now()->format('Y-m-d'),
-                'discount'            => 0,
-                'surcharge'           => $surcharge,
+                'pos_number' => $pos->pos_number,
+                'voucher_letter' => $letter,
+                'invoice_number' => $invoiceNumber,
+                'tax_id' => $customer->tax_id ?? $customer->dni,
+                'date' => now()->format('Y-m-d'),
+                'discount' => 0,
+                'surcharge' => $surcharge,
                 'additional_discount' => $additionalDiscount,
-                'subtotal'            => 0,
-                'total'               => 0,
-                'payment_status'      => PaymentStatus::Pending,
-                'sale_condition'      => SaleCondition::Cash,
-                'customer_id'         => $customer->id,
-                'user_id'             => $user->id,
-                'price_list_id'       => $data['price_list_id'] ?? null,
-                'sale_type'           => $saleType,
-                'point_of_sale_id'    => $pos->id,
-                'warehouse_id'        => $warehouseId,
+                'subtotal' => 0,
+                'total' => 0,
+                'payment_status' => PaymentStatus::Pending,
+                'sale_condition' => SaleCondition::Cash,
+                'customer_id' => $customer->id,
+                'user_id' => $user->id,
+                'price_list_id' => $data['price_list_id'] ?? null,
+                'sale_type' => $saleType,
+                'point_of_sale_id' => $pos->id,
+                'warehouse_id' => $warehouseId,
             ]);
 
             $subtotal = 0.0;
@@ -82,8 +83,8 @@ class SaleService
                 }
 
                 $quantity = (int) $item['quantity'];
-                $price    = round((float) $item['price'], 2);
-                $cost     = round((float) $product->cost, 2);
+                $price = round((float) $item['price'], 2);
+                $cost = round((float) $product->cost, 2);
 
                 // Piso de precio: nunca $0 ni por debajo del costo.
                 if ($price <= 0) {
@@ -94,21 +95,21 @@ class SaleService
                 }
 
                 // Desvío respecto del precio de lista se registra como descuento de línea.
-                $listPrice    = $this->listPriceFor($product, $data['price_list_id'] ?? null);
+                $listPrice = $this->listPriceFor($product, $data['price_list_id'] ?? null);
                 $lineDiscount = ($listPrice !== null && $listPrice > $price) ? round($listPrice - $price, 2) : 0;
 
                 $itemSubtotal = round($quantity * $price, 2);
 
                 $sale->products()->attach($product->id, [
                     'supplier_code' => $product->supplier_code,
-                    'sku'           => $product->sku,
-                    'name'          => $product->name,
-                    'unit'          => $product->unit,
-                    'quantity'      => $quantity,
-                    'discount'      => $lineDiscount,
-                    'tax_rate'      => $product->tax_rate,
-                    'unit_price'    => $price,
-                    'subtotal'      => $itemSubtotal,
+                    'sku' => $product->sku,
+                    'name' => $product->name,
+                    'unit' => $product->unit,
+                    'quantity' => $quantity,
+                    'discount' => $lineDiscount,
+                    'tax_rate' => $product->tax_rate,
+                    'unit_price' => $price,
+                    'subtotal' => $itemSubtotal,
                 ]);
 
                 $subtotal += $itemSubtotal;
@@ -143,18 +144,18 @@ class SaleService
             }
 
             $sale->update([
-                'subtotal'       => $subtotal,
-                'total'          => $total,
+                'subtotal' => $subtotal,
+                'total' => $total,
                 'sale_condition' => $paymentAmount >= $total ? SaleCondition::Cash : SaleCondition::Credit,
             ]);
 
             if ($paymentAmount > 0) {
                 SalePayment::create([
-                    'sale_id'        => $sale->id,
-                    'amount'         => $paymentAmount,
+                    'sale_id' => $sale->id,
+                    'amount' => $paymentAmount,
                     'payment_method' => $data['payment_method'],
-                    'payment_date'   => now(),
-                    'user_id'        => $user->id,
+                    'payment_date' => now(),
+                    'user_id' => $user->id,
                 ]);
             }
 
@@ -180,11 +181,12 @@ class SaleService
         return DB::transaction(function () use ($sale, $data) {
             /** @var Sale $sale */
             $sale = Sale::lockForUpdate()->findOrFail($sale->id);
+            $this->ensureNotSentToAfip($sale);
 
-            $subtotal           = (float) $sale->products->sum('pivot.subtotal');
-            $surcharge          = round((float) ($data['surcharge'] ?? 0), 2);
+            $subtotal = (float) $sale->products->sum('pivot.subtotal');
+            $surcharge = round((float) ($data['surcharge'] ?? 0), 2);
             $additionalDiscount = round((float) ($data['additional_discount'] ?? 0), 2);
-            $total              = round($subtotal + $surcharge - $additionalDiscount, 2);
+            $total = round($subtotal + $surcharge - $additionalDiscount, 2);
 
             // El total no puede quedar por debajo de lo ya cobrado: dejaría un
             // saldo negativo (el cliente pagó de más) que ninguna pantalla sabe
@@ -192,14 +194,14 @@ class SaleService
             $paid = round((float) $sale->payments()->sum('amount'), 2);
             if ($total < $paid) {
                 throw new RuntimeException(
-                    'El total no puede ser menor a lo ya cobrado ($' . number_format($paid, 2) . '). Eliminá un pago primero.'
+                    'El total no puede ser menor a lo ya cobrado ($'.number_format($paid, 2).'). Eliminá un pago primero.'
                 );
             }
 
             $sale->update([
-                'surcharge'           => $surcharge,
+                'surcharge' => $surcharge,
                 'additional_discount' => $additionalDiscount,
-                'total'               => $total,
+                'total' => $total,
             ]);
 
             $sale->recalcPaymentStatus();
@@ -231,6 +233,7 @@ class SaleService
             if ($sale->isCancelled()) {
                 throw new RuntimeException('La venta ya está cancelada.');
             }
+            $this->ensureNotSentToAfip($sale);
 
             // Revertir entregas entregadas (repone stock) y cancelar las pendientes.
             foreach ($sale->deliveries()->where('status', Delivery::STATUS_DELIVERED)->get() as $delivery) {
@@ -255,6 +258,17 @@ class SaleService
         });
     }
 
+    /** Se revisa con la venta bloqueada: la autorización puede haber empezado recién. */
+    private function ensureNotSentToAfip(Sale $sale): void
+    {
+        if ($sale->cae) {
+            throw new RuntimeException('La factura ya está autorizada en ARCA y no se puede modificar.');
+        }
+        if ($sale->hasUnconfirmedAuthorization()) {
+            throw new RuntimeException('La factura se envió a ARCA y falta confirmar si quedó emitida. Volvé a autorizarla antes de modificarla.');
+        }
+    }
+
     private function resolvePointOfSale(array $data, User $user): ?PointOfSale
     {
         // Vendedor: SIEMPRE su PV asignado, ignorando request/session.
@@ -262,6 +276,7 @@ class SaleService
             if (! $user->point_of_sale_id) {
                 throw new RuntimeException('Tu cuenta no tiene un punto de venta asignado.');
             }
+
             return PointOfSale::find($user->point_of_sale_id);
         }
 

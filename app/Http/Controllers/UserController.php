@@ -20,7 +20,7 @@ class UserController extends Controller
     public function create()
     {
         return Inertia::render('Users/Create', [
-            'roles'       => Role::all(),
+            'roles' => Role::all(),
             'puntosVenta' => PointOfSale::active()->orderBy('is_default', 'desc')->orderBy('pos_number')->get(['id', 'name', 'pos_number', 'is_default']),
         ]);
     }
@@ -28,23 +28,25 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name'             => 'required|string|max:255',
-            'email'            => 'required|string|email|max:255|unique:users',
-            'password'         => 'required|string|min:8',
-            'role_id'          => 'required|exists:roles,id',
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8',
+            'role_id' => 'required|exists:roles,id',
             'point_of_sale_id' => 'nullable|exists:points_of_sale,id',
         ]);
 
         $role = Role::find($request->role_id);
 
         $user = User::create([
-            'name'             => $request->name,
-            'email'            => $request->email,
-            'password'         => bcrypt($request->password),
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => bcrypt($request->password),
             'point_of_sale_id' => $this->resolvePosId($request, $role),
         ]);
 
         $user->assignRole($role->name);
+        // El email lo cargó un administrador: no hace falta confirmarlo.
+        $user->markEmailAsVerified();
 
         return redirect()->route('users.index');
     }
@@ -52,8 +54,8 @@ class UserController extends Controller
     public function edit(User $user)
     {
         return Inertia::render('Users/Edit', [
-            'user'        => $user->load(['pointOfSale', 'roles']),
-            'roles'       => Role::all(),
+            'user' => $user->load(['pointOfSale', 'roles']),
+            'roles' => Role::all(),
             'puntosVenta' => PointOfSale::active()->orderBy('is_default', 'desc')->orderBy('pos_number')->get(['id', 'name', 'pos_number', 'is_default']),
         ]);
     }
@@ -61,17 +63,17 @@ class UserController extends Controller
     public function update(Request $request, User $user)
     {
         $request->validate([
-            'name'             => 'required|string|max:255',
-            'email'            => 'required|string|email|max:255|unique:users,email,' . $user->id,
-            'role_id'          => 'nullable|exists:roles,id',
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
+            'role_id' => 'nullable|exists:roles,id',
             'point_of_sale_id' => 'nullable|exists:points_of_sale,id',
         ]);
 
         $role = $request->role_id ? Role::find($request->role_id) : null;
 
         $user->update([
-            'name'             => $request->name,
-            'email'            => $request->email,
+            'name' => $request->name,
+            'email' => $request->email,
             'point_of_sale_id' => $this->resolvePosId($request, $role),
         ]);
 
@@ -90,8 +92,10 @@ class UserController extends Controller
     {
         if ($role && $role->name === 'vendedor') {
             abort_if(! $request->point_of_sale_id, 422, 'Los vendedores deben tener un punto de venta asignado.');
+
             return $request->point_of_sale_id;
         }
+
         return null;
     }
 

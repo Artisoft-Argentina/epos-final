@@ -4,9 +4,8 @@ namespace App\Services\Functions;
 
 use App\Models\Sale;
 use App\Services\AfipService;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Mail;
 
 class AuthorizeInvoiceFunction
 {
@@ -16,7 +15,7 @@ class AuthorizeInvoiceFunction
             $facturaId = $params['factura_id'] ?? null;
             $enviarEmail = $params['enviar_email'] ?? true;
 
-            if (!$facturaId) {
+            if (! $facturaId) {
                 return [
                     'success' => false,
                     'message' => 'factura_id es requerido',
@@ -24,7 +23,7 @@ class AuthorizeInvoiceFunction
             }
 
             $sale = Sale::with(['customer', 'products'])->find($facturaId);
-            if (!$sale) {
+            if (! $sale) {
                 return ['success' => false, 'message' => "Factura con ID {$facturaId} no encontrada"];
             }
 
@@ -32,31 +31,19 @@ class AuthorizeInvoiceFunction
                 return ['success' => false, 'message' => "La factura ya está autorizada en AFIP (CAE: {$sale->cae})"];
             }
 
-            DB::beginTransaction();
+            $resultado = app(AfipService::class)->autorizarFactura($sale);
 
-            $afipService = new AfipService();
-            $resultado   = $afipService->autorizarFactura($sale);
-
-            if (!$resultado['success']) {
-                DB::rollBack();
-                return ['success' => false, 'message' => 'Error al autorizar en AFIP: ' . $resultado['message']];
+            if (! $resultado['success']) {
+                return ['success' => false, 'message' => 'Error al autorizar en AFIP: '.$resultado['error']];
             }
 
-            $sale->update([
-                'cae'            => $resultado['cae'],
-                'cae_expiration' => $resultado['vencimiento'],
-                'afip_authorized'=> true,
-            ]);
-
-            DB::commit();
-
             $response = [
-                'success'        => true,
-                'factura_id'     => $sale->id,
-                'numero'         => $sale->invoice_number,
-                'cae'            => $resultado['cae'],
-                'vencimiento_cae'=> $resultado['vencimiento'],
-                'message'        => "Factura #{$sale->invoice_number} autorizada en AFIP. CAE: {$resultado['cae']}",
+                'success' => true,
+                'factura_id' => $sale->id,
+                'numero' => $sale->invoice_number,
+                'cae' => $resultado['cae'],
+                'vencimiento_cae' => $resultado['vencimiento_cae'],
+                'message' => "Factura #{$sale->invoice_number} autorizada en AFIP. CAE: {$resultado['cae']}",
             ];
 
             if ($enviarEmail && $sale->customer->email) {
@@ -64,7 +51,7 @@ class AuthorizeInvoiceFunction
                     $pdf = Pdf::loadView('facturas.pdf', ['factura' => $sale]);
                     Mail::send('emails.factura', ['factura' => $sale], function ($message) use ($sale, $pdf) {
                         $message->to($sale->customer->email)
-                            ->subject("Factura #{$sale->invoice_number} - " . config('app.name'))
+                            ->subject("Factura #{$sale->invoice_number} - ".config('app.name'))
                             ->attachData($pdf->output(), "factura_{$sale->invoice_number}.pdf");
                     });
                     $response['email_enviado'] = true;
@@ -78,10 +65,9 @@ class AuthorizeInvoiceFunction
             return $response;
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return [
                 'success' => false,
-                'message' => 'Error al autorizar factura: ' . $e->getMessage(),
+                'message' => 'Error al autorizar factura: '.$e->getMessage(),
             ];
         }
     }
@@ -97,7 +83,7 @@ class AuthorizeInvoiceFunction
                     'type' => 'object',
                     'properties' => [
                         'factura_id' => [
-                            'type' => 'integer',
+                            'type' => 'string',
                             'description' => 'ID de la factura a autorizar en AFIP',
                         ],
                         'enviar_email' => [

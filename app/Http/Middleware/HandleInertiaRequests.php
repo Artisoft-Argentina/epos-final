@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\PointOfSale;
+use App\Services\Afip\CertificateService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -56,7 +57,7 @@ class HandleInertiaRequests extends Middleware
                 'is_superadmin' => fn () => $user?->hasRole('superadmin') ?? false,
             ],
             'ziggy' => fn (): array => [
-                ...(new Ziggy())->toArray(),
+                ...(new Ziggy)->toArray(),
                 'location' => $request->url(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
@@ -64,6 +65,9 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
             ],
+            'afipCertificateDaysLeft' => fn () => $user?->can('afip.settings')
+                ? app(CertificateService::class)->current()['days_left'] ?? null
+                : null,
             'pointsOfSale' => fn () => $this->resolvePointsOfSaleProp($request),
             'activePointOfSaleId' => fn () => $this->resolveActivePointOfSaleId($request),
         ];

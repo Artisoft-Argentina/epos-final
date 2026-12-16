@@ -8,6 +8,7 @@ import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialo
 import { ActionButton } from '@/components/action-button';
 import { Pagination } from '@/components/pagination';
 import { Plus, Edit } from 'lucide-react';
+import type { PaginationLink, PaginationMeta } from '@/types';
 
 interface User {
     id: string;
@@ -17,7 +18,7 @@ interface User {
     roles?: { name: string }[];
     point_of_sale?: { id: string; name: string; pos_number: number } | null;
 }
-interface Props { users: { data: User[]; links: any; meta: any }; }
+interface Props { users: { data: User[]; links: PaginationLink[]; meta: PaginationMeta }; }
 
 const roleVariant: Record<string, 'default' | 'info' | 'secondary'> = {
     superadmin: 'default',

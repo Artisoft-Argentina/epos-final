@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ArrowLeft, TrendingDown, TrendingUp, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Pagination } from '@/components/pagination';
+import type { PaginationLink } from '@/types';
 
 interface Articulo {
     id: string;
@@ -28,7 +29,7 @@ interface User {
 interface Referenciable {
     id: string;
     // campos comunes según el tipo
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 interface Movimiento {
@@ -46,7 +47,7 @@ interface Movimiento {
 
 interface PaginatedMovimientos {
     data: Movimiento[];
-    links: any[];
+    links: PaginationLink[];
     current_page: number;
     last_page: number;
 }

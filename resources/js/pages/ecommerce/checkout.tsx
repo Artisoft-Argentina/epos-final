@@ -8,7 +8,7 @@ import { ChevronLeft, Shield, Lock, CreditCard, Sparkles } from 'lucide-react';
 interface CartItem {
     id: string;
     quantity: number;
-    articulo: {
+    product: {
         id: string;
         name: string;
         price: number;
@@ -18,6 +18,13 @@ interface CartItem {
             url?: string;
         }>;
     };
+}
+
+interface CardPaymentData {
+    token: string;
+    payment_method_id: string;
+    installments: number;
+    issuer_id?: string;
 }
 
 interface Props {
@@ -49,7 +56,7 @@ function CheckoutContent({ cartItems, total, publicKey }: Props) {
         }
     }, [publicKey]);
 
-    const onSubmit = async (formData: any): Promise<void> => {
+    const onSubmit = async (formData: CardPaymentData): Promise<void> => {
         router.post('/checkout/payment', {
             token: formData.token,
             payment_method_id: formData.payment_method_id,
@@ -62,7 +69,7 @@ function CheckoutContent({ cartItems, total, publicKey }: Props) {
         });
     };
 
-    const onError = (error: any) => {
+    const onError = (error: unknown) => {
         console.error('Payment error:', error);
         alert('Error en el formulario de pago');
     };
@@ -108,10 +115,10 @@ function CheckoutContent({ cartItems, total, publicKey }: Props) {
                                 {cartItems.map((cartItem) => (
                                     <div key={cartItem.id} className="flex items-center gap-4">
                                         <div className="w-16 h-16 bg-gradient-to-br from-gray-100 to-gray-50 rounded-xl overflow-hidden flex-shrink-0">
-                                            {cartItem.articulo.images && cartItem.articulo.images.length > 0 ? (
+                                            {cartItem.product.images && cartItem.product.images.length > 0 ? (
                                                 <img
-                                                    src={`/storage/${cartItem.articulo.images[0].path}`}
-                                                    alt={cartItem.articulo.name}
+                                                    src={`/storage/${cartItem.product.images[0].path}`}
+                                                    alt={cartItem.product.name}
                                                     className="w-full h-full object-cover"
                                                 />
                                             ) : (
@@ -122,12 +129,12 @@ function CheckoutContent({ cartItems, total, publicKey }: Props) {
                                         </div>
 
                                         <div className="flex-1 min-w-0">
-                                            <h3 className="font-medium text-gray-900 line-clamp-1">{cartItem.articulo.name}</h3>
+                                            <h3 className="font-medium text-gray-900 line-clamp-1">{cartItem.product.name}</h3>
                                             <p className="text-sm text-gray-500">Cantidad: {cartItem.quantity}</p>
                                         </div>
 
                                         <span className="font-semibold text-gray-900">
-                                            ${(cartItem.articulo.price * cartItem.quantity).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                                            ${(cartItem.product.price * cartItem.quantity).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                                         </span>
                                     </div>
                                 ))}

@@ -4,6 +4,7 @@ import { Package, User, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CartProvider } from '@/contexts/CartContext';
 import { paymentStatusMeta } from '@/lib/payment-status';
+import type { PaginationLink } from '@/types';
 
 interface Compra {
     id: string;
@@ -23,7 +24,7 @@ interface Compra {
 interface Props {
     compras: {
         data: Compra[];
-        links: any[];
+        links: PaginationLink[];
     };
     cliente: {
         business_name: string;

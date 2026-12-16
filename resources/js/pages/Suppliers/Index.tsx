@@ -8,9 +8,10 @@ import { ActionButton } from '@/components/action-button';
 import { Pagination } from '@/components/pagination';
 import { Plus, Edit } from 'lucide-react';
 import { usePermission } from '@/hooks/use-permission';
+import type { PaginationLink, PaginationMeta } from '@/types';
 
 interface Supplier { id: string; business_name: string; tax_id: string; address: string; phone: string; email?: string; }
-interface Props { suppliers: { data: Supplier[]; links: any; meta: any }; }
+interface Props { suppliers: { data: Supplier[]; links: PaginationLink[]; meta: PaginationMeta }; }
 
 export default function Index({ suppliers }: Props) {
     const { can } = usePermission();

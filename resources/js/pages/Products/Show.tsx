@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { DataTable, type Column } from '@/components/data-table';
-import { PageHeader } from '@/components/page-header';
 import {
     ChevronRight, Edit, Power, Package, DollarSign, Tag,
     Barcode, QrCode, Printer, Warehouse, TrendingUp, TrendingDown,

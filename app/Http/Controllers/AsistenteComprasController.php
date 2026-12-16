@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Movimiento;
+use App\Models\Product;
+use App\Models\Stock;
+use App\Models\StockMovement;
+use App\Models\Warehouse;
 use App\Services\MovimientoService;
+use App\Services\PdfProcessorService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
-use App\Services\PdfProcessorService;
 
 class AsistenteComprasController extends Controller
 {
@@ -40,6 +44,7 @@ class AsistenteComprasController extends Controller
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             Log::error('Validación fallida', ['errors' => $e->errors()]);
+
             return response()->json([
                 'success' => false,
                 'error' => 'Error de validación',
@@ -70,10 +75,10 @@ class AsistenteComprasController extends Controller
                 'message' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
-            
+
             return response()->json([
                 'success' => false,
-                'error' => 'Error al procesar el archivo: ' . $e->getMessage(),
+                'error' => 'Error al procesar el archivo: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -82,45 +87,48 @@ class AsistenteComprasController extends Controller
     {
         $request->validate([
             'items' => 'required|array',
-            'items.*.articulo_id' => 'required|exists:articulos,id',
-            'items.*.cantidad' => 'required|numeric|min:0',
+            'items.*.articulo_id' => 'required|exists:products,id',
+            'items.*.cantidad' => 'required|integer|min:1',
             'supplier_id' => 'nullable|exists:suppliers,id',
-        ]);
+        ], [
+            'items.required' => 'No hay artículos con cantidad para agregar.',
+            'items.*.articulo_id.*' => 'El artículo :attribute no existe.',
+            'items.*.cantidad.*' => 'La cantidad de :attribute tiene que ser un número entero mayor a 0.',
+        ], collect($request->input('items'))->flatMap(function ($item, $i) {
+            $name = '«'.(data_get($item, 'descripcion') ?: 'ítem '.((int) $i + 1)).'»';
 
-        $items = $request->input('items');
-        $supplierId = $request->input('supplier_id');
+            return ["items.{$i}.articulo_id" => $name, "items.{$i}.cantidad" => $name];
+        })->all());
+
+        $warehouse = Warehouse::getDefault();
+        if (! $warehouse) {
+            return response()->json([
+                'success' => false,
+                'added' => [],
+                'errors' => ['No hay un almacén por defecto configurado.'],
+            ], 422);
+        }
+
         $added = [];
         $errors = [];
 
-        foreach ($items as $item) {
+        foreach ($request->input('items') as $item) {
             try {
-                $articulo = \App\Models\Articulo::find($item['articulo_id']);
-                
-                if (!$articulo) {
-                    $errors[] = "Artículo no encontrado: ID {$item['articulo_id']}";
-                    continue;
-                }
+                $product = Product::findOrFail($item['articulo_id']);
 
-                $inventario = \App\Models\Inventario::firstOrCreate(
-                    ['articulo_id' => $articulo->id],
-                    ['cantidad' => 0]
-                );
-
-                $inventario->cantidad += $item['cantidad'];
-                $inventario->save();
-
-                $this->movimientoService->registrar(
-                    $inventario,
-                    Movimiento::TIPO_ENTRADA_ASISTENTE,
-                    $item['cantidad'],
+                // registrar() ya actualiza la cantidad del stock.
+                DB::transaction(fn () => $this->movimientoService->registrar(
+                    Stock::forProductInWarehouse($product->id, $warehouse->id),
+                    StockMovement::TYPE_ASSISTANT_ENTRY,
+                    (int) $item['cantidad'],
                     null,
                     null,
                     'Ingreso por asistente IA'
-                );
+                ));
 
                 $added[] = [
-                    'articulo' => $articulo->articulo,
-                    'cantidad' => $item['cantidad'],
+                    'articulo' => $product->name,
+                    'cantidad' => (int) $item['cantidad'],
                 ];
             } catch (\Exception $e) {
                 $errors[] = "Error: {$e->getMessage()}";

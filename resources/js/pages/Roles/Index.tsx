@@ -8,9 +8,10 @@ import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialo
 import { ActionButton } from '@/components/action-button';
 import { Pagination } from '@/components/pagination';
 import { Plus, Edit } from 'lucide-react';
+import type { PaginationLink, PaginationMeta } from '@/types';
 
 interface Role { id: number; name: string; guard_name: string; permissions_count: number; }
-interface Props { roles: { data: Role[]; links: any; meta: any }; }
+interface Props { roles: { data: Role[]; links: PaginationLink[]; meta: PaginationMeta }; }
 
 export default function Index({ roles }: Props) {
     const columns: Column<Role>[] = [

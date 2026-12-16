@@ -9,6 +9,7 @@ import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialo
 import { ActionButton } from '@/components/action-button';
 import { Pagination } from '@/components/pagination';
 import { Plus, Edit, Store } from 'lucide-react';
+import type { PaginationLink, PaginationMeta } from '@/types';
 
 interface Warehouse {
     id: string;
@@ -30,7 +31,7 @@ interface PuntoVenta {
 }
 
 interface Props {
-    puntosVenta: { data: PuntoVenta[]; links: any; meta: any };
+    puntosVenta: { data: PuntoVenta[]; links: PaginationLink[]; meta: PaginationMeta };
 }
 
 export default function Index({ puntosVenta }: Props) {

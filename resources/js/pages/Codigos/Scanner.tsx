@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
-import { usePermission } from '@/hooks/use-permission';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,7 +51,7 @@ export default function Scanner() {
         toast.error(data.error || 'Artículo no encontrado');
         setFoundArticle(null);
       }
-    } catch (error) {
+    } catch {
       toast.error('Error al buscar el artículo');
       setFoundArticle(null);
     } finally {

@@ -24,9 +24,6 @@ chown -R www-data:www-data /tmp/nginx
 chmod -R 755 /tmp/nginx
 chmod 2755 /tmp/nginx
 
-echo "==> Creando Roles y Permisos..."
-php artisan app:create-roles-and-permissions --force 2>/dev/null || true
-
 if [ -z "$(grep -E '^APP_KEY=base64:' /var/www/html/.env 2>/dev/null)" ]; then
     echo "==> Generando APP_KEY..."
     php artisan key:generate --force
@@ -56,6 +53,10 @@ php artisan view:cache
 
 mkdir -p /var/log/supervisor
 mkdir -p /var/log/nginx
+
+# Los comandos artisan de arriba corren como root: si crearon archivos (p. ej.
+# laravel.log), php-fpm no podría escribirlos.
+chown -R www-data:www-data storage bootstrap/cache
 
 echo "==> Iniciando servicios (nginx + php-fpm)..."
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf

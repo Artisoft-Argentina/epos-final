@@ -3,13 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Setting extends Model
 {
-    use SoftDeletes, HasUuids;
+    use HasUuids, SoftDeletes;
 
     protected $fillable = [
         'tax_id',
@@ -43,16 +42,26 @@ class Setting extends Model
     ];
 
     protected $casts = [
-        'tax_id'               => 'string',
-        'zip_code'             => 'string',
-        'pos_number'           => 'integer',
-        'next_invoice_number'  => 'integer',
-        'next_order_number'    => 'integer',
-        'next_quote_number'    => 'integer',
-        'next_payment_number'  => 'integer',
-        'next_receipt_number'  => 'integer',
-        'active'               => 'boolean',
+        'tax_id' => 'string',
+        'zip_code' => 'string',
+        'pos_number' => 'integer',
+        'next_invoice_number' => 'integer',
+        'next_order_number' => 'integer',
+        'next_quote_number' => 'integer',
+        'next_payment_number' => 'integer',
+        'next_receipt_number' => 'integer',
+        'active' => 'boolean',
     ];
+
+    /** Monotributistas y exentos emiten siempre comprobante C, sin discriminar IVA. */
+    public function issuesVoucherC(): bool
+    {
+        $status = strtolower(trim((string) $this->tax_status));
+
+        return in_array($status, ['mo', 'ex'], true)
+            || str_contains($status, 'monotribut')
+            || str_contains($status, 'exento');
+    }
 
     public function city()
     {
