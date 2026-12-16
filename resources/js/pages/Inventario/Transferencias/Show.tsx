@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeftRight, Truck, PackageCheck, X } from 'lucide-react';
+import { Truck, PackageCheck, X } from 'lucide-react';
 import { usePermission } from '@/hooks/use-permission';
 
 interface Product {

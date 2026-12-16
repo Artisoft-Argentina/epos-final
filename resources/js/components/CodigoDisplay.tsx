@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { QrCode, ScanLine, Download, Printer } from 'lucide-react';
+import { QrCode, Download, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface CodigoDisplayProps {
@@ -31,7 +31,7 @@ export default function CodigoDisplay({ articuloId, articuloNombre }: CodigoDisp
       } else {
         toast.error('Error al generar códigos');
       }
-    } catch (error) {
+    } catch {
       toast.error('Error al generar códigos');
     } finally {
       setLoading(false);

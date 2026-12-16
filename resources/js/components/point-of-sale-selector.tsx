@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Store } from 'lucide-react';
+import type { SharedData } from '@/types';
 
 interface PointOfSale {
     id: string;
@@ -11,14 +12,14 @@ interface PointOfSale {
 }
 
 export function PointOfSaleSelector() {
-    const { pointsOfSale, activePointOfSaleId, auth } = usePage<any>().props;
+    const { pointsOfSale, activePointOfSaleId, auth } = usePage<SharedData & { pointsOfSale?: PointOfSale[]; activePointOfSaleId?: string | null }>().props;
     const isVendedor = auth?.user?.is_vendedor ?? false;
 
     if (!pointsOfSale || pointsOfSale.length === 0) return null;
 
     // Vendedor: badge fijo (sin selector). El admin lo asigna desde Users/Edit.
     if (isVendedor) {
-        const myPos = (pointsOfSale as PointOfSale[]).find((p) => p.id === activePointOfSaleId);
+        const myPos = pointsOfSale.find((p) => p.id === activePointOfSaleId);
         if (!myPos) return null;
         return (
             <div className="flex items-center gap-1.5" title="PV asignado por administrador">
@@ -45,7 +46,7 @@ export function PointOfSaleSelector() {
                     <SelectValue placeholder="Punto de venta" />
                 </SelectTrigger>
                 <SelectContent>
-                    {(pointsOfSale as PointOfSale[]).map((pos) => (
+                    {pointsOfSale.map((pos) => (
                         <SelectItem key={pos.id} value={String(pos.id)}>
                             {pos.name}
                         </SelectItem>

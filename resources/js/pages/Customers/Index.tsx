@@ -12,6 +12,7 @@ import { Pagination } from '@/components/pagination';
 import { Plus, Search, FileText, Edit, Power, Users, UserCheck, UserPlus } from 'lucide-react';
 import { useState, useRef } from 'react';
 import { usePermission } from '@/hooks/use-permission';
+import type { PaginationLink, PaginationMeta } from '@/types';
 
 interface Customer {
     id: string;
@@ -30,8 +31,8 @@ interface Customer {
 interface Props {
     customers: {
         data: Customer[];
-        links: any[];
-        meta: any;
+        links: PaginationLink[];
+        meta: PaginationMeta;
     };
     filters: {
         search?: string;

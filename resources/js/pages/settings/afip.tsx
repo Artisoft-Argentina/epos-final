@@ -24,7 +24,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 interface HealthCheckResult {
     status: 'ok' | 'warning' | 'error';
     message: string;
-    details?: Record<string, any>;
+    details?: { subject?: string; expires?: string; days_left?: number };
 }
 
 interface HealthCheckResponse {

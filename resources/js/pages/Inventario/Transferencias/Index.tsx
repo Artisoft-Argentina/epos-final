@@ -8,6 +8,7 @@ import { Pagination } from '@/components/pagination';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Eye, ArrowLeftRight } from 'lucide-react';
 import { usePermission } from '@/hooks/use-permission';
+import type { PaginationLink } from '@/types';
 
 interface Warehouse {
     id: string;
@@ -25,7 +26,7 @@ interface Transfer {
 }
 
 interface Props {
-    transfers: { data: Transfer[]; links: any };
+    transfers: { data: Transfer[]; links: PaginationLink[] };
     warehouses: Warehouse[];
     filters: { status?: string; warehouse_id?: string };
 }

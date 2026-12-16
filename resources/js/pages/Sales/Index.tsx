@@ -1,4 +1,4 @@
-import { Head, Link, usePage, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { usePermission } from '@/hooks/use-permission';
 import { paymentStatusMeta, isOwing, isCancelled } from '@/lib/payment-status';
 import { formatVoucher } from '@/lib/sale-number';
+import type { PaginationLink } from '@/types';
 
 interface Sale {
     id: string;
@@ -32,7 +33,7 @@ interface Sale {
 interface Props {
     facturas: {
         data: Sale[];
-        links: any[];
+        links: PaginationLink[];
         current_page: number;
         last_page: number;
     };
@@ -50,7 +51,6 @@ function entregasPendientes(sale: Sale): number {
 }
 
 export default function Index({ facturas }: Props) {
-    const page = usePage<any>();
     const { can } = usePermission();
     const [search, setSearch] = useState('');
 

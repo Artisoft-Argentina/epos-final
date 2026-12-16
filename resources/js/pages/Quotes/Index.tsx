@@ -1,4 +1,4 @@
-import { Head, Link, usePage, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import { Pagination } from '@/components/pagination';
 import { Plus, Eye, ShoppingCart, Search } from 'lucide-react';
 import { useState } from 'react';
 import { usePermission } from '@/hooks/use-permission';
+import type { PaginationLink, PaginationMeta } from '@/types';
 
 interface Presupuesto {
     id: string;
@@ -20,11 +21,10 @@ interface Presupuesto {
     user: { name: string };
 }
 
-interface Props { presupuestos: { data: Presupuesto[]; links: any; meta: any }; }
+interface Props { presupuestos: { data: Presupuesto[]; links: PaginationLink[]; meta: PaginationMeta }; }
 
 export default function Index({ presupuestos }: Props) {
     const { can } = usePermission();
-    const page = usePage<any>();
     const [search, setSearch] = useState('');
 
     const filtered = presupuestos.data.filter((p) =>

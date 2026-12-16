@@ -3,6 +3,17 @@ import type { Config } from 'ziggy-js';
 
 export interface Auth {
     user: User;
+    permissions?: string[];
+    is_vendedor?: boolean;
+    is_admin?: boolean;
+    is_superadmin?: boolean;
+}
+
+/** Mensajes de la última acción. */
+export interface Flash {
+    success?: string | null;
+    error?: string | null;
+    info?: string | null;
 }
 
 export interface BreadcrumbItem {
@@ -24,12 +35,30 @@ export interface NavItem {
     permission?: string;
 }
 
+/** Enlaces de paginación de Laravel. */
+export interface PaginationLink {
+    url: string | null;
+    label: string;
+    active: boolean;
+}
+
+export interface PaginationMeta {
+    total: number;
+    current_page?: number;
+    last_page?: number;
+    per_page?: number;
+    from?: number | null;
+    to?: number | null;
+    links?: PaginationLink[];
+}
+
 export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
     ziggy: Config & { location: string };
     sidebarOpen: boolean;
+    flash?: Flash;
     /** Días hasta el vencimiento del certificado de ARCA; null si no hay o el usuario no lo administra. */
     afipCertificateDaysLeft?: number | null;
     [key: string]: unknown;

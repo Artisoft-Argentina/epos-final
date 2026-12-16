@@ -1,4 +1,4 @@
-import { Head, Link, useForm, router } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { usePermission } from '@/hooks/use-permission';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Pagination } from '@/components/pagination';
 import { Plus, Edit, Eye } from 'lucide-react';
 import { useState } from 'react';
+import type { PaginationLink } from '@/types';
 
 interface PriceList {
     id: string;
@@ -29,7 +30,7 @@ interface PriceList {
 interface Props {
     priceLists: {
         data: PriceList[];
-        links: any[];
+        links: PaginationLink[];
     };
 }
 

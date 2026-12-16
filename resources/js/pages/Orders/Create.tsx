@@ -89,7 +89,7 @@ export default function Create({ suppliers, warehouses }: Props) {
         setData('detalles', nuevosDetalles);
     };
 
-    const actualizarDetalle = (index: number, campo: keyof DetalleForm, valor: any) => {
+    const actualizarDetalle = (index: number, campo: keyof DetalleForm, valor: string | number) => {
         const nuevosDetalles = [...detalles];
         nuevosDetalles[index] = { ...nuevosDetalles[index], [campo]: valor };
         

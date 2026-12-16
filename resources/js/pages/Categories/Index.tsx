@@ -15,6 +15,7 @@ import { FormField } from '@/components/form-field';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Plus, Edit, Search } from 'lucide-react';
 import { useState } from 'react';
+import type { PaginationLink } from '@/types';
 
 interface Category {
     id: string;
@@ -25,7 +26,7 @@ interface Category {
 interface Props {
     categories: {
         data: Category[];
-        links: any[];
+        links: PaginationLink[];
         meta: { total: number };
     };
     filters: {

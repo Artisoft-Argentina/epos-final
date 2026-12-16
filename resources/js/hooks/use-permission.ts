@@ -1,7 +1,8 @@
 import { usePage } from '@inertiajs/react';
+import type { SharedData } from '@/types';
 
 export function usePermission() {
-    const { auth } = usePage<any>().props;
+    const { auth } = usePage<SharedData>().props;
     const permissions: string[] = auth?.permissions ?? [];
 
     const can = (permission: string): boolean => {

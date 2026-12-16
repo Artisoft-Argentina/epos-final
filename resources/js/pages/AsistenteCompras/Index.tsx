@@ -6,6 +6,23 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Upload, FileText, Loader2, CheckCircle2, XCircle, Package, Camera, Image } from 'lucide-react';
 
+interface PdfItem {
+    codigo: string;
+    encontrado?: boolean;
+    articulo_nombre?: string;
+    codarticulo?: string;
+    descripcion: string;
+    cantidad: number;
+    precio_unitario: number;
+    subtotal: number;
+}
+
+interface InventoryResult {
+    success?: boolean;
+    added?: Array<{ articulo: string; cantidad: number }>;
+    errors?: string[];
+}
+
 interface PdfResult {
     tipo_documento: string;
     numero: string;
@@ -16,14 +33,7 @@ interface PdfResult {
         direccion: string;
         telefono: string;
     };
-    items: Array<{
-        codigo: string;
-        encontrado?: boolean;
-        descripcion: string;
-        cantidad: number;
-        precio_unitario: number;
-        subtotal: number;
-    }>;
+    items: PdfItem[];
     subtotal: number;
     iva: number;
     total: number;
@@ -35,10 +45,10 @@ export default function AsistenteComprasIndex() {
     const [addingInventory, setAddingInventory] = useState(false);
     const [result, setResult] = useState<PdfResult | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [inventoryResult, setInventoryResult] = useState<any>(null);
+    const [inventoryResult, setInventoryResult] = useState<InventoryResult | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
 
-    const handleItemChange = (index: number, field: string, value: any) => {
+    const handleItemChange = (index: number, field: keyof PdfItem, value: string | number) => {
         if (!result) return;
         const newItems = [...result.items];
         newItems[index] = { ...newItems[index], [field]: value };
@@ -289,7 +299,7 @@ export default function AsistenteComprasIndex() {
                                     <div>
                                         <p className="text-sm text-muted-foreground mb-2">Items ({result.items?.length || 0})</p>
                                         <div className="space-y-3 max-h-96 overflow-y-auto">
-                                            {result.items?.map((item: any, i) => (
+                                            {result.items?.map((item, i) => (
                                                 <div key={i} className={`border rounded-lg p-3 ${item.encontrado ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'}`}>
                                                     <div className="flex items-center gap-2 mb-2">
                                                         <p className="font-medium text-sm">{item.descripcion}</p>
@@ -376,7 +386,7 @@ export default function AsistenteComprasIndex() {
                                             {inventoryResult.added && inventoryResult.added.length > 0 && (
                                                 <div className="mb-2">
                                                     <p className="font-semibold text-green-700 mb-1">✓ Agregados:</p>
-                                                    {inventoryResult.added.map((item: any, i: number) => (
+                                                    {inventoryResult.added.map((item, i) => (
                                                         <p key={i} className="text-sm text-green-600">
                                                             {item.articulo}: +{item.cantidad} unidades
                                                         </p>
@@ -386,7 +396,7 @@ export default function AsistenteComprasIndex() {
                                             {inventoryResult.errors && inventoryResult.errors.length > 0 && (
                                                 <div>
                                                     <p className="font-semibold text-red-700 mb-1">✗ Errores:</p>
-                                                    {inventoryResult.errors.map((err: string, i: number) => (
+                                                    {inventoryResult.errors.map((err, i) => (
                                                         <p key={i} className="text-sm text-red-600">{err}</p>
                                                     ))}
                                                 </div>

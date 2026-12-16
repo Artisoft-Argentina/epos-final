@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/page-header';
 import { DataTable, type Column } from '@/components/data-table';
+import type { PaginationLink } from '@/types';
 
 interface Activity {
     id: number;
@@ -15,7 +16,7 @@ interface Activity {
 }
 
 interface Props {
-    activities: { data: Activity[]; links: any[]; current_page: number; last_page: number };
+    activities: { data: Activity[]; links: PaginationLink[]; current_page: number; last_page: number };
 }
 
 export default function Index({ activities }: Props) {

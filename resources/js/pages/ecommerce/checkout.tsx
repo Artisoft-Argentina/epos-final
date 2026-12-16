@@ -20,6 +20,13 @@ interface CartItem {
     };
 }
 
+interface CardPaymentData {
+    token: string;
+    payment_method_id: string;
+    installments: number;
+    issuer_id?: string;
+}
+
 interface Props {
     cartItems: CartItem[];
     total: number;
@@ -49,7 +56,7 @@ function CheckoutContent({ cartItems, total, publicKey }: Props) {
         }
     }, [publicKey]);
 
-    const onSubmit = async (formData: any): Promise<void> => {
+    const onSubmit = async (formData: CardPaymentData): Promise<void> => {
         router.post('/checkout/payment', {
             token: formData.token,
             payment_method_id: formData.payment_method_id,
@@ -62,7 +69,7 @@ function CheckoutContent({ cartItems, total, publicKey }: Props) {
         });
     };
 
-    const onError = (error: any) => {
+    const onError = (error: unknown) => {
         console.error('Payment error:', error);
         alert('Error en el formulario de pago');
     };
