@@ -53,7 +53,8 @@ class RegisteredUserController extends Controller
             ]
         );
 
-        event(new Registered($user));
+        // Envía el email de confirmación. Si el correo falla, la cuenta ya existe y puede pedirlo de nuevo.
+        rescue(fn () => event(new Registered($user)));
 
         Auth::login($user);
 
