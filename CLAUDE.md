@@ -89,7 +89,10 @@ database/
 docker/
   nginx.conf, php.ini, supervisord.conf, entrypoint.dev.sh, entrypoint.prod.sh
 deploy/
-  dev-qa/, prod/               # Runbooks por ambiente en el VPS
+  README.md                    # Índice: ambientes (dev/qa/prod), flujo de ramas, modelo GHCR
+  vps-bootstrap.md             # Bootstrap de un VPS nuevo (una vez)
+  nuevo-tenant.md               # Sumar un tenant a un VPS existente (repetible)
+  prod/README.md               # Estado real de tenants + operación del VPS de prod
 ```
 
 ---
