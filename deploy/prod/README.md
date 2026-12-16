@@ -26,10 +26,11 @@ Internet ──HTTPS──► nginx (host, 1 cert por dominio) ──► app (Do
 | demo | `demo.velto.ar` | `8081` (verificado) | `/var/www/html/demo` | `epos_demo` | ✅ activo |
 | dev ⚠️ *(ver nota abajo)* | `dev.velto.ar` | `8080` (verificado) | `/var/www/html/dev` | `epos_dev` | ✅ activo |
 | habitat | `habitat.velto.ar` | `8082` (verificado) | `/var/www/html/habitat` | `epos_habitat` (rol propio `epos_habitat_user`) | ✅ activo |
+| punto-compra-venta | `puntocompraventa.velto.ar` | `8083` | `/var/www/html/punto-compra-venta` | `epos_punto_compra_venta` (rol propio `epos_punto_compra_venta_user`) | ⏳ pendiente de primer deploy (DB/DNS/nginx/SSL listos, falta el push a `main`) |
 
 > No existe (ni está planeado) un tenant "central"/`prod` propio en `epos.velto.ar` — `prod` es el nombre
-> del **ambiente** CI/CD (rama `main`), no un tenant. Los tenants reales son `demo`, `dev`, `habitat`, y
-> `punto-compra-venta` (queda para una segunda pasada, todavía sin DB/directorio en este VPS).
+> del **ambiente** CI/CD (rama `main`), no un tenant. Los tenants reales son `demo`, `dev`, `habitat` y
+> `punto-compra-venta`.
 
 > IP del VPS: `2.25.88.67` (`srv1847046`), Ubuntu 24.04 LTS. **Actualizá esta tabla** cuando cambie el
 > estado de un tenant (es la fuente de verdad de qué corre acá). Para sumar uno nuevo, seguí
@@ -53,10 +54,9 @@ Internet ──HTTPS──► nginx (host, 1 cert por dominio) ──► app (Do
 
 `deploy/deployment-config.prod.json` controla qué tenants reciben `docker pull` + `docker compose up`
 automático en cada push a `main` (vía `deploy-prod.yml`, job `deploy`, con aprobación manual del
-Environment `production`). **Hoy tiene `demo` y `habitat`** — `dev` no tiene entrada ahí, así que se
-actualiza **a mano** (ver abajo) hasta que alguien la agregue (§5 de
-[../nuevo-tenant.md](../nuevo-tenant.md)). `punto-compra-venta` queda para una segunda pasada (todavía no
-tiene DB/directorio/compose en este VPS).
+Environment `production`). **Hoy tiene `demo`, `habitat` y `punto-compra-venta`** — `dev` no tiene
+entrada ahí, así que se actualiza **a mano** (ver abajo) hasta que alguien la agregue (§5 de
+[../nuevo-tenant.md](../nuevo-tenant.md)).
 
 > Antes de asumir que un tenant se actualiza solo con el deploy a prod, revisá ese JSON — históricamente
 > cambió más de una vez (ver el aviso de `artisoft` arriba).
