@@ -1,186 +1,116 @@
-# Modelo de Precios — Especificación
+# Listas de precios
 
-## Resumen
+Cómo se calcula el precio de venta de un artículo, cómo se recalcula cuando cambia el costo y qué listas usan
+el POS y la tienda online. El artículo en sí (alta, imágenes, códigos) está en
+[articulos.md](articulos.md).
 
-El precio de venta de un producto se determina siempre a través de una lista de precios.
-No existe un "precio" directo en el producto. El producto tiene **costo** y opcionalmente un **% de ganancia** que sirve como template para generar precios en las listas.
+> **Qué se verifica y cómo:** los casos están en [../casos-prueba/articulos.md](../casos-prueba/articulos.md)
+> (`ART-01` a `ART-06`). El cálculo se prueba en `tests/Feature/PriceServiceTest.php`.
 
----
+## Quién puede hacer qué
 
-## Estructura de datos
+Solo `admin` y `superadmin` (permisos `price-lists.*`). El vendedor no administra listas: elige una al vender.
 
-### `products` (cambios respecto al modelo anterior)
+## Idea central
 
-| Campo | Tipo | Obligatorio | Nota |
-|---|---|---|---|
-| `cost` | `DECIMAL(12,2)` | Sí | Precio de costo. Se actualiza con compras o manualmente |
-| `markup_percent` | `DECIMAL(5,2)` | No | % de ganancia propio del producto. Template para generar precios |
-| ~~`price`~~ | — | — | **ELIMINADO** |
+**No existe un "precio" en el artículo.** El precio de venta siempre sale de una lista de precios. El artículo
+tiene un **costo** (obligatorio) y, opcionalmente, un **% de ganancia** propio (`markup_percent`); cada lista
+guarda el precio ya calculado de cada artículo en la tabla `price_list_products`, así las ventas y la tienda
+leen un valor materializado y nunca recalculan al vuelo.
 
-### `price_lists`
+| Dónde | Campo | Qué es |
+|---|---|---|
+| `products` | `cost` | Costo unitario. Obligatorio |
+| `products` | `markup_percent` | % de ganancia del artículo. Opcional |
+| `price_lists` | `percentage` | % base de la lista |
+| `price_lists` | `pricing_strategy` | `list` o `product` (ver abajo) |
+| `price_lists` | `default_pos`, `default_ecommerce` | Lista que usa el POS / la tienda. Solo una de cada una |
+| `price_list_products` | `price` | Precio materializado. Nunca es nulo |
+| `price_list_products` | `is_manual` | `true` si alguien lo editó a mano |
+| `price_history` | — | Cada cambio de costo o de precio, con quién lo hizo |
 
-| Campo | Tipo | Obligatorio | Nota |
-|---|---|---|---|
-| `id` | PK | — | |
-| `name` | `STRING` | Sí | Ej: "Minorista", "Mayorista" |
-| `percentage` | `DECIMAL(8,2)` | Sí | % base de la lista (fallback) |
-| `pricing_strategy` | `ENUM('list', 'product')` | Sí, default `'list'` | Estrategia de cálculo |
-| `default_pos` | `BOOLEAN` | Default false | Lista por defecto para ventas POS |
-| `default_ecommerce` | `BOOLEAN` | Default false | Lista por defecto para ecommerce |
-| `active` | `BOOLEAN` | Default true | |
-| `soft_deletes` | — | — | |
-| `timestamps` | — | — | |
+## La fórmula
 
-### `price_list_products` (pivot)
+```
+Estrategia "list":     precio = costo × (1 + porcentaje de la lista / 100)
+Estrategia "product":  precio = costo × (1 + (markup del artículo o, si no tiene, el de la lista) / 100)
+```
 
-| Campo | Tipo | Obligatorio | Nota |
-|---|---|---|---|
-| `id` | PK | — | |
-| `product_id` | FK | Sí | |
-| `price_list_id` | FK | Sí | |
-| `price` | `DECIMAL(12,2)` | Sí, NOT NULL | Precio materializado (siempre tiene valor) |
-| `is_manual` | `BOOLEAN` | Default false | true = el usuario editó este precio a mano |
-| `active` | `BOOLEAN` | Default true | |
-| `soft_deletes` | — | — | |
-| `timestamps` | — | — | |
+El resultado se redondea a 2 decimales (`PriceService::resolvePrice`).
 
-### `price_history` (nueva)
+## Flujo 1: Crear un artículo
 
-| Campo | Tipo | Obligatorio | Nota |
-|---|---|---|---|
-| `id` | PK | — | |
-| `product_id` | FK | Sí | |
-| `price_list_id` | FK | No | null = cambio de costo |
-| `type` | `ENUM` | Sí | `cost_update`, `price_override`, `bulk_recalculation` |
-| `old_value` | `DECIMAL(12,2)` | Sí | |
-| `new_value` | `DECIMAL(12,2)` | Sí | |
-| `user_id` | FK | Sí | |
-| `created_at` | TIMESTAMP | Sí | |
+`ProductService::create()` guarda el artículo y llama a `PriceService::generateForProduct()`, que crea su
+precio en **todas las listas activas** con `is_manual = false` (`ART-01`).
 
----
+## Flujo 2: Cambiar el costo o el % de ganancia de un artículo
 
-## Reglas de negocio
+`ProductService::update()` detecta qué cambió:
 
-### R1: Siempre existe al menos una lista de precios activa
-No se puede eliminar la última lista activa. Debe haber al menos una con `default_pos = true`.
+- **Cambió el costo:** `PriceService::updateCost()` guarda el costo, registra el cambio (`cost_update`) y
+  recalcula el precio en todas las listas activas, **solo donde `is_manual = false`** (`ART-03`). Por cada
+  precio que cambió registra un `bulk_recalculation`.
+- **Cambió solo el % de ganancia:** recalcula los precios automáticos (solo afecta a las listas con estrategia
+  `product`).
+- Los precios **manuales quedan intactos**.
 
-### R2: El precio en la pivot nunca es NULL
-Siempre se calcula y se guarda. Las queries de venta, ecommerce y reportes leen directamente `price_list_products.price`.
+Si el costo nuevo es igual al anterior (con tolerancia de medio centavo), no hace nada.
 
-### R3: Estrategia de cálculo (`pricing_strategy`)
+## Flujo 3: Fijar un precio a mano
 
-| Valor | Comportamiento |
+En el detalle de una lista, `POST /price-lists/{lista}/override-price` (`ART-04`): guarda el precio, lo marca
+`is_manual = true` y registra un `price_override`. Acepta cualquier valor ≥ 0: **no se compara con el costo**
+(el piso contra el costo se aplica recién al vender, ver [ventas.md](ventas.md)).
+
+## Flujo 4: Recalcular una lista
+
+`POST /price-lists/{lista}/recalculate` con una estrategia (`ART-05`):
+
+| Estrategia | Qué hace |
 |---|---|
-| `list` | Usa siempre `price_list.percentage` para todos los productos. Ignora `product.markup_percent` |
-| `product` | Usa `product.markup_percent` si existe; si no tiene, fallback a `price_list.percentage` |
+| `all` ("Recalcular todos") | Aplica la fórmula a todos los artículos activos, **pisa los manuales** y los vuelve a automáticos |
+| `auto_only` ("Solo automáticos") | Recalcula solo donde `is_manual = false`; respeta lo editado a mano |
 
-### R4: Fórmula de cálculo
+En ambos casos usa la estrategia de la propia lista. Solo se recalculan los artículos **activos**.
 
-```
-Si pricing_strategy == 'list':
-    price = product.cost × (1 + price_list.percentage / 100)
+## Flujo 5: Crear y editar una lista
 
-Si pricing_strategy == 'product':
-    markup = product.markup_percent ?? price_list.percentage
-    price = product.cost × (1 + markup / 100)
-```
+- **Crear** (`ART-02`): nombre, porcentaje, estrategia y si es la predeterminada del POS o de la tienda.
+  Marcar una como predeterminada **desmarca a la anterior**. Al guardar, calcula el precio de todos los
+  artículos activos (`recalculate all`).
+- **Editar:** mismas reglas. Si cambió el porcentaje (a partir de medio punto de diferencia) o la estrategia,
+  recalcula con `auto_only`: los precios manuales se respetan.
 
-### R5: `is_manual` marca los precios editados a mano
-Permite al usuario proteger precios ajustados manualmente durante un recalculado masivo.
+## Flujo 6: Eliminar una lista
 
-### R6: Snapshot en ventas
-Al vender, el precio se copia a `sale_products.unit_price`. Los reportes históricos no dependen de cambios futuros en las listas.
+`DELETE /price-lists/{lista}` (`ART-06`) se rechaza si la lista:
 
----
+1. tiene **ventas asociadas**;
+2. es la **última activa**;
+3. es la predeterminada del POS o de la tienda (hay que asignar otra antes).
 
-## Flujos de usuario
+Si se elimina, es **borrado lógico** (también sus precios): se conserva todo y se puede restaurar.
 
-### 1. Crear producto
+## Cómo usa cada canal las listas
 
-1. El usuario carga `cost` (obligatorio) y `markup_percent` (opcional)
-2. Al guardar, se generan automáticamente los precios en **todas las listas activas**
-3. Cada lista aplica su `pricing_strategy`:
-   - Si `list` → `cost × (1 + list.percentage / 100)`
-   - Si `product` → `cost × (1 + (product.markup_percent ?? list.percentage) / 100)`
-4. Se crean registros en `price_list_products` con `is_manual = false`
-
-### 2. Editar costo de un producto
-
-1. Se actualiza `products.cost`
-2. Se registra en `price_history` con type `cost_update`
-3. Se recalculan automáticamente los precios en todas las listas donde `is_manual = false`
-4. Los precios con `is_manual = true` quedan intactos (protegidos)
-5. Se registra en `price_history` con type `bulk_recalculation` por cada precio que cambió
-
-> Si el usuario necesita forzar el recalculado de precios manuales, debe hacerlo desde el flujo 4 ("Recalcular todos" en la lista).
-
-### 3. Editar precio individual en una lista
-
-1. El usuario modifica el precio de un producto dentro de una lista
-2. Se guarda el nuevo valor en `price_list_products.price`
-3. Se marca `is_manual = true`
-4. Se registra en `price_history` con type `price_override`
-
-### 4. Recalcular precios de una lista (masivo)
-
-El usuario va a la lista y elige "Recalcular precios". Estrategias disponibles:
-
-| Estrategia | Comportamiento |
+| Canal | Qué lista usa |
 |---|---|
-| **Recalcular todos** | Aplica la fórmula a todos los productos. Sobreescribe manuales. Resetea `is_manual = false` |
-| **Solo automáticos** | Recalcula solo donde `is_manual = false`. Respeta los precios editados a mano |
+| **POS** | La que el vendedor elige al armar la venta; la pantalla propone la `default_pos`. **La lista es obligatoria**: sin lista no se factura. El precio de cada línea sale de ahí (puede bajarse, nunca por debajo del costo) y se **copia a la línea de la venta** (`unit_price`): los cambios futuros no tocan ventas pasadas. La venta guarda además su `price_list_id` |
+| **Tienda online** | La `default_ecommerce`; si no hay, la del POS; si tampoco, la primera lista del artículo; si no está en ninguna, `0`. Ver [ecommerce.md](ecommerce.md) |
 
-En ambos casos se respeta la `pricing_strategy` de la lista para determinar qué % usar.
+## Reglas
 
-### 5. Crear nueva lista de precios
+1. Siempre debe haber al menos una lista activa, con una predeterminada del POS y otra de la tienda (se
+   impone al eliminar).
+2. El precio de una lista nunca es nulo.
+3. Un precio manual solo lo pisa un "Recalcular todos".
+4. Una venta guarda el precio al que se vendió, no la lista.
 
-1. El usuario define: nombre, percentage, pricing_strategy, defaults
-2. Se generan automáticamente los precios de todos los productos activos
-3. Se aplica la fórmula según la `pricing_strategy` elegida
-4. Todos los registros se crean con `is_manual = false`
+## Gaps conocidos
 
-### 6. Venta (POS o Ecommerce)
-
-1. Se selecciona la lista de precios (por defecto `default_pos` o `default_ecommerce` según canal)
-2. Se lee `price_list_products.price` directamente
-3. Se graba en `sale_products.unit_price` como snapshot histórico
-4. La venta guarda `price_list_id` para trazabilidad
-
----
-
-## Reportes y métricas
-
-- **Margen actual**: `(price_list_products.price - products.cost) / products.cost × 100`
-- **Evolución de precios**: consultas sobre `price_history` agrupadas por período
-- **Historial de venta**: siempre desde `sale_products.unit_price` (inmutable)
-
----
-
-## Implementación técnica
-
-### Migraciones necesarias
-
-1. Eliminar `products.price`, hacer `products.cost` NOT NULL, agregar `products.markup_percent`
-2. Agregar `price_lists.pricing_strategy` ENUM default 'list'
-3. Agregar `price_list_products.is_manual` BOOLEAN default false
-4. Crear tabla `price_history`
-
-### Service
-
-`app/Services/PriceService.php` con métodos:
-
-```php
-resolvePrice(Product $product, PriceList $priceList): float
-generateForProduct(Product $product): void                    // genera en todas las listas
-recalculateList(PriceList $priceList, string $strategy): void // 'all' | 'auto_only'
-updateCost(Product $product, float $newCost, ?User $user): void
-overridePrice(Product $product, PriceList $priceList, float $price, User $user): void
-```
-
-### Modelo PriceList — actualizar `generatePrices()`
-
-Mover lógica al `PriceService`. El modelo no debe contener lógica de negocio.
-
-### ProductController@store
-
-Al crear un producto, llamar a `PriceService::generateForProduct()` para poblar todas las listas.
+| Qué | Detalle |
+|---|---|
+| **El historial de precios no se consulta en ningún lado** | `price_history` se escribe en cada cambio, pero ninguna pantalla ni reporte lo lee |
+| **Sin reporte de márgenes** | La pantalla de la lista muestra el margen de cada artículo (`(precio − costo) / costo`), pero no hay un reporte aparte ni una alerta cuando un precio manual queda bajo el costo |
+| **Porcentaje sin límite** | La lista acepta cualquier número en `percentage`, incluso negativo |
+| **Las compras no actualizan el costo** | El costo del artículo se cambia a mano; recibir una orden de compra o usar el asistente de compras no lo modifica ([compras.md](compras.md)) |
