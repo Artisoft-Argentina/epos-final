@@ -20,7 +20,7 @@ it('PRE-1.1 crea un presupuesto sin mover el stock', function () {
 
     expect((float) Quote::query()->sole()->total)->toBe(1500.0)
         ->and($this->stockOf($this->product))->toBe(10);
-})->skip('Falla conocida: el formulario envía cliente_id y el servidor espera customer_id');
+});
 
 it('PRE-1.2 convierte un presupuesto en venta', function () {
     $quote = Quote::query()->create([
