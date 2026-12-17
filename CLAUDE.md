@@ -353,8 +353,9 @@ Para leer una historia antes de empezar: pedile a Claude "leé la historia SCRUM
 ## Notas importantes
 
 - **No usar axios**: fue removido del proyecto. Usar `fetch` nativo con header `X-CSRF-TOKEN`.
-- **Build de assets**: los assets Vite NO están en la imagen Docker (volumen separado). Después de cambios en `.tsx`/`.ts`, buildear con `npm run build` en el host y copiar al contenedor con `docker cp public/build/. epos-app:/var/www/html/public/build/`.
-- **OPcache**: cambios en PHP pueden requerir `docker exec epos-app kill -USR2 $(pgrep -o php-fpm)` o `docker restart epos-app`.
+- **Build de assets**: los assets Vite NO están en la imagen Docker (volumen separado). Después de cambios en `.tsx`/`.ts`, buildear con `npm run build` en el host y copiar al contenedor con `docker cp public/build/. local-epos-app:/var/www/html/public/build/`.
+- **OPcache**: cambios en PHP pueden requerir `docker exec local-epos-app sh -c 'kill -USR2 $(pgrep -o php-fpm)'` o `docker restart local-epos-app`.
+- **Nombre del contenedor**: el compose lo nombra `${APP_ENV}-epos-app`, así que en desarrollo local es `local-epos-app`.
 - **Lista de precios default**: `listas_precios.default_pos = true` es la lista que usa el POS. `default_ecommerce = true` es la que usa el ecommerce.
 - **Facturación ARCA**: certificados almacenados en `storage/app/private/afip/`. En homologación no se requiere certificado real.
 

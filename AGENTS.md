@@ -65,7 +65,7 @@ El orden de CI (`lint.yml`) es: **Pint → Prettier → ESLint**.
 - **No axios en el frontend** — a pesar de estar en `package.json`, fue removido del uso. Usar siempre `fetch` nativo con header `X-CSRF-TOKEN` (leer de `<meta name="csrf-token">`).
 - **Listas de precios**: `listas_precios.default_pos = true` es la que usa el POS. `default_ecommerce = true` es la que usa la tienda online.
 - **Certificados ARCA/AFIP**: almacenados en `storage/app/private/afip/` (`cert.pem` + `key.pem`, una sola empresa por deploy). En modo `homologacion` no se requiere certificado real.
-- **OPcache**: después de cambiar archivos PHP dentro del contenedor Docker en ejecución, reiniciar el contenedor (`docker restart epos-app`) o enviar `USR2` a php-fpm: `docker exec epos-app kill -USR2 $(pgrep -o php-fpm)`.
+- **OPcache**: después de cambiar archivos PHP dentro del contenedor Docker en ejecución, reiniciar el contenedor (`docker restart local-epos-app`) o enviar `USR2` a php-fpm: `docker exec local-epos-app sh -c 'kill -USR2 $(pgrep -o php-fpm)'`. En desarrollo local el contenedor es `local-epos-app` (el compose lo nombra `${APP_ENV}-epos-app`).
 - **Assets en dev**: el repo entero está bind-mounteado en el contenedor, así que un `npm run build` en el host alcanza — no hace falta `docker cp`. Si existe `public/hot`, la app intentará cargar assets desde `:5173` en lugar de los archivos compilados.
 - **`make setup` no existe** — la documentación original lo menciona, pero el comando real de primera vez es `make up` (o `docker compose up -d --build`).
 
