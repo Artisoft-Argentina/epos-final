@@ -24,7 +24,8 @@ class QuoteController extends Controller
     {
         return Inertia::render('Quotes/Create', [
             'clientes' => Customer::all(),
-            'articulos' => Product::with(['category', 'brand'])->get(),
+            'articulos' => Product::with(['category', 'brand', 'priceLists'])->get()
+                ->each(fn (Product $product) => $product->setAttribute('price', $product->sale_price)),
         ]);
     }
 
@@ -46,7 +47,7 @@ class QuoteController extends Controller
                 'pos_number' => 1,
                 'voucher_letter' => 'P',
                 'quote_number' => Quote::max('quote_number') + 1,
-                'tax_id' => $customer->tax_id,
+                'tax_id' => $customer->tax_id ?? $customer->dni,
                 'date' => now(),
                 'discount' => 0,
                 'surcharge' => 0,

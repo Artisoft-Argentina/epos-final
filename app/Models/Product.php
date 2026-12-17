@@ -115,10 +115,13 @@ class Product extends Model
 
     // ─── Accessors ────────────────────────────────────────────────────────────
 
+    /**
+     * Precio de venta en el mostrador: lista `default_pos`; si no hay, la primera.
+     */
     public function getSalePriceAttribute(): float
     {
-        $list = $this->priceLists()->where('default_pos', true)->first()
-             ?? $this->priceLists()->first();
+        $list = $this->priceLists->firstWhere('default_pos', true)
+             ?? $this->priceLists->first();
 
         return $list ? (float) $list->pivot->price : 0.0;
     }
