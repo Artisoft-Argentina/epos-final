@@ -55,24 +55,31 @@ npm run types            # tsc --noEmit
 ## Calidad y tests
 
 ```bash
-vendor/bin/pint                       # estilo PHP
-npm run format                        # Prettier, solo resources/
-npm run lint                          # ESLint (--fix)
-composer run test                     # limpia config y corre php artisan test (Pest)
+vendor/bin/pint --dirty               # estilo PHP (arregla los archivos que tocaste)
+npm run format                        # Prettier, solo resources/ (reescribe)
+npm run lint                          # ESLint con --fix (arregla lo que puede)
+npm run types                         # tsc --noEmit
+composer run test                     # limpia config y corre Pest (Unit y Feature)
 vendor/bin/pest tests/Feature/X.php   # un archivo puntual
-make e2e                              # casos de prueba por módulo (ver convenciones.md §5)
-make sonar                            # análisis SonarQube (ver convenciones.md §6)
+make e2e                              # casos de prueba por módulo (f=VEN-1.1 para uno solo)
+make sonar                            # análisis SonarQube (make sonar-down lo apaga)
 ```
 
-- **Tests:** Pest 4, suites `tests/Unit` y `tests/Feature`. Corren contra SQLite en memoria: `phpunit.xml`
-  fuerza `DB_CONNECTION=sqlite`, `CACHE_STORE=array`, `QUEUE_CONNECTION=sync` y `SESSION_DRIVER=array`.
-- **Lint:** el CI corre Pint → Prettier → ESLint. Prettier usa `printWidth: 150`, `tabWidth: 4` y
-  `singleQuote: true`.
+`pint`, `format` y `lint` **modifican archivos**: revisá el diff. Para solo chequear: `vendor/bin/pint --test`,
+`npm run format:check` y `npx eslint .`.
+
+- **Tests:** Pest 4. Las suites Unit y Feature corren contra SQLite en memoria (`phpunit.xml` fuerza
+  `DB_CONNECTION=sqlite`, `CACHE_STORE=array`, `QUEUE_CONNECTION=sync` y `SESSION_DRIVER=array`); `make e2e`
+  usa un PostgreSQL descartable.
+- **Sonar** necesita la app levantada y `git fetch origin` hecho.
+
+Qué hace cada herramienta, qué corre el CI y qué bloquea y qué no: [calidad-y-ci.md](calidad-y-ci.md).
 
 ## CI/CD
 
-Workflows en `.github/workflows/`: `tests.yml` (Pest), `lint.yml`, y `deploy-{dev,qa,prod}.yml` (deploy por
-rama, con los servidores de `deploy/deployment-config.<env>.json`). Detalle en
+Workflows en `.github/workflows/`: `lint.yml`, `tests.yml` y `e2e.yml` (calidad, en paralelo, en cada push y PR
+a `dev`, `qa` y `main`) y `deploy-{dev,qa,prod}.yml` (deploy por rama, con los servidores de
+`deploy/deployment-config.<env>.json`). Calidad en [calidad-y-ci.md](calidad-y-ci.md); deploy en
 [../deploy/README.md](../deploy/README.md).
 
 ## Gotchas
@@ -81,7 +88,8 @@ rama, con los servidores de `deploy/deployment-config.<env>.json`). Detalle en
   alcanza; no hace falta `docker cp`. Si existe `public/hot`, la app carga los assets desde `:5173` en lugar
   de los compilados.
 - **OPcache:** tras cambiar PHP dentro del contenedor en ejecución, reiniciarlo (`docker restart
-  <APP_ENV>-epos-app`) o mandar `USR2` a php-fpm. El contenedor se llama `${APP_ENV}-epos-app`.
+  local-epos-app`) o mandar `USR2` a php-fpm. El contenedor se llama `${APP_ENV}-epos-app`; en desarrollo
+  local (`APP_ENV=local`) es `local-epos-app`.
 - **Listas de precios:** `price_lists.default_pos = true` es la que usa el POS; `default_ecommerce = true`,
   la tienda online.
 - **Certificados ARCA:** `storage/app/private/afip/` (`cert.pem` + `key.pem`, una empresa por deploy). En

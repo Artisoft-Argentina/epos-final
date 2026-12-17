@@ -385,19 +385,17 @@ los datos locales. Necesita el front compilado.
 
 ## 6. Calidad antes del PR
 
-El orden del CI de lint es **Pint → Prettier → ESLint**; después corren los tests con Pest. Los comandos
-están en [setup-local.md](setup-local.md#calidad-y-tests).
+Antes de abrir un PR: Pint, Prettier y ESLint, `npm run types`, los tests, `make e2e` y `make sonar`. **El CI no
+exige el estilo ni Sonar**, así que depende de quien sube el cambio. Cómo correr cada cosa, qué corre el CI y qué
+bloquea: [calidad-y-ci.md](calidad-y-ci.md).
 
-**SonarQube en local.** Antes de abrir un PR, la rama tiene que aprobar el análisis (con los contenedores
-levantados): `make sonar`, o `npm run sonar`. Compara la rama con `dev` y lista los problemas nuevos. La
-primera vez descarga alrededor de 1 GB.
+**SonarQube** debe aprobar sobre el **código nuevo** de la rama:
 
-| Condición, solo sobre el código nuevo | Límite |
+| Condición | Límite |
 |---|---|
 | Problemas | 0 |
-| Cobertura del backend | 80 % o más |
+| Cobertura (`app/`) | 80 % o más |
 | Código duplicado | 3 % o menos |
+| Puntos de seguridad revisados | 100 % |
 
-- El detalle está en `http://127.0.0.1:9000`. El usuario y la clave se generan en `~/.artisoft-sonar.env`.
-- Los registros quedan en `.sonar/`, fuera de git. Para apagarlo: `make sonar-down`.
-- Si un aviso es incorrecto, no lo silencies en el código: explicalo en el PR.
+Si un aviso es incorrecto, no lo silencies en el código: explicalo en el PR.

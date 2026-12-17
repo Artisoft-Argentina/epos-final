@@ -15,6 +15,7 @@ MercadoPago, inventario, compras, IA). **Single-tenant**: un deploy = una empres
 |---|---|
 | Reglas de código (backend, frontend, naming, permisos) | [docs/desarrollo/convenciones.md](docs/desarrollo/convenciones.md) |
 | Levantar el entorno, comandos, tests, gotchas | [docs/desarrollo/setup-local.md](docs/desarrollo/setup-local.md) |
+| Lint, tests, Sonar y qué corre el CI | [docs/desarrollo/calidad-y-ci.md](docs/desarrollo/calidad-y-ci.md) |
 | Cómo funciona cada módulo | [docs/flujos/](docs/flujos/) |
 | Design system | [docs/desarrollo/design-system/](docs/desarrollo/design-system/DESIGN.md) |
 | Despliegue y operación | [docs/deploy/](docs/deploy/README.md) |
@@ -25,4 +26,4 @@ MercadoPago, inventario, compras, IA). **Single-tenant**: un deploy = una empres
 - Controllers delgados; la lógica va en `app/Services/`.
 - Los permisos (`can:`) se nombran **en español**, aunque la ruta esté en inglés.
 - Sin axios: `fetch` nativo con `X-CSRF-TOKEN`.
-- Antes de un PR: Pint → Prettier → ESLint, tests con Pest y `make sonar`.
+- Antes de un PR: Pint → Prettier → ESLint, `make e2e` (casos de prueba) y `make sonar`.

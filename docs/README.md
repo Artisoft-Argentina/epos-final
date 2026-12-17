@@ -37,6 +37,7 @@ Feature y Unit, que se corren con `make e2e`.
 |---|---|
 | [desarrollo/setup-local.md](desarrollo/setup-local.md) | Levantar el entorno, comandos, tests y gotchas |
 | [desarrollo/convenciones.md](desarrollo/convenciones.md) | Reglas de código: backend, frontend, naming, permisos, calidad |
+| [desarrollo/calidad-y-ci.md](desarrollo/calidad-y-ci.md) | Lint, tests, casos de prueba y SonarQube: cómo correrlos, qué corre el CI y qué bloquea |
 | [desarrollo/design-system/DESIGN.md](desarrollo/design-system/DESIGN.md) | Tokens y implementación del design system |
 | [desarrollo/design-system/DESIGN-CONCEPTUAL.md](desarrollo/design-system/DESIGN-CONCEPTUAL.md) | Principios visuales |
 

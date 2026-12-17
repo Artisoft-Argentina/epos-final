@@ -56,6 +56,7 @@ feature/xxx ──PR──► dev ──PR──► qa ──PR──► main
 | `deploy-dev.yml` | push a `dev` | build+push `:dev` → un job por servidor de `deployment-config.dev.json` |
 | `deploy-qa.yml` | push a `qa` | ídem con `:qa` y `deployment-config.qa.json` |
 | `deploy-prod.yml` | push a `main` | build+push `:prod`+`:sha` → **aprobación** → un job por servidor de `deployment-config.prod.json` |
+| `lint.yml`, `tests.yml`, `e2e.yml` | push y PR a `dev`, `qa` y `main` | **Calidad**: estilo, tests y casos de prueba. **No condicionan los deploys de arriba**: cada deploy corre solo al empujar a su rama. Ver [../desarrollo/calidad-y-ci.md](../desarrollo/calidad-y-ci.md) |
 
 En cada servidor: `cd path` → `beforeHooks` → `docker pull` → `compose up --wait` → `afterHooks`.
 

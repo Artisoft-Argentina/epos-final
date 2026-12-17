@@ -1,191 +1,84 @@
 # EPOS — Contexto del proyecto para IA
 
-Este archivo lo lee Claude Code al iniciar una sesión. Es un resumen: el detalle está en [docs/](docs/README.md).
+Este archivo lo lee Claude Code al iniciar una sesión. Es un resumen: **el detalle está en [docs/](docs/README.md)**.
 
 ---
 
-## ¿Qué es EPOS?
+## Qué es EPOS
 
-Sistema de gestión comercial para PyMEs argentinas. **Un deploy = una empresa** (su propia base de datos, dominio y configuración). El sistema incluye:
+Sistema de gestión comercial para PyMEs argentinas. **Un deploy = una empresa** (su propia base de datos, dominio y configuración). Incluye:
 
 - **Punto de venta (POS)** con facturación electrónica ARCA (ex-AFIP)
 - **Ecommerce** con carrito, checkout y pagos con MercadoPago
-- **Módulos**: Clientes, Artículos, Inventario, Ventas, Compras, Proveedores, Listas de Precios
-- **IA integrada**: asistente de compras (lectura de facturas/remitos PDF), asistente de precios de proveedor (listas de precios PDF)
+- **Módulos**: Clientes, Artículos, Listas de precios, Inventario y almacenes, Ventas, Compras y proveedores
+- **IA**: asistente de compras (lee facturas en PDF o imagen), chat y bots de Telegram para facturar
 
----
-
-## Stack tecnológico
-
-### Backend
-| Tecnología | Versión | Rol |
-|---|---|---|
-| PHP | 8.4 | Runtime |
-| Laravel | 12 | Framework principal |
-| PostgreSQL | 16 | Base de datos (una por deploy) |
-| Redis | 7 | Cache y sesiones |
-| Groq API | llama-3.3-70b | IA para procesamiento de PDFs |
-| smalot/pdfparser | — | Extracción de texto de PDFs |
-| Spatie Activity Log | — | Auditoría de acciones |
-| Spatie Permissions | — | Roles y permisos granulares |
-
-### Frontend
-| Tecnología | Versión | Rol |
-|---|---|---|
-| React | 19 | UI |
-| Inertia.js | 2.1 | SPA sin API REST (SSR-like) |
-| TypeScript | — | Tipado |
-| Vite | — | Build tool |
-| Tailwind CSS | 4 | Estilos |
-| shadcn/ui | — | Componentes |
-| Lucide React | — | Iconos |
-
-### Infraestructura
-| Tecnología | Rol |
-|---|---|
-| Docker (Alpine multi-stage) | Contenedores de desarrollo y producción |
-| Nginx + PHP-FPM + Supervisor | Servidor web dentro del contenedor |
-| GitHub Actions | CI/CD |
-| GitHub Container Registry (GHCR) | Registry de imágenes Docker |
-| Nginx (host) + Certbot | Reverse proxy + SSL (Let's Encrypt) |
-| lvh.me | DNS local para desarrollo (`*.lvh.me → 127.0.0.1`) |
-
----
+**Stack:** PHP 8.4 · Laravel 12 · PostgreSQL 16 · Redis 7 · React 19 · Inertia 2 · TypeScript · Tailwind 4 · shadcn/ui · Vite 7 · Pest 4 · Spatie Permission y Activity Log. Docker (Nginx + PHP-FPM + Supervisor), GitHub Actions y GHCR.
 
 ## Arquitectura
 
-- **Single-tenant**: no hay multi-tenancy (se quitó stancl/tenancy). Cada empresa es un deploy separado con su propia BD.
-- Para una empresa nueva se levanta otro stack (compose + BD + dominio).
+- **Single-tenant**: no hay multi-tenancy (se quitó `stancl/tenancy`). Cada empresa es un deploy separado con su propia BD; para una nueva se levanta otro stack.
+- **Permisos granulares**: cada ruta lleva `can:<permiso>`; los permisos por rol están en `config/custom/permissions.php`. El `superadmin` pasa por `Gate::before`.
 
-### Roles del sistema
-| Rol | Acceso |
+| Rol | Alcance |
 |---|---|
-| `superadmin` | Todo, incluida la configuración de usuarios |
-| `admin` | Todos los módulos de la empresa (excepto Configuración de usuarios) |
-| `vendedor` | Solo módulo de Ventas |
-| `cliente` | Portal de cliente: estado de cuenta, perfil |
+| `superadmin` | Todo |
+| `admin` | Todos los módulos de la empresa, incluidos usuarios, roles, datos de la empresa y actividad |
+| `vendedor` | Ventas, presupuestos, clientes, pagos, entregas y chat; **solo sus ventas, de su punto de venta** |
+| `cliente` | Portal: sus compras y su perfil; tienda online |
 
----
+## Dónde está cada cosa
 
-## Estructura de directorios clave
+| Para… | Ver |
+|---|---|
+| Entender cómo funciona un módulo (pasos, reglas, huecos conocidos) | [docs/flujos/](docs/README.md#flujos-del-sistema) |
+| Saber qué se verifica y correr los tests (`make e2e`) | [docs/casos-prueba/](docs/casos-prueba/README.md) |
+| Reglas de código: naming, backend, frontend, permisos, calidad | [docs/desarrollo/convenciones.md](docs/desarrollo/convenciones.md) |
+| Lint, tests, Sonar y qué corre el CI (qué bloquea y qué no) | [docs/desarrollo/calidad-y-ci.md](docs/desarrollo/calidad-y-ci.md) |
+| Levantar el entorno, comandos y gotchas | [docs/desarrollo/setup-local.md](docs/desarrollo/setup-local.md) |
+| Design system | [docs/desarrollo/design-system/](docs/desarrollo/design-system/DESIGN.md) |
+| Desplegar y operar | [docs/deploy/](docs/deploy/README.md) |
 
 ```
-app/
-  Http/Controllers/       # Controladores
-  Models/                 # Eloquent models
-  Services/               # Lógica de negocio
-    SaleService.php, AfipService.php, PriceService.php, MovimientoService.php  # Ventas, ARCA, precios, stock
-    PdfProcessorService.php      # IA: extracción de ítems desde PDFs (asistente de compras)
-resources/
-  js/
-    pages/                # Páginas React (una por ruta)
-    components/           # Componentes reutilizables
-    layouts/              # Layouts (AppLayout, AuthLayout)
-routes/
-  web.php                 # Rutas (cada una con su permiso `can:`)
-database/
-  migrations/             # Migraciones
-  seeders/                # Seeders de datos iniciales
-docker/
-  nginx.conf, php.ini, supervisord.conf, entrypoint.dev.sh, entrypoint.prod.sh
-deploy/                        # Config de despliegue (JSON por ambiente, compose de prod)
-docs/                          # Toda la documentación (ver docs/README.md)
-  desarrollo/                  # convenciones.md, setup-local.md, design-system/
-  deploy/                      # Ambientes, bootstrap de VPS, nuevo tenant, operación de prod
-  flujos/                      # Flujos del sistema por módulo
-  casos-prueba/                # Casos de prueba por módulo; cada uno tiene su test con el mismo código
+app/Http/Controllers/   Controladores delgados
+app/Services/           Lógica de negocio (SaleService, AfipService, PriceService, MovimientoService…)
+app/Models/             Eloquent
+resources/js/pages/     Páginas React, una por ruta
+routes/                 web.php, settings.php, auth.php, api.php
+config/custom/          Mapa de roles y permisos
+database/               Migraciones y seeders
+tests/                  Unit, Feature y Browser (Pest)
+docs/                   Toda la documentación
+deploy/                 JSON de despliegue por ambiente y compose de prod
 ```
 
----
-
-## Comandos de desarrollo local
+## Comandos esenciales
 
 ```bash
-# Primer setup (clonar + levantar)
-make up
-
-# Día a día
-make up              # Levantar servicios Docker
-make down            # Bajar servicios
-make logs            # Ver logs en tiempo real
-make shell           # Shell en el contenedor
-make migrate         # php artisan migrate
-make demo-seed       # Datos demo (marcas, productos, stock, clientes)
-make fresh           # Reset total + seeders
-make tinker          # Laravel Tinker
-make rebuild         # Reconstruir imagen desde cero
+make up          # levanta, migra y siembra los usuarios
+make migrate     # php artisan migrate
+make demo-seed   # datos demo
+make fresh       # reset total + seeders
+make shell       # shell en el contenedor
+make e2e         # casos de prueba (f=VEN-1.1 para uno solo)
+make sonar       # análisis SonarQube
 ```
 
-**URLs locales:**
-- App: `http://epos.lvh.me:8080` (puerto definido por `APP_PORT` en `.env`)
-
-**Credenciales por defecto (seeder):**
-- Superadmin: `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` (default dev: `principal@mail.com` / `superadmin123`)
-- Demo (no prod): `superadmin@mail.com`, `admin@mail.com`, `vendedor@mail.com` / `asdf1234`
-
----
+App en `http://epos.lvh.me:8080` (puerto de `APP_PORT`). Usuarios de prueba y el resto de los comandos: [setup-local.md](docs/desarrollo/setup-local.md).
 
 ## Variables de entorno importantes
 
 ```env
-SUPERADMIN_EMAIL=                   # Superadmin inicial (requerido en prod)
+SUPERADMIN_EMAIL=                   # superadmin inicial (requerido en prod)
 SUPERADMIN_PASSWORD=
-GROQ_API_KEY=                       # API key de Groq (IA)
-AFIP_ENVIRONMENT=homologacion       # homologacion | produccion
-MERCADOPAGO_ACCESS_TOKEN=           # Token de MercadoPago
-TELEGRAM_BOT_ADMIN_TOKEN=           # Bot de Telegram para alertas
-AI_PROVIDER=groq                    # groq | ollama
+AFIP_ENVIRONMENT=homologacion       # homologacion | production (también se guarda en la configuración de la empresa)
+MERCADOPAGO_ACCESS_TOKEN=           # respaldo: la empresa carga las suyas en settings/mercadopago
+MERCADOPAGO_PUBLIC_KEY=
+TELEGRAM_BOT_ADMIN_TOKEN=
+TELEGRAM_BOT_VENDEDOR_TOKEN=
+AI_PROVIDER=groq                    # groq | custom | ollama (por defecto groq; .env.example trae ollama)
+GROQ_API_KEY=                       # no figura en .env.example; sin esta clave el asistente de compras no funciona
 ```
-
----
-
-## Módulos y funcionalidades
-
-### Módulo de Ventas (POS)
-- Facturas y presupuestos
-- Facturación electrónica ARCA (CAE, letra A/B según condición IVA)
-- Estados de factura: pendiente, pagada, cancelada
-- Entregas pendientes con trazabilidad
-- Restauración de stock al eliminar facturas
-
-### Módulo de Clientes
-- Alta, edición, consulta de datos
-- Un cliente puede o no tener usuario en el sistema
-- Portal del cliente: estado de cuenta, perfil
-- Estado de cuenta con saldo acumulado
-- Validación de CUIT único
-
-### Módulo de Artículos e Inventario
-- Catálogo de artículos con código de barras (EAN) y código de proveedor (codprov)
-- Control de stock
-- Listas de precios: precio base (`articulo.precio`) + porcentaje por lista (`articulo_lista_precio.precio`)
-- Impresión de etiquetas con código QR/barras
-- Movimientos de stock (trazabilidad) — en desarrollo
-
-### Módulo de Compras y Proveedores
-- Gestión de proveedores
-- Remitos de compra (recepción de mercadería)
-- Conversión de remito a inventario (debe ser atómica)
-- Módulo Compras vs Remitos: flujo a unificar
-
-### Ecommerce
-- Tienda online en el mismo dominio del deploy
-- Carrito de compras (sesión + usuario)
-- Checkout con MercadoPago
-- Webhook de MercadoPago para actualización asíncrona de pagos
-- Precios desde lista de precios configurada como `default_ecommerce`
-- Personalización: logo y colores de marca
-
-### Módulo de IA
-- **Asistente de Compras** (`/asistente-compras`): sube PDF de factura/remito → IA extrae ítems → crea movimiento de inventario
-- **Asistente de Precios** (`/asistente-precios`): sube PDF de lista de precios de proveedor → IA extrae precios → actualiza precio en lista de precios default POS (match por EAN o SKU)
-
-### Integraciones externas
-- **ARCA (ex-AFIP)**: autorización de comprobantes electrónicos, certificados en `storage/app/private/afip/`, tokens con renovación automática (pendiente)
-- **MercadoPago**: pagos en checkout, webhook de notificaciones
-- **Telegram**: alertas de administración
-
----
 
 ## Convenciones de código
 
@@ -198,141 +91,27 @@ Lo imprescindible:
 - Los permisos (`can:`) se nombran en español aunque la ruta esté en inglés.
 - Páginas React en `resources/js/pages/<Módulo>/`, componentes en `resources/js/components/`, `fetch` nativo con `X-CSRF-TOKEN` (sin axios).
 
----
+## Invariantes que no hay que romper
 
-## Historial de Jira — Proyecto SCRUM
+- **El stock solo cambia por `MovimientoService::registrar()`**, y toda salida pasa por una entrega. Nunca se edita `stocks.quantity` a mano.
+- **Una venta cancelada no factura, no adeuda y no vendió**: toda consulta de totales usa `Sale::notCancelled()`.
+- **La numeración de comprobantes sale de `InvoiceNumberService`** (contador por punto de venta y letra, con `lockForUpdate`). Una venta autorizada en ARCA no se edita ni se cancela.
+- **El precio de venta siempre sale de una lista de precios** (`price_list_products`); el artículo solo tiene costo. La lista del POS es `price_lists.default_pos` y la de la tienda, `default_ecommerce`.
+- **Los certificados ARCA** viven en `storage/app/private/afip/`; en homologación no hace falta uno real.
 
-### Epics
-| Epic | Descripción |
-|---|---|
-| SCRUM-11 Ventas | Presupuestos, facturas, pagos, entregas y flujo POS |
-| SCRUM-12 Clientes | Alta, edición, AFIP/ARCA, estado de cuenta, portal |
-| SCRUM-13 Artículos e Inventario | Catálogo, stock, listas de precios, movimientos |
-| SCRUM-14 Compras y Proveedores | Proveedores, órdenes de compra, remitos |
-| SCRUM-15 Ecommerce | Tienda online, carrito, checkout, MercadoPago, marca |
-| SCRUM-16 Administración y Seguridad | Usuarios, roles, permisos, panel central, auditoría |
-| SCRUM-17 Integraciones Externas | ARCA, MercadoPago, Telegram |
-| SCRUM-18 Correcciones Funcionales | Bugs y comportamientos incorrectos |
-| SCRUM-19 Mejoras Técnicas | Refactoring, tests, deuda técnica |
-| SCRUM-20 Infraestructura | Docker, CI/CD, servidores, variables de entorno |
-| SCRUM-21 Monitoreo | Logging estructurado, alertas, observabilidad |
+## Al cambiar un módulo
 
-### Historias — Ventas
-| Key | Historia | Estado |
-|---|---|---|
-| SCRUM-22 | Corregir determinación automática de letra de comprobante (A/B) según condición IVA | Por hacer |
-| SCRUM-23 | Corregir generación de número de factura para evitar duplicados en concurrencia | Por hacer |
-| SCRUM-24 | Crear factura solo si el pago fue aprobado en checkout | Por hacer |
-| SCRUM-25 | Corregir restauración de stock al eliminar una factura según estado de entrega | Por hacer |
-| SCRUM-26 | Mejorar estados de factura para mayor trazabilidad del ciclo de vida | Por hacer |
-| SCRUM-27 | Agregar estado al presupuesto (aprobado/rechazado/pendiente) | Por hacer |
-| SCRUM-28 | Revisión de UI/UX del módulo de ventas en web y mobile | Por hacer |
-| SCRUM-29 | Agregar cobertura de tests para flujos críticos del módulo de ventas | Por hacer |
-| SCRUM-69 | Corregir generación de número de factura en checkout ecommerce | Por hacer |
+Actualizá su flujo en `docs/flujos/` y sus casos en `docs/casos-prueba/` **antes de programar**, y escribí el test del caso con su código (`make e2e`). Cada flujo termina con una sección de huecos conocidos: si arreglás uno, sacalo de ahí.
 
-### Historias — Clientes
-| Key | Historia | Estado |
-|---|---|---|
-| SCRUM-30 | Corregir bug de doble clic en formulario de alta de clientes | Por hacer |
-| SCRUM-31 | Agregar validación de unicidad de CUIT al crear y editar clientes | Por hacer |
-| SCRUM-32 | Unificar flujo de creación de cliente y usuario-cliente en un único proceso | Por hacer |
-| SCRUM-33 | Revisar y definir campos obligatorios y opcionales en el formulario de cliente | Por hacer |
-| SCRUM-34 | Revisión de UI/UX del módulo de clientes en web y mobile | Por hacer |
-| SCRUM-35 | Agregar cobertura de tests para el módulo de clientes | Por hacer |
+## Jira y herramientas
 
-### Historias — Artículos e Inventario
-| Key | Historia | Estado |
-|---|---|---|
-| SCRUM-36 | Corregir mass assignment en creación de registros de inventario | Por hacer |
-| SCRUM-37 | Implementar trazabilidad de movimientos de stock por artículo | Por hacer |
-| SCRUM-38 | Revisión de UI/UX del módulo de artículos e inventario en web y mobile | Por hacer |
-| SCRUM-39 | Agregar cobertura de tests para el módulo de artículos e inventario | Por hacer |
+- **Proyecto SCRUM**: https://artisoft-sys.atlassian.net/jira/software/projects/SCRUM/boards/1/backlog. El estado de las historias vive en Jira, no acá.
+- **MCPs** (scope user): `jira` (leer y actualizar historias; pedile a Claude "leé la historia SCRUM-XX"), `playwright`, `testsprite`, `fetch`, `db` (PostgreSQL local), `logs` (`storage/logs/`) y `sentry`.
 
-### Historias — Compras y Proveedores
-| Key | Historia | Estado |
-|---|---|---|
-| SCRUM-40 | Corregir conversión de remito a inventario para garantizar atomicidad | Por hacer |
-| SCRUM-41 | Definir y unificar el flujo de compras entre módulo Remito y módulo Compra | Por hacer |
-| SCRUM-42 | Revisión de UI/UX del módulo de compras y proveedores en web y mobile | Por hacer |
-| SCRUM-43 | Agregar cobertura de tests para el módulo de compras y proveedores | Por hacer |
+## Notas
 
-### Historias — Ecommerce
-| Key | Historia | Estado |
-|---|---|---|
-| SCRUM-44 | Corregir fusión del carrito de sesión al iniciar sesión | Por hacer |
-| SCRUM-45 | Corregir venta de artículos sin stock en el ecommerce | Por hacer |
-| SCRUM-46 | Corregir precios en ecommerce para usar la lista de precios configurada | Por hacer |
-| SCRUM-47 | Implementar webhook de MercadoPago para actualización asíncrona de pagos | Por hacer |
-| SCRUM-48 | Revisar y validar el flujo completo de compra online | Por hacer |
-| SCRUM-49 | Agregar buscador de productos en la tienda online | Por hacer |
-| SCRUM-50 | Personalización de marca: colores y logo | Por hacer |
-| SCRUM-51 | Revisión de UI/UX de la tienda online en web y mobile | Por hacer |
-| SCRUM-52 | Agregar cobertura de tests para el módulo de ecommerce | Por hacer |
-| SCRUM-64 | Validar integración completa de MercadoPago end-to-end | Por hacer |
-
-### Historias — Administración y Seguridad
-| Key | Historia | Estado |
-|---|---|---|
-| SCRUM-53 | Corregir bug de doble clic en creación de empresa en panel central | Por hacer |
-| SCRUM-54 | Aplicar middleware de autorización por rol en todas las rutas | Por hacer |
-| SCRUM-55 | Definir e implementar permisos granulares por rol con Spatie Permissions | Por hacer |
-| SCRUM-56 | Centralizar y revisar configuración de empresa para ARCA | Por hacer |
-| SCRUM-57 | Agregar funcionalidad de editar y suspender empresa en panel central | Por hacer |
-| SCRUM-58 | Extender ActivityLog a todos los modelos críticos | Por hacer |
-| SCRUM-59 | Revisión de UI/UX del panel de administración y panel central | Por hacer |
-| SCRUM-60 | Agregar cobertura de tests para administración, roles y seguridad | Por hacer |
-
-### Historias — Integraciones ARCA / MercadoPago
-| Key | Historia | Estado |
-|---|---|---|
-| SCRUM-61 | Implementar renovación automática de tokens ARCA | Por hacer |
-| SCRUM-62 | Refactorizar health check de ARCA para eliminar uso de ReflectionClass | Por hacer |
-| SCRUM-63 | Robustecer almacenamiento y validación de certificados ARCA por tenant | Por hacer |
-| SCRUM-65 | Agregar cobertura de tests para integraciones con ARCA y MercadoPago | Por hacer |
-
-### Historias — Infraestructura y DevOps
-| Key | Historia | Estado |
-|---|---|---|
-| SCRUM-66 | Resolver tablas y migraciones huérfanas del sistema original | **En curso** |
-| SCRUM-67 | Establecer estructura base de tests funcionales con Pest | Por hacer |
-| SCRUM-68 | Actualizar .env.example con todas las variables de entorno requeridas | Por hacer |
-| SCRUM-70 | Configurar pipeline de CI/CD para automatizar validación y despliegue | Por hacer |
-| SCRUM-71 | Implementar logging estructurado y monitoreo de errores en producción | Por hacer |
-
----
-
-## MCPs disponibles en Claude Code
-
-El equipo tiene configurados los siguientes MCP servers (scope user):
-
-| MCP | Capacidad |
-|---|---|
-| `jira` | Leer, buscar y actualizar historias del proyecto SCRUM |
-| `playwright` | Testing E2E, screenshots, interacción con el browser |
-| `testsprite` | Testing autónomo con IA |
-| `fetch` | Hacer requests HTTP a APIs externas |
-| `db` | Query directo a PostgreSQL local (Docker, puerto 5432) |
-| `logs` | Leer archivos en `storage/logs/` |
-| `sentry` | Ver y analizar errores de producción |
-
-Para leer una historia antes de empezar: pedile a Claude "leé la historia SCRUM-XX".
-
----
-
-## Jira
-- **Proyecto**: SCRUM
-- **Board**: https://artisoft-sys.atlassian.net/jira/software/projects/SCRUM/boards/1/backlog
-- **Instancia**: artisoft-sys.atlassian.net
-
----
-
-## Notas importantes
-
-- **No usar axios**: fue removido del proyecto. Usar `fetch` nativo con header `X-CSRF-TOKEN`.
-- **Build de assets**: los assets Vite NO están en la imagen Docker (volumen separado). Después de cambios en `.tsx`/`.ts`, buildear con `npm run build` en el host y copiar al contenedor con `docker cp public/build/. epos-app:/var/www/html/public/build/`.
-- **OPcache**: cambios en PHP pueden requerir `docker exec epos-app kill -USR2 $(pgrep -o php-fpm)` o `docker restart epos-app`.
-- **Lista de precios default**: `listas_precios.default_pos = true` es la lista que usa el POS. `default_ecommerce = true` es la que usa el ecommerce.
-- **Facturación ARCA**: certificados almacenados en `storage/app/private/afip/`. En homologación no se requiere certificado real.
+- **Contenedor local**: el compose lo nombra `${APP_ENV}-epos-app`, así que en desarrollo es `local-epos-app`. Tras cambiar PHP dentro del contenedor hay que reiniciarlo (`docker restart local-epos-app`) por OPcache.
+- **Assets**: el repo está montado en el contenedor, así que `npm run build` en el host alcanza (no hace falta `docker cp`).
 
 ===
 
