@@ -1,0 +1,125 @@
+# Administración
+
+Usuarios, roles, datos de la empresa, puntos de venta, panel de control y registro de actividad. Cómo se entra
+y qué permisos hay en [acceso-y-permisos.md](acceso-y-permisos.md).
+
+> **Qué se verifica y cómo:** los casos están en [../casos-prueba/administracion.md](../casos-prueba/administracion.md)
+> (`ADM-*`). Los certificados y MercadoPago, en [facturacion-arca.md](facturacion-arca.md) y
+> [ecommerce.md](ecommerce.md).
+
+## Quién puede hacer qué
+
+| Función | Roles |
+|---|---|
+| Usuarios, roles, datos de la empresa y registro de actividad | `admin`, `superadmin` (así viene en `config/custom/permissions.php`) |
+| Puntos de venta, almacenes, panel (dashboard) y su exportación, ARCA y MercadoPago | `admin`, `superadmin` |
+| Pantalla de inicio del vendedor | `vendedor` |
+
+## Pantallas y rutas
+
+| Pantalla | Ruta |
+|---|---|
+| Usuarios | `/users` (lista, alta, detalle, edición, baja) |
+| Roles y permisos | `/roles` (lista, alta, detalle, edición, baja) |
+| Datos de la empresa | `GET/POST /empresa` |
+| Puntos de venta | `/puntos-venta` y `POST /puntos-venta/set-active` |
+| Panel de control | `GET /admin/dashboard`, `GET /dashboard/export` |
+| Inicio del vendedor | `GET /user/dashboard` |
+| Registro de actividad | `GET /activity-log` |
+
+## Flujo 1: Usuarios
+
+`POST /users` (`ADM-01`): nombre, email único, contraseña de 8 o más caracteres, rol y, **si es vendedor, el
+punto de venta**.
+
+- Un **vendedor sin punto de venta se rechaza** (422). Para los demás roles el punto de venta se descarta.
+- El usuario nace con el email **verificado**: lo cargó un administrador.
+- **Editar** (`ADM-03`): cambia nombre, email, rol y punto de venta; el rol nuevo **reemplaza** al anterior y
+  el usuario pierde el acceso que tenía. No cambia la contraseña.
+- **Eliminar:** borrado **definitivo** (el modelo no usa borrado lógico). Sus ventas se conservan, pero quedan sin vendedor asignado (`user_id` pasa a nulo) y dejan de contar en el ranking por vendedor.
+
+## Flujo 2: Roles y permisos
+
+`/roles` (`ADM-04`): se crea o edita un rol con su nombre y la lista de permisos que tiene (casillas). Guardar
+**sincroniza** los permisos: el cambio se aplica a todos los que tienen ese rol. Cada pantalla de la lista muestra
+cuántos permisos tiene el rol.
+
+Los permisos de fábrica de `superadmin`, `admin`, `vendedor` y `cliente` están en
+`config/custom/permissions.php` ([acceso-y-permisos.md](acceso-y-permisos.md)).
+
+## Flujo 3: Datos de la empresa
+
+`POST /empresa` (`ADM-05`) guarda el **único** registro de configuración (`settings`), creándolo la primera vez.
+Los datos aparecen en las facturas (PDF).
+
+| Grupo | Campos |
+|---|---|
+| Identidad | Razón social, nombre comercial, lema, logo (imagen de hasta 2 MB) |
+| Fiscales | CUIT (`tax_id`), condición IVA (`tax_status`), ingresos brutos, inicio de actividades, domicilio, provincia y localidad, teléfono, email |
+| ARCA | Ambiente (`homologacion` o `production`) y punto de venta |
+| Tienda | Almacén y punto de venta de las ventas online |
+
+La condición IVA de la empresa decide si factura `C` (monotributo o exento) o `A/B` ([ventas.md](ventas.md)).
+
+## Flujo 4: Puntos de venta
+
+`/puntos-venta` (`ADM-06`). Un punto de venta es una **caja con su numeración y su almacén**.
+
+| Campo | Regla |
+|---|---|
+| `pos_number` | Entero de 1 a 99999, **único**: es el número que registra ARCA |
+| `warehouse_id` | Obligatorio: el almacén del que descuenta por defecto |
+| `next_invoice_number_a/b/c` | Siguiente número de cada letra. Si se omite, empieza en 1 |
+| `is_default` | **Uno solo**: marcar uno desmarca al anterior |
+| `active` | Solo los activos se ofrecen en ventas y en los formularios |
+
+- **Punto de venta activo** (`POST /puntos-venta/set-active`): el administrador elige con cuál vende; se guarda
+  en su sesión. Si no elige, se usa el predeterminado. **El vendedor siempre usa el suyo**, el de su usuario.
+- **Eliminar** se rechaza si es el predeterminado o tiene ventas asociadas.
+
+## Flujo 5: Panel de control
+
+`GET /admin/dashboard` (`ADM-07`), para un rango de fechas (por defecto, el mes actual):
+
+| Indicador | Cálculo |
+|---|---|
+| Total de ventas | Σ total de ventas **no canceladas** del período |
+| Clientes nuevos | Clientes creados en el período |
+| Saldo de impagas | Total − cobrado de las ventas `Pending` y `Partial` del período |
+| Productos más vendidos | Top 5 por cantidad (sin canceladas) |
+| Ventas por día y por vendedor | Σ total (sin canceladas) |
+
+`GET /dashboard/export` baja el mismo reporte en **Excel** con una hoja por sección.
+
+## Flujo 6: Inicio del vendedor
+
+`GET /user/dashboard`: muestra el resumen de compras del **cliente cuyo email coincide con el del usuario**
+(compras, pagado, saldo, entregas pendientes y facturas). Si no hay un cliente vinculado, avisa "No hay un
+cliente vinculado a tu cuenta. Contacta al administrador."
+
+## Flujo 7: Registro de actividad
+
+`GET /activity-log` (`ADM-09`): las últimas acciones (20 por página) con **quién** y **sobre qué**, de
+`spatie/laravel-activitylog`. Registra los modelos que usan el trait `LogsActivity`.
+
+## Reglas
+
+1. Un vendedor siempre tiene un punto de venta asignado.
+2. Solo hay un punto de venta predeterminado y un punto de venta tiene un número único.
+3. Los totales del panel nunca incluyen ventas canceladas.
+
+## Gaps conocidos
+
+| Qué | Detalle |
+|---|---|
+| **El registro de actividad solo cubre ventas** | Únicamente `Sale` usa `LogsActivity`: no queda rastro de cambios en usuarios, roles, precios, stock ni clientes. Ver SCRUM-58 |
+| **Los roles se pueden renombrar o eliminar sin protección** | Cambiar el nombre de `vendedor` o `admin`, o borrar un rol con usuarios, rompe las restricciones que dependen del nombre (`isVendedor()`, `Gate::before` del `superadmin`) |
+| **Un usuario puede eliminarse a sí mismo** | `users.destroy` no impide borrar al propio usuario ni al último `superadmin`; y al borrarse se pierde la atribución de sus ventas |
+| **Un `admin` puede editar los permisos de cualquier rol, incluido el suyo** | `roles.update` no distingue: un administrador puede darse permisos que hoy no tiene |
+| **No se puede cambiar la contraseña de otro usuario** | La edición de usuarios no incluye la contraseña |
+| **Doble numeración** | `settings` conserva `next_invoice_number`, `next_order_number`, `next_quote_number`, etc., pero la numeración real de ventas vive en el punto de venta; los de la empresa no se usan para facturar |
+| **Subir certificados desde "Empresa" evita la validación** | `empresa.store` todavía acepta `cert_file` y `key_file` y los copia tal cual, sin las validaciones del asistente de [facturacion-arca.md](facturacion-arca.md) |
+| **`voucher_letter_default` del punto de venta no se usa** | Se guarda y se muestra, pero la letra se calcula siempre desde la condición IVA de empresa y cliente |
+| **El inicio del vendedor no muestra sus ventas** | Muestra compras como cliente, no lo que vendió |
+| **El panel duplica el cálculo** | `DashboardController::index` y `exportExcel` repiten las mismas consultas |
+| **Cada panel tiene su estilo** | Revisión de UI pendiente. Ver SCRUM-59 |
