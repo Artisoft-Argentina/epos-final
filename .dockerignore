@@ -21,3 +21,4 @@ vendor/
 .claude/
 public/storage
 .sonar/
+.e2e/

@@ -17,7 +17,8 @@ RUN apk add --no-cache \
     libzip-dev \
     icu-dev \
     oniguruma-dev \
-    libpq-dev
+    libpq-dev \
+    linux-headers
 
 # Instalar extensiones PHP
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
@@ -29,7 +30,8 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
         intl \
         mbstring \
         bcmath \
-        opcache
+        opcache \
+        sockets
 
 # Instalar dependencias de compilación y phpredis (Alpine)
 RUN apk add --no-cache --virtual .build-deps autoconf gcc g++ make libtool openssl-dev \

@@ -18,6 +18,7 @@ Aplica tanto para desarrollo humano como para asistentes de IA (Amazon Q, Copilo
 - [Frontend — Layouts](#frontend--layouts)
 - [Frontend — TypeScript](#frontend--typescript)
 - [Frontend — Modales vs. Páginas](#frontend--modales-vs-páginas)
+- [Casos de prueba](#casos-de-prueba)
 - [Calidad — SonarQube](#calidad--sonarqube)
 
 ---
@@ -370,6 +371,19 @@ interface Customer {
     </DialogContent>
 </Dialog>
 ```
+
+---
+
+## Casos de prueba
+
+Lo que cada usuario puede hacer, y qué tiene que pasar, está en un documento por módulo en [docs/casos-prueba](docs/casos-prueba/README.md). Toda feature suma o actualiza sus casos **antes de programar**, y escribe el test de los críticos y los altos con el código del caso al principio del nombre. Con Claude, la skill `casos-prueba` escribe los tests a partir del documento.
+
+```bash
+make e2e             # todos (o, sin make: bash docker/e2e/correr.sh)
+make e2e f=VEN       # un módulo; f=VEN-1 una sección, f=VEN-1.1 un caso
+```
+
+Dice qué casos pasan, cuáles fallan, cuáles no tienen test y qué rutas nuevas no están en ningún caso. En Windows se corre desde Git Bash. Qué instalar y cómo correrlo en cada sistema: [docs/casos-prueba/como-correr.md](docs/casos-prueba/como-correr.md). Usa una base descartable, así que no toca los datos locales. Necesita el front compilado.
 
 ---
 
