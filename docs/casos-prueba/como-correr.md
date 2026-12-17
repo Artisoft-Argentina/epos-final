@@ -87,8 +87,9 @@ Al final, el estado de cada caso del documento:
 - VEN-1.1 [Crítica, Navegador] Venta con pago total
 ```
 
-Los grupos son: *Fallan*, *Pasan*, *Sin test* (casos que todavía no tienen el
-suyo) y *Manuales*. Si algo del documento está mal (un código repetido, una ruta
+Los grupos son: *Fallan*, *Fallas conocidas* (errores de la app ya detectados,
+con su test marcado hasta que se arreglen; ver el [README](README.md#fallas-conocidas)),
+*Pasan*, *Sin test* (casos que todavía no tienen el suyo) y *Manuales*. Si algo del documento está mal (un código repetido, una ruta
 sin caso, un test sin caso) aparece al final en *Para corregir en los casos*.
 
 Termina con código 0 si todo pasó y 1 si algo falló. El control de GitHub usa el

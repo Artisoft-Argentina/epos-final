@@ -40,6 +40,20 @@ tienen test. Queda también en `.e2e/estado.md`, y las capturas de las fallas en
 `tests/Browser/Screenshots/`. El estado no se anota en los documentos: sale
 siempre de correr los tests.
 
+## Fallas conocidas
+
+Cuando un test encuentra un error de la app que no se arregla en el mismo
+cambio, se marca para que no deje en rojo a todo el equipo:
+
+```php
+})->skip('Falla conocida: error 500 al iniciar sesión con artículos en el carrito');
+```
+
+El resumen lo muestra en su propio grupo, *Fallas conocidas*. La rama que lo
+arregla saca el `skip`, y el test tiene que pasar: esa es la prueba del arreglo.
+Un test que falla por un cambio nuevo **no** se marca así: se arregla antes de
+subir.
+
 ## Cómo se escribe un caso
 
 Cada sección es un grupo de casos con una tabla:

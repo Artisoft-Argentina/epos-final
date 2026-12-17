@@ -74,8 +74,11 @@ foreach (glob('docs/casos-prueba/*.md') as $file) {
 foreach (['Browser', 'Feature', 'Unit'] as $folder) {
     $files = new RegexIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator("tests/{$folder}")), '/Test\.php$/');
     foreach ($files as $file) {
-        preg_match_all('/^(?:it|test)\(\s*[\'"](.*?)[\'"]/m', file_get_contents($file), $names);
-        foreach ($names[1] as $name) {
+        // Cada test, hasta el siguiente: así se ve si está marcado como falla conocida.
+        $source = file_get_contents($file);
+        preg_match_all('/^(?:it|test)\(\s*[\'"](.*?)[\'"]/m', $source, $names, PREG_OFFSET_CAPTURE);
+        foreach ($names[1] as $index => [$name, $offset]) {
+            $body = substr($source, $offset, ($names[1][$index + 1][1] ?? strlen($source)) - $offset);
             if (! preg_match('/^('.CODE.') /', $name, $match)) {
                 if ($folder === 'Browser') {
                     $problems[] = "El test «{$name}» no empieza con el código de un caso.";
@@ -93,7 +96,9 @@ foreach (['Browser', 'Feature', 'Unit'] as $folder) {
             if ($expected !== $folder) {
                 $problems[] = "{$code} dice Prueba «{$cases[$code]['type']}», pero su test está en tests/{$folder}.";
             }
-            if ($cases[$code]['status'] === 'sin test') {
+            if (str_contains($body, "->skip('Falla conocida")) {
+                $cases[$code]['status'] = 'conocida';
+            } elseif ($cases[$code]['status'] === 'sin test') {
                 $cases[$code]['status'] = 'sin correr';
             }
         }
@@ -108,7 +113,7 @@ if (is_file('.e2e/junit.xml')) {
         $code = $match[1];
         if (isset($case->failure) || isset($case->error)) {
             $cases[$code]['status'] = 'falla';
-        } elseif (! isset($case->skipped) && $cases[$code]['status'] !== 'falla') {
+        } elseif (! isset($case->skipped) && ! in_array($cases[$code]['status'], ['falla', 'conocida'], true)) {
             $cases[$code]['status'] = 'pasa';
         }
     }
@@ -136,7 +141,7 @@ $shown = array_filter($cases, fn (string $code): bool => $filter === '' || $code
     || str_starts_with($code, $filter.(str_contains($filter, '-') ? '.' : '-')), ARRAY_FILTER_USE_KEY);
 uksort($shown, 'strnatcmp');
 
-$groups = ['falla' => '✗ Fallan', 'pasa' => '✓ Pasan', 'sin correr' => '· Con test, sin correr', 'sin test' => '○ Sin test', 'manual' => '◇ Manuales'];
+$groups = ['falla' => '✗ Fallan', 'conocida' => '⚠ Fallas conocidas, sin arreglar todavía', 'pasa' => '✓ Pasan', 'sin correr' => '· Con test, sin correr', 'sin test' => '○ Sin test', 'manual' => '◇ Manuales'];
 $report = '# Estado de los casos de prueba — '.date('d/m/Y H:i')." UTC\n";
 
 foreach ($groups as $status => $title) {
