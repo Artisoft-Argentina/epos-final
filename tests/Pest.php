@@ -16,6 +16,14 @@ pest()->extend(Tests\TestCase::class)
     ->in('Feature');
 
 /*
+ * Tests de navegador: cada uno prueba un caso de docs/casos-prueba y empieza con su
+ * código. Corren aparte, con `make e2e`.
+ */
+pest()->extend(Tests\BrowserTestCase::class)
+    ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+    ->in('Browser');
+
+/*
 |--------------------------------------------------------------------------
 | Expectations
 |--------------------------------------------------------------------------

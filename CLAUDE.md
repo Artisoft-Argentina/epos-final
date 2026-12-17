@@ -88,6 +88,7 @@ database/
   seeders/                # Seeders de datos iniciales
 docker/
   nginx.conf, php.ini, supervisord.conf, entrypoint.dev.sh, entrypoint.prod.sh
+docs/casos-prueba/             # Casos de prueba por módulo; cada uno tiene su test con el mismo código
 deploy/
   README.md                    # Índice: ambientes (dev/qa/prod), flujo de ramas, modelo GHCR
   vps-bootstrap.md             # Bootstrap de un VPS nuevo (una vez)

@@ -12,6 +12,7 @@
 #   make migrate      Ejecutar migraciones
 #   make fresh        Borrar todo y empezar desde cero (¡CUIDADO!)
 #   make sonar        Analizar la rama con SonarQube
+#   make e2e          Probar los casos de prueba (f=VEN-1.1 para uno solo)
 #
 # PRODUCCIÓN (ejecutar en el VPS):
 #   make prod-up      Levantar entorno de producción
@@ -42,7 +43,7 @@ dev-rebuild: dev-down build-fresh dev-up
 
 .PHONY: up down build build-fresh logs shell migrate seed demo-seed fresh \
         rebuild rebuild-fresh prod-up prod-down prod-deploy migrate-prod backup \
-        sonar sonar-down artisan tinker queue-work dev-up dev-down dev-logs dev-shell dev-rebuild postgres-shell
+        sonar sonar-down e2e artisan tinker queue-work dev-up dev-down dev-logs dev-shell dev-rebuild postgres-shell
 
 -include .env
 export
@@ -116,6 +117,9 @@ prod-fresh:
 
 sonar:
 	bash docker/sonar/analizar.sh
+
+e2e:
+	bash docker/e2e/correr.sh $(f)
 
 sonar-down:
 	docker compose -f docker/sonar/docker-compose.yml down

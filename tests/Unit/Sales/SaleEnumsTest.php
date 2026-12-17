@@ -9,7 +9,6 @@ use App\Models\SalePayment;
  * Contratos de los enums del circuito de venta y de los métodos de pago.
  * Lógica pura: no toca base de datos.
  */
-
 it('define los cuatro estados de pago con sus valores de BD', function () {
     expect(array_map(fn ($case) => $case->value, PaymentStatus::cases()))
         ->toBe(['pending', 'partial', 'paid', 'cancelled']);
@@ -42,6 +41,6 @@ it('mapea los valores de condición de venta y origen', function () {
         ->and(SaleType::Ecommerce->label())->toBe('Ecommerce');
 });
 
-it('acepta todos los métodos de pago que ofrece la UI', function (string $method) {
+it('VEN-1.11 acepta todos los métodos de pago que ofrece la UI', function (string $method) {
     expect(SalePayment::METHODS)->toContain($method);
 })->with(['efectivo', 'tarjeta_debito', 'tarjeta_credito', 'transferencia', 'mercadopago', 'cheque']);

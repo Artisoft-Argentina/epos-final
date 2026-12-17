@@ -1,0 +1,327 @@
+<?php
+
+use App\Enums\PaymentStatus;
+use App\Enums\SaleCondition;
+use App\Models\Delivery;
+use App\Models\PointOfSale;
+use App\Models\PriceList;
+use App\Models\Sale;
+use App\Models\SalePayment;
+use App\Models\Stock;
+use App\Models\StockMovement;
+use App\Models\Warehouse;
+use App\Services\MovimientoService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\BuildsBusiness;
+
+/*
+ * Casos de docs/casos-prueba/ventas.md que se prueban contra el servidor: lo
+ * que la pantalla esconde también tiene que rechazarlo el backend.
+ */
+
+uses(RefreshDatabase::class, BuildsBusiness::class);
+
+beforeEach(function () {
+    $this->seedBusiness();
+    $this->seller = $this->signIn('vendedor');
+    $this->customer = $this->createCustomer();
+    $this->product = $this->createProduct(stock: 10);
+});
+
+/**
+ * Lo que envía el POS al confirmar una venta de un Martillo a $1.500.
+ *
+ * @param  array<string, mixed>  $data
+ * @return array<string, mixed>
+ */
+function posSale(array $data = []): array
+{
+    return [
+        'customer_id' => test()->customer->id,
+        'items' => [['product_id' => test()->product->id, 'quantity' => 1, 'price' => 1500]],
+        'price_list_id' => PriceList::query()->value('id'),
+        'payment_method' => 'efectivo',
+        'payment_amount' => 1500,
+        'auto_payment' => true,
+        'auto_delivery' => true,
+        ...$data,
+    ];
+}
+
+function balanceOf(Sale $sale): float
+{
+    return round((float) $sale->total - (float) $sale->payments()->sum('amount'), 2);
+}
+
+function pay(Sale $sale, float $amount): \Illuminate\Testing\TestResponse
+{
+    return test()->post(route('payments.store', $sale), [
+        'amount' => $amount, 'payment_method' => 'transferencia', 'payment_date' => now()->toDateString(),
+    ]);
+}
+
+function deliveredExits(): int
+{
+    return StockMovement::query()->where('type', StockMovement::TYPE_DELIVERY_EXIT)->count();
+}
+
+/** Una venta cobrada en parte y después cancelada: el escenario que más pantallas cruza. */
+function cancelledSale(float $paid = 500, array $data = []): Sale
+{
+    $sale = test()->createSale(test()->seller, test()->customer, test()->product, 1, ['payment_amount' => $paid, ...$data]);
+    test()->patch(route('sales.cancel', $sale))->assertRedirect(route('sales.index'));
+
+    return $sale->fresh();
+}
+
+// 1. Cobro y saldo pendiente
+
+it('VEN-1.3 deja pendiente y a crédito una venta sin pago', function () {
+    $this->post(route('sales.store'), posSale(['payment_amount' => 0, 'auto_payment' => false]))
+        ->assertRedirect(route('sales.index'));
+
+    $sale = Sale::query()->sole();
+    expect($sale->payment_status)->toBe(PaymentStatus::Pending)
+        ->and($sale->sale_condition)->toBe(SaleCondition::Credit)
+        ->and($sale->payments()->count())->toBe(0);
+});
+
+it('VEN-1.4 baja el saldo exactamente lo pagado con un segundo pago que no salda', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 1, ['payment_amount' => 500]);
+
+    pay($sale, 300)->assertRedirect(route('sales.index'));
+
+    expect($sale->fresh()->payment_status)->toBe(PaymentStatus::Partial)
+        ->and(balanceOf($sale))->toBe(700.0);
+});
+
+it('VEN-1.6 vuelve a parcial al eliminar un pago de una venta saldada', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 1, ['payment_amount' => 1000]);
+    pay($sale, 500);
+    expect($sale->fresh()->payment_status)->toBe(PaymentStatus::Paid);
+
+    $this->delete(route('payments.destroy', $sale->payments()->latest('id')->first()))->assertRedirect(route('sales.index'));
+
+    expect($sale->fresh()->payment_status)->toBe(PaymentStatus::Partial)
+        ->and(balanceOf($sale))->toBe(500.0);
+});
+
+it('VEN-1.7 vuelve a pendiente al eliminar el único pago', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 1, ['payment_amount' => 500]);
+
+    $this->delete(route('payments.destroy', $sale->payments()->sole()));
+
+    expect($sale->fresh()->payment_status)->toBe(PaymentStatus::Pending)
+        ->and(balanceOf($sale))->toBe(1500.0);
+});
+
+it('VEN-1.9 rechaza un pago inicial mayor al total antes de crear la venta', function () {
+    $this->post(route('sales.store'), posSale(['payment_amount' => 2000]))
+        ->assertSessionHasErrors('payment_amount');
+
+    expect(Sale::query()->count())->toBe(0)
+        ->and($this->stockOf($this->product))->toBe(10);
+});
+
+it('VEN-1.12 suma el recargo al total y al pago', function () {
+    $this->post(route('sales.store'), posSale(['surcharge' => 150, 'payment_amount' => 1650]))
+        ->assertRedirect(route('sales.index'));
+
+    $sale = Sale::query()->sole();
+    expect((float) $sale->total)->toBe(1650.0)
+        ->and((float) $sale->payments()->sum('amount'))->toBe(1650.0)
+        ->and($sale->payment_status)->toBe(PaymentStatus::Paid);
+});
+
+it('VEN-1.13 recalcula el total y el saldo al cambiar el descuento', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 1, ['payment_amount' => 500]);
+
+    $this->put(route('sales.update', $sale), ['surcharge' => 0, 'additional_discount' => 300])
+        ->assertRedirect(route('sales.index'));
+
+    expect((float) $sale->fresh()->total)->toBe(1200.0)
+        ->and(balanceOf($sale->fresh()))->toBe(700.0)
+        ->and($sale->fresh()->payment_status)->toBe(PaymentStatus::Partial);
+});
+
+it('VEN-1.14 no deja bajar el total por debajo de lo cobrado', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 1, ['payment_amount' => 1500]);
+
+    $this->put(route('sales.update', $sale), ['surcharge' => 0, 'additional_discount' => 300])
+        ->assertSessionHas('error');
+
+    expect((float) $sale->fresh()->total)->toBe(1500.0)
+        ->and($sale->fresh()->payment_status)->toBe(PaymentStatus::Paid);
+});
+
+// 2. Entregas y stock
+
+it('VEN-2.1 entrega en el momento, descuenta el stock y registra la salida', function () {
+    $this->post(route('sales.store'), posSale())->assertRedirect(route('sales.index'));
+
+    expect(Delivery::query()->sole()->status)->toBe(Delivery::STATUS_DELIVERED)
+        ->and($this->stockOf($this->product))->toBe(9)
+        ->and(StockMovement::query()->where('type', StockMovement::TYPE_DELIVERY_EXIT)->sole()->quantity)->toBe(1);
+});
+
+it('VEN-2.4 no descuenta dos veces una entrega ya entregada', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 1, ['auto_delivery' => false]);
+    $delivery = $sale->deliveries()->sole();
+    $warehouse = ['warehouse_id' => Warehouse::isDefault()->value('id')];
+
+    $this->post(route('deliveries.mark-delivered', $delivery), $warehouse)->assertSessionHas('success');
+    $this->post(route('deliveries.mark-delivered', $delivery), $warehouse)->assertSessionHas('error');
+
+    expect($this->stockOf($this->product))->toBe(9)
+        ->and(deliveredExits())->toBe(1);
+});
+
+it('VEN-2.5 no entrega más de lo vendido', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 2, ['auto_delivery' => false]);
+
+    $this->post(route('deliveries.store', $sale), [
+        'entregas' => [['articulo_id' => $this->product->id, 'cantidad' => 3, 'warehouse_id' => Warehouse::isDefault()->value('id')]],
+        'fecha_entrega' => now()->toDateString(),
+    ])->assertSessionHas('error');
+
+    expect($sale->deliveries()->where('status', Delivery::STATUS_DELIVERED)->count())->toBe(0)
+        ->and($this->stockOf($this->product))->toBe(10);
+});
+
+it('VEN-2.7 rechaza una salida que dejaría el stock negativo', function () {
+    $stock = Stock::forProductInWarehouse($this->product->id, Warehouse::isDefault()->value('id'));
+    $movements = StockMovement::query()->count();
+
+    expect(fn () => app(MovimientoService::class)->registrar($stock, StockMovement::TYPE_ADJUSTMENT_EXIT, 11))
+        ->toThrow(RuntimeException::class);
+
+    expect(StockMovement::query()->count())->toBe($movements)
+        ->and($this->stockOf($this->product))->toBe(10);
+});
+
+it('VEN-2.8 entrega una parte y deja pendiente el resto', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+
+    $this->post(route('deliveries.store', $sale), [
+        'entregas' => [['articulo_id' => $this->product->id, 'cantidad' => 2, 'warehouse_id' => Warehouse::isDefault()->value('id')]],
+        'fecha_entrega' => now()->toDateString(),
+    ])->assertSessionHas('success');
+
+    expect($this->stockOf($this->product))->toBe(8)
+        ->and((int) $sale->deliveries()->where('status', Delivery::STATUS_PENDING)->sum('quantity'))->toBe(1);
+});
+
+// 3. Cancelación
+
+it('VEN-3.2 cancela la entrega pendiente sin tocar el stock', function () {
+    $sale = cancelledSale(0, ['auto_delivery' => false]);
+
+    expect($sale->deliveries()->sole()->status)->toBe(Delivery::STATUS_CANCELLED)
+        ->and($this->stockOf($this->product))->toBe(10);
+});
+
+it('VEN-3.3 acredita exactamente lo cobrado en la venta cancelada', function () {
+    $this->createSale($this->seller, $this->customer, $this->product, 1, ['payment_amount' => 1500]);
+    $sale = cancelledSale(600);
+
+    expect((float) $this->customer->fresh()->credit)->toBe(600.0)
+        ->and($sale->payments()->count())->toBe(1);
+});
+
+it('VEN-3.4 no cambia el crédito al cancelar una venta sin pagos', function () {
+    cancelledSale(0);
+
+    expect((float) $this->customer->fresh()->credit)->toBe(0.0);
+});
+
+it('VEN-3.5 no acredita otra vez al cancelar dos veces', function () {
+    $sale = cancelledSale(1500);
+
+    $this->patch(route('sales.cancel', $sale))->assertSessionHas('error');
+
+    expect((float) $this->customer->fresh()->credit)->toBe(1500.0);
+});
+
+it('VEN-3.6 no registra pagos en una venta cancelada', function () {
+    $sale = cancelledSale(500);
+
+    $this->get(route('payments.create', $sale))->assertRedirect(route('sales.index'))->assertSessionHas('error');
+    pay($sale, 100)->assertRedirect(route('sales.index'))->assertSessionHas('error');
+
+    expect($sale->payments()->count())->toBe(1);
+});
+
+it('VEN-3.7 no edita una venta cancelada', function () {
+    $sale = cancelledSale(0);
+
+    $this->get(route('sales.edit', $sale))->assertRedirect(route('sales.index'))->assertSessionHas('error');
+    $this->put(route('sales.update', $sale), ['surcharge' => 100])->assertSessionHas('error');
+
+    expect((float) $sale->fresh()->total)->toBe(1500.0);
+});
+
+it('VEN-3.8 no entrega una venta cancelada', function () {
+    $sale = cancelledSale(0, ['auto_delivery' => false]);
+    $warehouseId = Warehouse::isDefault()->value('id');
+
+    $this->post(route('deliveries.store', $sale), [
+        'entregas' => [['articulo_id' => $this->product->id, 'cantidad' => 1, 'warehouse_id' => $warehouseId]],
+        'fecha_entrega' => now()->toDateString(),
+    ])->assertSessionHas('error');
+    $this->post(route('deliveries.mark-delivered', $sale->deliveries()->sole()), ['warehouse_id' => $warehouseId])
+        ->assertSessionHas('error');
+
+    expect($sale->deliveries()->where('status', Delivery::STATUS_DELIVERED)->count())->toBe(0)
+        ->and($this->stockOf($this->product))->toBe(10);
+});
+
+it('VEN-3.9 no elimina pagos de una venta cancelada', function () {
+    $sale = cancelledSale(500);
+
+    $this->delete(route('payments.destroy', $sale->payments()->sole()))->assertSessionHas('error');
+
+    expect(SalePayment::query()->where('sale_id', $sale->id)->count())->toBe(1);
+});
+
+it('VEN-3.10 no cancela una venta autorizada en ARCA', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product);
+    $sale->forceFill(['cae' => '75123456789012'])->save();
+
+    $this->patch(route('sales.cancel', $sale))->assertSessionHas('error');
+
+    expect($sale->fresh()->payment_status)->not->toBe(PaymentStatus::Cancelled)
+        ->and($this->stockOf($this->product))->toBe(9);
+});
+
+it('VEN-3.11 deja la venta cancelada en la lista', function () {
+    $sale = cancelledSale(500);
+
+    $this->get(route('sales.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('facturas.data.0.id', $sale->id)
+        ->where('facturas.data.0.payment_status', PaymentStatus::Cancelled->value));
+});
+
+// 5. Numeración
+
+it('VEN-5.1 numera dos ventas seguidas con números correlativos', function () {
+    $first = $this->createSale($this->seller, $this->customer, $this->product);
+    $second = $this->createSale($this->seller, $this->customer, $this->product);
+
+    expect($second->invoice_number)->toBe($first->invoice_number + 1)
+        ->and(PointOfSale::getDefault()->next_invoice_number_b)->toBe($second->invoice_number + 1);
+});
+
+it('VEN-5.7 numera con el punto de venta que el administrador eligió', function () {
+    $this->signIn('admin');
+    $other = PointOfSale::query()->create([
+        'name' => 'Sucursal', 'pos_number' => 7, 'warehouse_id' => Warehouse::isDefault()->value('id'),
+        'next_invoice_number_a' => 1, 'next_invoice_number_b' => 40, 'next_invoice_number_c' => 1, 'active' => true,
+    ]);
+
+    $this->post(route('puntos-venta.set-active'), ['point_of_sale_id' => $other->id]);
+    $this->post(route('sales.store'), posSale())->assertRedirect(route('sales.index'));
+
+    expect(Sale::query()->sole())->point_of_sale_id->toBe($other->id)->pos_number->toBe(7)->invoice_number->toBe(40)
+        ->and($other->fresh()->next_invoice_number_b)->toBe(41);
+});

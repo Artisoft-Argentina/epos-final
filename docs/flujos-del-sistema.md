@@ -6,6 +6,8 @@
 > un mismo VPS, ver `deploy/`), no el paquete de tenancy. Para la arquitectura actual, ver
 > [CLAUDE.md](../CLAUDE.md).
 
+> Los casos vigentes, con sus tests, están en [docs/casos-prueba](casos-prueba/README.md).
+
 **Última actualización:** 2026-04-01
 **Stack:** Laravel 12 + React 19 + Inertia.js + Multitenancy (Stancl) — histórico, ver aviso arriba
 
