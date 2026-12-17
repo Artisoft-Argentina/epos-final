@@ -18,8 +18,17 @@ Cómo funciona cada módulo: pantallas, pasos, reglas y efectos sobre stock, pag
 | Documento | Estado |
 |---|---|
 | [flujos/precios.md](flujos/precios.md) | Vigente (especificación del modelo de precios) |
-| [flujos/ventas-casos-de-prueba.md](flujos/ventas-casos-de-prueba.md) | Vigente (invariantes y casos de cobro y cancelación) |
 | [flujos-del-sistema.md](flujos-del-sistema.md) | **En reescritura**: describe la etapa multi-tenant y se va a reemplazar por un documento por módulo |
+
+## Casos de prueba
+
+Qué hace cada usuario y qué tiene que pasar, un documento por módulo. De acá salen los tests de navegador,
+Feature y Unit, que se corren con `make e2e`.
+
+| Documento | Para qué |
+|---|---|
+| [casos-prueba/README.md](casos-prueba/README.md) | Índice por módulo, códigos de caso y cómo saber qué funciona |
+| [casos-prueba/como-correr.md](casos-prueba/como-correr.md) | Qué instalar y cómo correr los tests en Mac, Linux y Windows |
 
 ## Despliegue
 

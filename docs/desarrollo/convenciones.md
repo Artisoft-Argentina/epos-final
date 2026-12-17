@@ -10,7 +10,8 @@ Fuente única de las reglas de código de EPOS. Aplica a quien contribuye y a lo
 2. [Naming y capa de datos](#2-naming-y-capa-de-datos)
 3. [Backend](#3-backend)
 4. [Frontend](#4-frontend)
-5. [Calidad antes del PR](#5-calidad-antes-del-pr)
+5. [Casos de prueba](#5-casos-de-prueba)
+6. [Calidad antes del PR](#6-calidad-antes-del-pr)
 
 ---
 
@@ -363,7 +364,26 @@ Usar exclusivamente **Lucide React** (`lucide-react`). Tamaños estándar: `size
 
 ---
 
-## 5. Calidad antes del PR
+## 5. Casos de prueba
+
+Lo que cada usuario puede hacer, y qué tiene que pasar, está en un documento por módulo en
+[../casos-prueba](../casos-prueba/README.md). Toda feature suma o actualiza sus casos **antes de
+programar**, y escribe el test de los críticos y los altos con el código del caso al principio del nombre.
+Con Claude, la skill `casos-prueba` escribe los tests a partir del documento.
+
+```bash
+make e2e             # todos (o, sin make: bash docker/e2e/correr.sh)
+make e2e f=VEN       # un módulo; f=VEN-1 una sección, f=VEN-1.1 un caso
+```
+
+Dice qué casos pasan, cuáles fallan, cuáles no tienen test y qué rutas nuevas no están en ningún caso. En
+Windows se corre desde Git Bash. Qué instalar y cómo correrlo en cada sistema:
+[../casos-prueba/como-correr.md](../casos-prueba/como-correr.md). Usa una base descartable, así que no toca
+los datos locales. Necesita el front compilado.
+
+---
+
+## 6. Calidad antes del PR
 
 El orden del CI de lint es **Pint → Prettier → ESLint**; después corren los tests con Pest. Los comandos
 están en [setup-local.md](setup-local.md#calidad-y-tests).

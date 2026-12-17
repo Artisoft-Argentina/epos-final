@@ -93,6 +93,7 @@ docs/                          # Toda la documentación (ver docs/README.md)
   desarrollo/                  # convenciones.md, setup-local.md, design-system/
   deploy/                      # Ambientes, bootstrap de VPS, nuevo tenant, operación de prod
   flujos/                      # Flujos del sistema por módulo
+  casos-prueba/                # Casos de prueba por módulo; cada uno tiene su test con el mismo código
 ```
 
 ---

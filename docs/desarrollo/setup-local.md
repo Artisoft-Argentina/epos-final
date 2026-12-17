@@ -60,7 +60,8 @@ npm run format                        # Prettier, solo resources/
 npm run lint                          # ESLint (--fix)
 composer run test                     # limpia config y corre php artisan test (Pest)
 vendor/bin/pest tests/Feature/X.php   # un archivo puntual
-make sonar                            # análisis SonarQube (ver convenciones.md §5)
+make e2e                              # casos de prueba por módulo (ver convenciones.md §5)
+make sonar                            # análisis SonarQube (ver convenciones.md §6)
 ```
 
 - **Tests:** Pest 4, suites `tests/Unit` y `tests/Feature`. Corren contra SQLite en memoria: `phpunit.xml`
