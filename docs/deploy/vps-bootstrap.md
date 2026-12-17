@@ -1,11 +1,11 @@
 # EPOS — Bootstrap de un VPS nuevo (una sola vez)
 
-> Para el flujo de ramas y el modelo CI/CD general, ver [../README.md](../README.md).
+> Para el flujo de ramas y el modelo CI/CD general, ver [README.md](README.md).
 > Esta guía es de **una sola vez por VPS**. Para levantar el primer tenant (o cualquier tenant adicional)
 > una vez bootstrapeado, seguí [nuevo-tenant.md](nuevo-tenant.md).
 
 Modelo único (dev, qa y prod lo comparten): Postgres **nativo** en el host + la app en Docker, un
-contenedor por tenant. Ver [prod/README.md](prod/README.md) para el estado real del VPS que existe hoy
+contenedor por tenant. Ver [prod.md](prod.md) para el estado real del VPS que existe hoy
 (aloja los tenants `demo` y `dev`; `qa` todavía no se desplegó en ningún VPS).
 
 ---

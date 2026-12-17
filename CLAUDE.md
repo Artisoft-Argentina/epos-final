@@ -1,6 +1,6 @@
 # EPOS — Contexto del proyecto para IA
 
-Este archivo es leído automáticamente por Claude Code y Amazon Q al iniciar una sesión. Contiene todo el contexto necesario para colaborar en el proyecto.
+Este archivo lo lee Claude Code al iniciar una sesión. Es un resumen: el detalle está en [docs/](docs/README.md).
 
 ---
 
@@ -74,25 +74,25 @@ app/
   Http/Controllers/       # Controladores
   Models/                 # Eloquent models
   Services/               # Lógica de negocio
-    PrecioProveedorService.php   # IA: procesamiento de listas de precios PDF
-    AsistenteComprasService.php  # IA: procesamiento de facturas/remitos PDF
+    SaleService.php, AfipService.php, PriceService.php, MovimientoService.php  # Ventas, ARCA, precios, stock
+    PdfProcessorService.php      # IA: extracción de ítems desde PDFs (asistente de compras)
 resources/
   js/
     pages/                # Páginas React (una por ruta)
     components/           # Componentes reutilizables
     layouts/              # Layouts (AppLayout, AuthLayout)
 routes/
-  web.php                 # Rutas (con middleware de rol)
+  web.php                 # Rutas (cada una con su permiso `can:`)
 database/
   migrations/             # Migraciones
   seeders/                # Seeders de datos iniciales
 docker/
   nginx.conf, php.ini, supervisord.conf, entrypoint.dev.sh, entrypoint.prod.sh
-deploy/
-  README.md                    # Índice: ambientes (dev/qa/prod), flujo de ramas, modelo GHCR
-  vps-bootstrap.md             # Bootstrap de un VPS nuevo (una vez)
-  nuevo-tenant.md               # Sumar un tenant a un VPS existente (repetible)
-  prod/README.md               # Estado real de tenants + operación del VPS de prod
+deploy/                        # Config de despliegue (JSON por ambiente, compose de prod)
+docs/                          # Toda la documentación (ver docs/README.md)
+  desarrollo/                  # convenciones.md, setup-local.md, design-system/
+  deploy/                      # Ambientes, bootstrap de VPS, nuevo tenant, operación de prod
+  flujos/                      # Flujos del sistema por módulo
 ```
 
 ---
@@ -188,38 +188,14 @@ AI_PROVIDER=groq                    # groq | ollama
 
 ## Convenciones de código
 
-### PHP / Laravel
-- Controladores delgados: lógica en Services
-- Transacciones DB explícitas para operaciones críticas (`DB::transaction`)
-- `lockForUpdate()` en operaciones concurrentes (ej: numeración de facturas)
-- Migraciones en `database/migrations/`
+Las reglas completas (naming, capa de datos en inglés, permisos en español, backend y frontend) están en
+[docs/desarrollo/convenciones.md](docs/desarrollo/convenciones.md). **Leerlas antes de escribir código.**
+Lo imprescindible:
 
-### React / TypeScript
-- Páginas en `resources/js/pages/<Módulo>/Index.tsx` (o Create, Edit, Show)
-- Componentes en `resources/js/components/`
-- Fetch a endpoints propios con `X-CSRF-TOKEN` desde `<meta name="csrf-token">`
-- No usar axios (fue removido) — usar `fetch` nativo
-- shadcn/ui para componentes base (Button, Card, Badge, Input, etc.)
-
-### Naming convention (BD, modelos y props)
-- **Toda la capa de datos en inglés**: columnas de BD, atributos de modelos Eloquent, claves de pivot, props que envía el backend a Inertia. No mezclar idiomas en el mismo recorrido.
-- **Mapeo canónico** (referencias rápidas para el frontend):
-  - `Customer`: `business_name`, `fantasy_name`, `tax_id`, `dni`, `phone`, `email`, `address`, `tax_status` (NO `razonsocial`, `nombre`, `apellido`, `cuit`).
-  - `Product`: `name`, `sku`, `price`, `description`, `unit`, `tax_rate`, `barcode`, `min_stock`, `images`, `category`, `brand`, `priceLists` (NO `articulo`, `codarticulo`, `precio`, `medida`, `alicuota`, `codigo_barras`, `imagenes`, `categoria`, `marca`, `listas_precios`).
-  - `Sale`: `invoice_number`, `pos_number`, `voucher_letter`, `total`, `subtotal`, `customer`, `products`, `deliveries`, `sale_type` (NO `numfactura`, `tipo_venta`, `cliente`, `articulos`, `factura`).
-  - `Delivery`: `quantity`, `delivery_date`, `actual_delivery_date`, `status`, `warehouse`, `product`, `sale` (NO `cantidad`, `fecha_entrega`, `estado`, `articulo`, `factura`).
-  - `Order`: `order_number`, `pos_number`, `date`, `total`, `supplier`, `products`, `warehouse` (NO `numero`, `fecha`, `proveedor`, `articulos`).
-  - Categorías: `name` (NO `categoria`). Marcas: `name` (NO `marca`).
-- **Migración a inglés por módulo**: se va anglicando módulo por módulo, no de golpe. En los módulos ya migrados el inglés llega hasta la URL; en los que faltan siguen valiendo los nombres en español de URLs y archivos (`/articulos`, `ArticuloController`, `Articulos/Create.tsx`) hasta que les toque el turno.
-  - **Ventas: migrado** (agosto 2026). URLs (`/sales`, `/quotes`, `/deliveries`, `/sales/{sale}/payments`), nombres de ruta (`sales.*`, `quotes.*`, `deliveries.*`, `payments.*`), parámetros (`{sale}`, `{quote}`, `{delivery}`, `{payment}`), controllers (`SaleController`, `QuoteController`, `DeliveryController`, `PaymentController`, `SalePdfController`), métodos y carpetas de páginas (`Sales/`, `Quotes/`, `Deliveries/`, `Payments/`).
-  - **Pendiente en ventas**: los campos del payload de entregas (`entregas`, `articulo_id`, `cantidad`, `fecha_entrega`, `observaciones`), que obligan a tocar también los formularios del front.
-- **Permisos: se quedan en español, a propósito** (`can:ventas.index`, `can:pagos.create`, `can:entregas.marcar-entregada`). Están desplegados en producción y renombrarlos exige coordinar una migración por tenant con el deploy; en la ventana entre ambos los usuarios reciben 403 sin registro de error, a cambio de un beneficio sólo estético. **Un permiso nuevo se nombra en español aunque su ruta esté en inglés**: mezclar los dos idiomas es peor que cualquiera de los dos, porque deja de haber regla. El nombre del permiso coincide con el string de `can:`, no con el `->name()` de la ruta.
-- **Variables locales en español**: aceptable cuando aporta claridad de dominio (`$factura`, `$articulo`) pero los **atributos** que se acceden son siempre en inglés (`$factura->invoice_number`, `$articulo->name`). En los módulos ya migrados las variables acompañan al modelo (`$sale`, `$delivery`).
-- **Si encontrás código viejo con nombres en español como `razonsocial`, `articulo.articulo`, `numfactura`**, etc.: arreglalo a la convención inglés. Es deuda técnica heredada del sistema original.
-
-### Rutas
-- Rutas en `routes/web.php` agrupadas por rol (`role:admin,superadmin`)
-- Inertia renderiza con `Inertia::render('Módulo/Index', [...props])`
+- Código en inglés; textos visibles al usuario en español.
+- Controladores delgados: la lógica va en Services, con `DB::transaction` y `lockForUpdate()` en operaciones críticas o concurrentes.
+- Los permisos (`can:`) se nombran en español aunque la ruta esté en inglés.
+- Páginas React en `resources/js/pages/<Módulo>/`, componentes en `resources/js/components/`, `fetch` nativo con `X-CSRF-TOKEN` (sin axios).
 
 ---
 

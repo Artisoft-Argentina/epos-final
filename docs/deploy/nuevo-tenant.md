@@ -2,7 +2,7 @@
 
 > 1 deploy = 1 empresa = 1 dominio = 1 tenant. Esta guía es **repetible**: seguila cada vez que sumás un
 > tenant a un VPS ya bootstrapeado (hoy: el VPS de prod, que aloja `demo` y `dev` — ver
-> [prod/README.md](prod/README.md)). Si el VPS todavía no existe, primero
+> [prod.md](prod.md)). Si el VPS todavía no existe, primero
 > [vps-bootstrap.md](vps-bootstrap.md).
 
 ---
@@ -16,7 +16,7 @@ valores **tienen que ser únicos por tenant** — copiarlos tal cual rompe el te
 |---|---|---|
 | `SESSION_DOMAIN` | Si queda con el dominio de OTRO tenant, el navegador **rechaza la cookie de sesión** → login en loop infinito de **419** (nos pasó con `demo`: quedó en `dev.velto.ar` copiado de otro `.env`) | siempre `null` |
 | `APP_URL` | URLs de assets y de rutas firmadas | `https://<dominio-del-tenant>` |
-| `APP_PORT` (compose) | Puerto único en `127.0.0.1:<PORT>` — reusar uno choca con el tenant que ya lo tiene | ver tabla de tenants en [prod/README.md](prod/README.md) |
+| `APP_PORT` (compose) | Puerto único en `127.0.0.1:<PORT>` — reusar uno choca con el tenant que ya lo tiene | ver tabla de tenants en [prod.md](prod.md) |
 | `CONTAINER_NAME` (compose) | Nombre único de contenedor | `<tenant>-epos-app` |
 | `DB_DATABASE` | Base propia — nunca apuntar a la de otro tenant | `epos_<tenant>` |
 | `SUPERADMIN_EMAIL/PASSWORD/NAME` | A menos que sea intencional, cada tenant tiene su propio superadmin | credenciales propias |
@@ -27,7 +27,7 @@ valores **tienen que ser únicos por tenant** — copiarlos tal cual rompe el te
 
 ## 1. Elegir los valores del tenant
 
-Completá esto antes de arrancar, y después sumalo a la tabla de tenants de [prod/README.md](prod/README.md):
+Completá esto antes de arrancar, y después sumalo a la tabla de tenants de [prod.md](prod.md):
 
 | | Valor |
 |---|---|
@@ -341,7 +341,7 @@ Si querés que el push a `main` haga `docker pull` + `compose up` solo en este t
 `ip`/`username` vacíos → usa los secrets `VPS_HOST`/`VPS_USER` del Environment `production` de GitHub.
 
 Sin esta entrada, el tenant se actualiza **a mano** (ver "Deploy manual" en
-[prod/README.md](prod/README.md)).
+[prod.md](prod.md)).
 
 ---
 
@@ -385,4 +385,4 @@ docker logs <tenant>-epos-app --tail 30               # sin errores
   `XSRF-TOKEN` después del login. Si no aparece ninguna, revisá `SESSION_DOMAIN` (ver el ⚠️ de arriba).
 - Probar producto, cliente, lista de precios, inventario y una venta.
 
-Por último, sumá el tenant a la tabla de [prod/README.md](prod/README.md) con su estado real.
+Por último, sumá el tenant a la tabla de [prod.md](prod.md) con su estado real.

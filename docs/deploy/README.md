@@ -21,12 +21,12 @@ Docker. `qa` todavía **no se desplegó** en ningún lado. No existe (ni está p
 en `epos.velto.ar` — `prod` es el nombre del **ambiente** (rama `main`), no un tenant propio.
 `punto-compra-venta` está en alta: DB, `.env`, compose, DNS/nginx/SSL y entrada en
 `deployment-config.prod.json` ya listos, pendiente el primer push a `main` que lo despliegue. Detalle
-completo, con las fechas/commits de cada cambio, en [prod/README.md](prod/README.md).
+completo, con las fechas/commits de cada cambio, en [prod.md](prod.md).
 
 > ⚠️ El tenant `dev` (dominio `dev.velto.ar`, en el VPS de prod) y el **ambiente** CI/CD `dev` de la tabla
 > de arriba (rama `dev`, `deploy-dev.yml`, `deployment-config.dev.json` → `path: /var/www/html/dev`) usan
 > el mismo nombre pero **no sabemos si son la misma máquina** sin revisar el secret `VPS_HOST` del
-> Environment `dev` en GitHub. Ver el aviso en [prod/README.md](prod/README.md).
+> Environment `dev` en GitHub. Ver el aviso en [prod.md](prod.md).
 
 - VPS nuevo desde cero → [vps-bootstrap.md](vps-bootstrap.md)
 - Sumar un tenant nuevo a un VPS existente → [nuevo-tenant.md](nuevo-tenant.md)
@@ -47,7 +47,7 @@ feature/xxx ──PR──► dev ──PR──► qa ──PR──► main
 - El VPS hace `docker pull` — **no compila**.
 - Tags: `:dev` / `:qa` / `:prod` (mutables, apuntan al último) + **`:sha-<commit>`** en prod (inmutable, para rollback).
 - El **código** va en la imagen; los **datos** (Postgres) y la **config** (`.env`) viven en el VPS y no se
-  reconstruyen — por eso los **backups** son imprescindibles (ver [prod/README.md](prod/README.md), sección "Backups").
+  reconstruyen — por eso los **backups** son imprescindibles (ver [prod.md](prod.md), sección "Backups").
 
 ## Workflows (`.github/workflows/`)
 
@@ -73,7 +73,7 @@ Un archivo por ambiente (`dev`, `qa`, `prod`), cada uno una lista de servidores 
 La imagen se construye **una vez** y se despliega en paralelo a todos (`fail-fast: false`: si uno falla, los
 demás siguen). Hoy: `dev.json` y `qa.json` tienen 1 entrada cada uno (`dev` → `/var/www/html/dev`, `qa` →
 `/var/www/html/qa`); `prod.json` tiene `demo`, `habitat` y `punto-compra-venta` (ni `dev` ni `artisoft`
-están ahí — ver [prod/README.md](prod/README.md) para el historial completo).
+están ahí — ver [prod.md](prod.md) para el historial completo).
 
 ```json
 [

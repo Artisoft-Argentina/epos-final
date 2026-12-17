@@ -2,7 +2,7 @@
 # EPOS — Docker Compose de PRODUCCIÓN (solo la app)
 #
 # Postgres corre NATIVO en el host (fuera de Docker); esta app
-# se conecta vía host.docker.internal. Ver deploy/prod/README.md.
+# se conecta vía host.docker.internal. Ver docs/deploy/prod.md.
 #
 # Ubicación en el VPS: /var/www/html/prod/docker-compose.yml
 # ============================================================
