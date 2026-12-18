@@ -134,6 +134,24 @@ class Sale extends Model
         return $query->where('sales.payment_status', '!=', PaymentStatus::Cancelled->value);
     }
 
+    /**
+     * El vendedor alcanza solo sus ventas, de su punto de venta o sin uno asignado
+     * (las convertidas de un presupuesto); los demás roles, todas.
+     */
+    public function scopeVisibleTo($query, User $user)
+    {
+        return $query->when($user->isVendedor(), fn ($query) => $query
+            ->where('sales.user_id', $user->id)
+            ->where(fn ($query) => $query
+                ->where('sales.point_of_sale_id', $user->point_of_sale_id)
+                ->orWhereNull('sales.point_of_sale_id')));
+    }
+
+    public function isVisibleTo(User $user): bool
+    {
+        return static::query()->withTrashed()->visibleTo($user)->whereKey($this->getKey())->exists();
+    }
+
     /** Una venta cancelada es terminal: no acepta pagos, edición ni entregas. */
     public function isCancelled(): bool
     {

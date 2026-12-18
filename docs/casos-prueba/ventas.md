@@ -66,6 +66,8 @@ Probar siempre con dos.
 | VEN-2.10 | Crítica | Vendedor | Marcar entregada una pendiente que ya salió en parte | En una venta de 3 con 2 ya entregadas, marcar entregada una pendiente de 3 | Se rechaza, dice cuánto falta y el stock no cambia: nunca sale más de lo vendido | Feature |
 | VEN-2.11 | Crítica | Vendedor | Revertir una entrega hecha | En una venta de 3 con 2 entregadas, revertir esa entrega desde la venta | Vuelven 2 al stock y quedan 3 por entregar | Feature |
 | VEN-2.12 | Alta | Vendedor | Confirmar una pendiente que cambió mientras tanto | Abrir una pendiente de 3, registrar otra entrega de 2 y confirmar la primera | Se rechaza, avisa que ahora es de 1 y el stock no cambia | Feature |
+| VEN-2.13 | Crítica | Vendedor | Ver las entregas | Abrir Entregas con ventas propias, de otro vendedor, de otro punto de venta y de la tienda online | Ve solo las de sus ventas, de su punto de venta. El administrador las ve todas | Feature |
+| VEN-2.14 | Crítica | Vendedor | Operar una entrega de una venta ajena | Registrar, marcar entregada, cancelar, eliminar o cambiar de almacén una entrega de otro vendedor | Se rechaza y no cambian ni la entrega ni el stock. El administrador sí puede | Feature |
 
 ## 3. Cancelación
 

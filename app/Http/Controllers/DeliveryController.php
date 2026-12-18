@@ -19,6 +19,10 @@ class DeliveryController extends Controller
         $query = Delivery::with(['sale.customer', 'product', 'warehouse'])
             ->orderBy('delivery_date', 'asc');
 
+        if ($request->user()->isVendedor()) {
+            $query->whereHas('sale', fn ($sale) => $sale->visibleTo($request->user()));
+        }
+
         if ($status = $request->input('status')) {
             $query->where('status', $status);
         } else {
@@ -44,6 +48,8 @@ class DeliveryController extends Controller
 
     public function create(Sale $sale)
     {
+        $this->ensureVisible($sale);
+
         return Inertia::render('Deliveries/Create', [
             'factura' => $sale->load(['customer', 'products', 'deliveries.warehouse']),
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(['id', 'name', 'is_default']),
@@ -52,6 +58,8 @@ class DeliveryController extends Controller
 
     public function store(Request $request, Sale $sale)
     {
+        $this->ensureVisible($sale);
+
         $request->validate([
             'entregas' => 'required|array|min:1',
             'entregas.*.articulo_id' => 'required|exists:products,id',
@@ -107,6 +115,8 @@ class DeliveryController extends Controller
 
     public function markDelivered(Request $request, Delivery $delivery)
     {
+        $this->ensureVisible($delivery->sale);
+
         $request->validate([
             'warehouse_id' => 'required|exists:warehouses,id',
             'quantity' => 'nullable|integer|min:1',
@@ -136,6 +146,8 @@ class DeliveryController extends Controller
 
     public function cancel(Delivery $delivery)
     {
+        $this->ensureVisible($delivery->sale);
+
         if ($delivery->isDelivered()) {
             return back()->with('error', 'No se puede cancelar una entrega ya completada. Use revertir desde la venta.');
         }
@@ -147,6 +159,8 @@ class DeliveryController extends Controller
 
     public function updateWarehouse(Request $request, Delivery $delivery)
     {
+        $this->ensureVisible($delivery->sale);
+
         if ($delivery->isDelivered()) {
             return back()->with('error', 'No se puede cambiar el almacén de una entrega ya completada.');
         }
@@ -159,8 +173,18 @@ class DeliveryController extends Controller
 
     public function destroy(Delivery $delivery)
     {
+        $this->ensureVisible($delivery->sale);
+
         $this->deliveryService->delete($delivery);
 
         return back()->with('success', 'Entrega eliminada exitosamente');
+    }
+
+    /** Un vendedor no opera las entregas de ventas que no son suyas. */
+    private function ensureVisible(?Sale $sale): void
+    {
+        $user = auth()->user();
+
+        abort_unless($sale ? $sale->isVisibleTo($user) : ! $user->isVendedor(), 403, 'Solo podés operar las entregas de tus ventas, de tu punto de venta.');
     }
 }

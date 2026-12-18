@@ -101,7 +101,7 @@ Pasos en detalle (`CheckoutController@createPayment`), casos `TIE-03`, `TIE-07`,
 3. **Venta:** `SaleService::create()` con `sale_type = ecommerce`, el punto de venta y el almacén
    configurados para la tienda (`default_ecommerce_point_of_sale_id`, `default_ecommerce_warehouse_id`) y el
    precio online de cada artículo. Nace `Pending`, con una entrega `pending` por artículo con fecha estimada
-   a 3 días; **no toca el stock**. Se aplica el mismo piso de precio que en el POS.
+   a 3 días, que completa un administrador; **no toca el stock**. Se aplica el mismo piso de precio que en el POS.
 4. **Pago:** crea el pago en MercadoPago con el access token de la empresa y `external_reference` = id de la
    venta.
 5. **Resultado:**
