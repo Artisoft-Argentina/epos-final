@@ -106,5 +106,5 @@ ofrecen en los formularios las que están activas.
 | **El stock en la lista usa un solo almacén** | `Product::stock` es una relación de uno solo; con stock en varios almacenes, los indicadores "stock bajo" y "sin stock" de la lista y el detalle no suman todos |
 | **La subida de imágenes por API no respeta el tope de 5** | `POST /products/{product}/images` valida el formato y el tamaño, pero no cuántas imágenes tiene ya el artículo; el tope solo se aplica al editar el formulario |
 | **Eliminar una categoría o marca no mira sus artículos** | Se hace el borrado lógico sin revisar si tienen artículos asignados |
-| **La tienda ignora `active` y `published`** | Ver [ecommerce.md](ecommerce.md) (`TIE-02`) |
+| **La tienda ignora `active`** | Solo filtra por `published`. Ver [ecommerce.md](ecommerce.md#gaps-conocidos) |
 | **Códigos en español** | `CodigoController` y `CodigoService` conservan nombres en español (`generarCodigos`, `buscarPorCodigo`, el payload `articulos` y `articulo`). Pendiente de la migración a inglés |

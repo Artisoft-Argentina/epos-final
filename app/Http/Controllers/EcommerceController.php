@@ -11,7 +11,10 @@ class EcommerceController extends Controller
 {
     public function index()
     {
-        $articulos = Product::with(['category', 'brand', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])->paginate(12);
+        $articulos = Product::published()
+            ->with(['category', 'brand', 'priceLists', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
+            ->paginate(12)
+            ->through(fn (Product $product) => $product->exposeEcommercePrice());
 
         $cartCount = $this->getCartCount();
 
@@ -20,13 +23,18 @@ class EcommerceController extends Controller
 
     public function show(Product $articulo)
     {
-        $articulo->load(['category', 'brand', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')]);
+        abort_unless($articulo->published, 404);
 
-        $relacionados = Product::with(['images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
+        $articulo->load(['category', 'brand', 'priceLists', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
+            ->exposeEcommercePrice();
+
+        $relacionados = Product::published()
+            ->with(['priceLists', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
             ->where('category_id', $articulo->category_id)
             ->where('id', '!=', $articulo->id)
             ->limit(4)
-            ->get();
+            ->get()
+            ->each->exposeEcommercePrice();
 
         $cartCount = $this->getCartCount();
 
@@ -35,6 +43,8 @@ class EcommerceController extends Controller
 
     public function addToCart(Request $request, Product $articulo)
     {
+        abort_unless($articulo->published, 404);
+
         $request->validate(['quantity' => 'required|integer|min:1']);
 
         $sessionId = session()->getId();
@@ -129,22 +139,6 @@ class EcommerceController extends Controller
         } else {
             if ($cartItem->session_id !== $sessionId) {
                 abort(403);
-            }
-        }
-    }
-
-    public function mergeSessionCart(string $userId, string $sessionId): void
-    {
-        $sessionItems = Cart::where('session_id', $sessionId)->whereNull('user_id')->get();
-
-        foreach ($sessionItems as $item) {
-            $existing = Cart::where('user_id', $userId)->where('product_id', $item->product_id)->first();
-
-            if ($existing) {
-                $existing->increment('quantity', $item->quantity);
-                $item->delete();
-            } else {
-                $item->update(['user_id' => $userId, 'session_id' => null]);
             }
         }
     }

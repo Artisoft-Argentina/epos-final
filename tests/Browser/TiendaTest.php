@@ -21,7 +21,7 @@ it('TIE-02 no muestra en la tienda los artículos sin publicar', function () {
     $this->createProduct(attributes: ['sku' => 'INT-1', 'name' => 'Uso interno', 'published' => false]);
 
     visit('/shop')->assertSee('Martillo')->assertDontSee('Uso interno');
-})->skip('Falla conocida: la tienda muestra artículos sin publicar');
+});
 
 it('TIE-03 muestra el resumen del pedido antes de pagar', function () {
     $customer = $this->signIn('cliente');
@@ -51,7 +51,7 @@ it('TIE-04 conserva el carrito al iniciar sesión', function () {
         ->assertSee('Martillo');
 
     expect(Cart::query()->sole()->user_id)->toBe($customer->id);
-})->skip('Falla conocida: error 500 al iniciar sesión con artículos en el carrito');
+});
 
 it('TIE-05 muestra el precio de venta en el listado y en la ficha', function (string $page) {
     $product = $this->createProduct();
@@ -59,4 +59,4 @@ it('TIE-05 muestra el precio de venta en el listado y en la ficha', function (st
     visit($page === 'listado' ? '/shop' : "/shop/{$product->id}")
         ->assertSee('Martillo')
         ->assertSee('1.500,00');
-})->with(['listado', 'ficha'])->skip('Falla conocida: la tienda no recibe el precio y muestra NaN');
+})->with(['listado', 'ficha']);

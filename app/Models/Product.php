@@ -50,6 +50,23 @@ class Product extends Model
         return $query->where('active', true);
     }
 
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('published', true);
+    }
+
+    /**
+     * Expone el precio online como `price` y descarta las listas cargadas,
+     * para no enviar los demás precios (p. ej. mayorista) al front.
+     */
+    public function exposeEcommercePrice(): static
+    {
+        $this->setAttribute('price', $this->ecommerce_price);
+        $this->unsetRelation('priceLists');
+
+        return $this;
+    }
+
     public function scopeSearch(Builder $query, string $term): Builder
     {
         return $query->where(function (Builder $q) use ($term) {
