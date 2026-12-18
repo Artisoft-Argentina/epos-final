@@ -59,7 +59,7 @@ function requestCertificate(array $overrides = []): string
     return File::get(afipPath('pending_request.csr'));
 }
 
-it('genera el pedido con el formato que exige ARCA', function () {
+it('ARC-05 genera el pedido con el formato que exige ARCA', function () {
     $csr = requestCertificate();
 
     expect(openssl_csr_get_subject($csr))->toBe([
@@ -71,7 +71,7 @@ it('genera el pedido con el formato que exige ARCA', function () {
     expect(openssl_pkey_get_details(openssl_csr_get_public_key($csr))['bits'])->toBe(2048);
 });
 
-it('entrega el pedido pero nunca la clave privada', function () {
+it('ARC-05 entrega el pedido pero nunca la clave privada', function () {
     $csr = requestCertificate();
 
     $this->get('/settings/afip')->assertOk()
@@ -102,7 +102,7 @@ it('valida los datos del pedido', function (array $overrides, string $field) {
     'razón social larga' => [['business_name' => str_repeat('a', 65)], 'business_name'],
 ]);
 
-it('instala el certificado y recién ahí aplica CUIT y ambiente', function () {
+it('ARC-05 instala el certificado y recién ahí aplica CUIT y ambiente', function () {
     $certificate = issueCertificate(requestCertificate());
 
     expect(Setting::first()->afip_environment)->toBe('homologacion');
@@ -197,7 +197,7 @@ it('renueva sin tocar el certificado activo hasta instalar el nuevo', function (
     expect(File::get(afipPath('previous_cert.pem')))->toBe($active);
 });
 
-it('la carga manual exige que certificado y clave correspondan', function () {
+it('ARC-06 la carga manual exige que certificado y clave correspondan', function () {
     $certificate = issueCertificate(requestCertificate());
     $key = File::get(afipPath('pending_key.pem'));
     openssl_pkey_export(openssl_pkey_new(['private_key_bits' => 2048]), $otherKey);
