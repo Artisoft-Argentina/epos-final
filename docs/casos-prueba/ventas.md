@@ -174,6 +174,9 @@ después del bloqueo), pero **sin ninguna verificación**.
 | PRE-1.3 | Media | Vendedor | Ver, editar y eliminar un presupuesto | Usar cada acción desde la lista | Se puede corregir antes de convertirlo | Navegador |
 | PRE-1.4 | Crítica | Vendedor | Ver la lista de presupuestos | Abrir Presupuestos con presupuestos propios y de otro vendedor | Ve solo los suyos. El administrador los ve todos | Feature |
 | PRE-1.5 | Crítica | Vendedor | Operar el presupuesto de otro vendedor | Abrir, eliminar o convertir en venta el presupuesto de otro vendedor | Se rechaza: el presupuesto sigue y no se crea ninguna venta. El administrador sí puede | Feature |
+| PRE-1.6 | Crítica | Vendedor | Convertir dos veces el mismo presupuesto | Convertir un presupuesto y volver a convertirlo | Se crea una sola venta; el segundo intento se rechaza con un aviso y la deuda del cliente no se duplica. En la lista el presupuesto queda marcado como convertido | Feature |
+| PRE-1.7 | Crítica | Vendedor | Numeración y datos de la venta convertida | Convertir un presupuesto | La venta toma el número siguiente del contador de su punto de venta y letra, lleva punto de venta y almacén, y deja las entregas pendientes de los artículos | Feature |
+| PRE-1.8 | Alta | Vendedor | Convertir un presupuesto con un precio por debajo del costo | Convertir un presupuesto cuyo precio es menor al costo del artículo | Se rechaza con el mismo aviso que una venta común; no se crea la venta y el presupuesto sigue sin convertir | Feature |
 
 ---
 

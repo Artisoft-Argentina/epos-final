@@ -17,6 +17,7 @@ interface Presupuesto {
     quote_number: number;
     date: string;
     total: number;
+    sale_id: string | null;
     customer: { business_name: string; fantasy_name?: string | null };
     user: { name: string };
 }
@@ -72,12 +73,24 @@ export default function Index({ presupuestos }: Props) {
             render: (row) => <span className="text-muted-foreground">{row.user.name}</span>,
         },
         {
+            key: 'status',
+            header: 'Estado',
+            render: (row) =>
+                row.sale_id ? (
+                    <Link href={route('sales.show', row.sale_id)} className="text-sm font-medium text-primary hover:underline">
+                        Convertido en venta
+                    </Link>
+                ) : (
+                    <span className="text-muted-foreground">Pendiente</span>
+                ),
+        },
+        {
             key: 'actions',
             header: 'Acciones',
             align: 'right',
             render: (row) => (
                 <div className="flex items-center gap-1">
-                    {can('presupuestos.convertir-venta') && (
+                    {can('presupuestos.convertir-venta') && !row.sale_id && (
                         <ActionButton title="Convertir a venta" onClick={() => convertirAVenta(row.id)}>
                             <ShoppingCart className="size-3.5" />
                         </ActionButton>
