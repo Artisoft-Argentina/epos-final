@@ -1,16 +1,16 @@
-import { Head, Link, router } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/page-header';
+import { ActionButton } from '@/components/action-button';
 import { DataTable, type Column } from '@/components/data-table';
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog';
-import { ActionButton } from '@/components/action-button';
+import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
-import { Plus, Eye, ShoppingCart, Search } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { usePermission } from '@/hooks/use-permission';
+import AppLayout from '@/layouts/app-layout';
 import type { PaginationLink, PaginationMeta } from '@/types';
+import { Head, Link, router } from '@inertiajs/react';
+import { Eye, Plus, Search, ShoppingCart } from 'lucide-react';
+import { useState } from 'react';
 
 interface Presupuesto {
     id: string;
@@ -21,16 +21,19 @@ interface Presupuesto {
     user: { name: string };
 }
 
-interface Props { presupuestos: { data: Presupuesto[]; links: PaginationLink[]; meta: PaginationMeta }; }
+interface Props {
+    presupuestos: { data: Presupuesto[]; links: PaginationLink[]; meta: PaginationMeta };
+}
 
 export default function Index({ presupuestos }: Props) {
     const { can } = usePermission();
     const [search, setSearch] = useState('');
 
-    const filtered = presupuestos.data.filter((p) =>
-        (p.customer?.business_name ?? '').toLowerCase().includes(search.toLowerCase()) ||
-        p.quote_number.toString().includes(search) ||
-        p.user.name.toLowerCase().includes(search.toLowerCase())
+    const filtered = presupuestos.data.filter(
+        (p) =>
+            (p.customer?.business_name ?? '').toLowerCase().includes(search.toLowerCase()) ||
+            p.quote_number.toString().includes(search) ||
+            p.user.name.toLowerCase().includes(search.toLowerCase()),
     );
 
     const convertirAVenta = (id: string) => {
@@ -41,7 +44,7 @@ export default function Index({ presupuestos }: Props) {
         {
             key: 'quote_number',
             header: 'Presupuesto',
-            render: (row) => <span className="font-medium tabular-nums text-foreground">#{row.quote_number}</span>,
+            render: (row) => <span className="font-medium text-foreground tabular-nums">#{row.quote_number}</span>,
         },
         {
             key: 'customer',
@@ -57,7 +60,11 @@ export default function Index({ presupuestos }: Props) {
             key: 'total',
             header: 'Total',
             align: 'right',
-            render: (row) => <span className="font-semibold tabular-nums text-foreground">${Number(row.total).toLocaleString('es-AR', { minimumFractionDigits: 2 })}</span>,
+            render: (row) => (
+                <span className="font-semibold text-foreground tabular-nums">
+                    ${Number(row.total).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                </span>
+            ),
         },
         {
             key: 'user',
@@ -77,11 +84,17 @@ export default function Index({ presupuestos }: Props) {
                     )}
                     {can('presupuestos.show') && (
                         <Link href={route('quotes.show', row.id)}>
-                            <ActionButton title="Ver"><Eye className="size-3.5" /></ActionButton>
+                            <ActionButton title="Ver">
+                                <Eye className="size-3.5" />
+                            </ActionButton>
                         </Link>
                     )}
                     {can('presupuestos.destroy') && (
-                        <DeleteConfirmationDialog url={route('quotes.destroy', row.id)} title="Eliminar presupuesto" description={`¿Está seguro que desea eliminar el presupuesto #${row.quote_number}?`} />
+                        <DeleteConfirmationDialog
+                            url={route('quotes.destroy', row.id)}
+                            title="Eliminar presupuesto"
+                            description={`¿Está seguro que desea eliminar el presupuesto #${row.quote_number}?`}
+                        />
                     )}
                 </div>
             ),
@@ -97,13 +110,20 @@ export default function Index({ presupuestos }: Props) {
                     actions={
                         can('presupuestos.create') && (
                             <Link href={route('quotes.create')}>
-                                <Button><Plus className="size-4" /> Nuevo Presupuesto</Button>
+                                <Button>
+                                    <Plus className="size-4" /> Nuevo Presupuesto
+                                </Button>
                             </Link>
                         )
                     }
                 />
                 <div className="max-w-sm">
-                    <Input startIcon={<Search className="size-4" />} placeholder="Buscar por cliente, número o vendedor..." value={search} onChange={(e) => setSearch(e.target.value)} />
+                    <Input
+                        startIcon={<Search className="size-4" />}
+                        placeholder="Buscar por cliente, número o vendedor..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
                 </div>
                 <DataTable columns={columns} data={filtered} keyExtractor={(row) => row.id} emptyMessage="No se encontraron presupuestos." />
                 <Pagination links={presupuestos.links} />
