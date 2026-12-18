@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Stock;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
-use App\Models\Stock;
 use App\Services\StockTransferService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -24,14 +24,14 @@ class StockTransferController extends Controller
         if ($request->filled('warehouse_id')) {
             $query->where(function ($q) use ($request) {
                 $q->where('origin_warehouse_id', $request->warehouse_id)
-                  ->orWhere('destination_warehouse_id', $request->warehouse_id);
+                    ->orWhere('destination_warehouse_id', $request->warehouse_id);
             });
         }
 
         return Inertia::render('Inventario/Transferencias/Index', [
-            'transfers'  => $query->paginate(15),
+            'transfers' => $query->paginate(15),
             'warehouses' => Warehouse::active()->orderBy('name')->get(),
-            'filters'    => $request->only(['status', 'warehouse_id']),
+            'filters' => $request->only(['status', 'warehouse_id']),
         ]);
     }
 
@@ -43,29 +43,29 @@ class StockTransferController extends Controller
             ->where('quantity', '>', 0)
             ->get()
             ->map(fn ($s) => [
-                'product_id'   => $s->product_id,
+                'product_id' => $s->product_id,
                 'product_name' => $s->product->name,
-                'product_sku'  => $s->product->sku,
+                'product_sku' => $s->product->sku,
                 'warehouse_id' => $s->warehouse_id,
-                'available'    => (int) $s->quantity,
+                'available' => (int) $s->quantity,
             ])
             ->values();
 
         return Inertia::render('Inventario/Transferencias/Create', [
             'warehouses' => $warehouses,
-            'stocks'     => $stocks,
+            'stocks' => $stocks,
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'origin_warehouse_id'      => 'required|exists:warehouses,id',
+            'origin_warehouse_id' => 'required|exists:warehouses,id',
             'destination_warehouse_id' => 'required|exists:warehouses,id|different:origin_warehouse_id',
-            'notes'                    => 'nullable|string',
-            'items'                    => 'required|array|min:1',
-            'items.*.product_id'       => 'required|exists:products,id',
-            'items.*.quantity'         => 'required|integer|min:1',
+            'notes' => 'nullable|string',
+            'items' => 'required|array|min:1',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.quantity' => 'required|integer|min:1',
         ]);
 
         $transfer = $this->service->request(
@@ -112,7 +112,7 @@ class StockTransferController extends Controller
 
         if ($request->has('received_quantities')) {
             $request->validate([
-                'received_quantities'   => 'array',
+                'received_quantities' => 'array',
                 'received_quantities.*' => 'integer|min:0',
             ]);
             $receivedQuantities = $request->input('received_quantities');
