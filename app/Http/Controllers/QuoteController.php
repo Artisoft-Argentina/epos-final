@@ -16,7 +16,7 @@ class QuoteController extends Controller
     public function index()
     {
         return Inertia::render('Quotes/Index', [
-            'presupuestos' => Quote::with(['customer', 'user'])->latest()->paginate(10),
+            'presupuestos' => Quote::with(['customer', 'user'])->visibleTo(auth()->user())->latest()->paginate(10),
         ]);
     }
 
@@ -86,6 +86,8 @@ class QuoteController extends Controller
 
     public function show(Quote $quote)
     {
+        $this->ensureVisible($quote);
+
         return Inertia::render('Quotes/Show', [
             'presupuesto' => $quote->load(['customer', 'user', 'products']),
         ]);
@@ -93,6 +95,8 @@ class QuoteController extends Controller
 
     public function destroy(Quote $quote)
     {
+        $this->ensureVisible($quote);
+
         $quote->delete();
 
         return redirect()->route('quotes.index')->with('success', 'Presupuesto eliminado exitosamente');
@@ -100,6 +104,8 @@ class QuoteController extends Controller
 
     public function convertToSale(Quote $quote)
     {
+        $this->ensureVisible($quote);
+
         $sale = DB::transaction(function () use ($quote) {
             $quote->load(['customer', 'products']);
 
@@ -140,5 +146,11 @@ class QuoteController extends Controller
 
         return redirect()->route('sales.show', $sale->id)
             ->with('success', "Presupuesto #{$quote->quote_number} convertido a Factura #{$sale->invoice_number} exitosamente");
+    }
+
+    /** Un vendedor no opera los presupuestos de otro vendedor. */
+    private function ensureVisible(Quote $quote): void
+    {
+        abort_unless($quote->isVisibleTo(auth()->user()), 403, 'Solo podés operar tus presupuestos.');
     }
 }
