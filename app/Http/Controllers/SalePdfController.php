@@ -10,7 +10,7 @@ class SalePdfController extends Controller
 {
     public function generate(Sale $sale)
     {
-        if (!$sale->cae) {
+        if (! $sale->cae) {
             return redirect()->back()->with('error', 'La factura debe estar autorizada por AFIP');
         }
 

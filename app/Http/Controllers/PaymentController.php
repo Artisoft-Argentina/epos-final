@@ -43,19 +43,19 @@ class PaymentController extends Controller
 
                 // Saldo re-leído DESPUÉS del lock (evita sobrepago por doble submit).
                 $pendingBalance = round((float) $lockedSale->total - (float) $lockedSale->payments()->sum('amount'), 2);
-                $amount         = round((float) $data['amount'], 2);
+                $amount = round((float) $data['amount'], 2);
 
                 if ($amount > $pendingBalance) {
-                    throw new \RuntimeException('El pago supera el saldo pendiente ($' . number_format($pendingBalance, 2) . ').');
+                    throw new \RuntimeException('El pago supera el saldo pendiente ($'.number_format($pendingBalance, 2).').');
                 }
 
                 SalePayment::create([
-                    'sale_id'        => $lockedSale->id,
-                    'amount'         => $amount,
+                    'sale_id' => $lockedSale->id,
+                    'amount' => $amount,
                     'payment_method' => $data['payment_method'],
-                    'payment_date'   => $data['payment_date'],
-                    'notes'          => $data['notes'] ?? null,
-                    'user_id'        => $request->user()->id,
+                    'payment_date' => $data['payment_date'],
+                    'notes' => $data['notes'] ?? null,
+                    'user_id' => $request->user()->id,
                 ]);
 
                 $lockedSale->recalcPaymentStatus();
