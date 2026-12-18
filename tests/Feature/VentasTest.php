@@ -5,10 +5,12 @@ use App\Enums\SaleCondition;
 use App\Models\Delivery;
 use App\Models\PointOfSale;
 use App\Models\PriceList;
+use App\Models\Quote;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\Stock;
 use App\Models\StockMovement;
+use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\MovimientoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -67,6 +69,14 @@ function deliver(Sale $sale, int $quantity): \Illuminate\Testing\TestResponse
         'entregas' => [['articulo_id' => test()->product->id, 'cantidad' => $quantity, 'warehouse_id' => Warehouse::isDefault()->value('id')]],
         'fecha_entrega' => now()->toDateString(),
     ]);
+}
+
+/** Una venta de 3 sin entregar, hecha por otro vendedor del mismo punto de venta. */
+function saleOfAnotherSeller(): Sale
+{
+    $other = User::factory()->create(['point_of_sale_id' => test()->seller->point_of_sale_id])->assignRole('vendedor');
+
+    return test()->createSale($other, test()->customer, test()->product, 3, ['auto_delivery' => false]);
 }
 
 function deliveredExits(): int
@@ -268,6 +278,62 @@ it('no repone la pendiente de una venta cancelada', function () {
 
     expect($this->stockOf($this->product))->toBe(10)
         ->and($sale->deliveries()->pending()->count())->toBe(0);
+});
+
+it('VEN-2.13 muestra al vendedor solo las entregas de sus ventas', function () {
+    $own = $this->createSale($this->seller, $this->customer, $this->product, 1, ['auto_delivery' => false]);
+    saleOfAnotherSeller();
+    $branch = PointOfSale::getDefault()->replicate()->fill(['name' => 'Sucursal', 'pos_number' => 99, 'is_default' => false]);
+    $branch->save();
+    $this->createSale($this->seller, $this->customer, $this->product, 1, ['auto_delivery' => false])
+        ->update(['point_of_sale_id' => $branch->id]);
+    $buyer = User::factory()->create()->assignRole('cliente');
+    $this->createSale($buyer, $this->customer, $this->product, 1, ['sale_type' => 'ecommerce', 'point_of_sale_id' => $this->seller->point_of_sale_id]);
+
+    $this->get(route('deliveries.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('entregas.data', 1)
+        ->where('entregas.data.0.sale.id', $own->id));
+
+    $this->signIn('admin');
+    $this->get(route('deliveries.index'))->assertInertia(fn (Assert $page) => $page->has('entregas.data', 4));
+});
+
+it('VEN-2.14 no deja operar la entrega de una venta ajena', function (string $method, string $route, bool $onSale) {
+    $sale = saleOfAnotherSeller();
+    $delivery = $sale->deliveries()->sole();
+    $warehouseId = Warehouse::isDefault()->value('id');
+    $data = match ($route) {
+        'deliveries.store' => ['entregas' => [['articulo_id' => $this->product->id, 'cantidad' => 1, 'warehouse_id' => $warehouseId]], 'fecha_entrega' => now()->toDateString()],
+        'deliveries.mark-delivered', 'deliveries.update-warehouse' => ['warehouse_id' => $warehouseId],
+        default => [],
+    };
+    $request = fn () => $this->call($method, route($route, $onSale ? $sale : $delivery), $data);
+
+    $request()->assertForbidden();
+    expect($this->stockOf($this->product))->toBe(10)
+        ->and($sale->deliveries()->sole()->only('status', 'quantity'))->toBe($delivery->only('status', 'quantity'));
+
+    $this->signIn('admin');
+    expect($request()->status())->toBeIn([200, 302]);
+})->with([
+    'abrir el formulario' => ['GET', 'deliveries.create', true],
+    'registrar' => ['POST', 'deliveries.store', true],
+    'marcar entregada' => ['POST', 'deliveries.mark-delivered', false],
+    'cancelar' => ['POST', 'deliveries.cancel', false],
+    'cambiar de almacén' => ['PATCH', 'deliveries.update-warehouse', false],
+    'eliminar' => ['DELETE', 'deliveries.destroy', false],
+]);
+
+it('deja al vendedor entregar la venta que convirtió de un presupuesto', function () {
+    $this->post(route('quotes.store'), [
+        'customer_id' => $this->customer->id,
+        'articulos' => [['articulo_id' => $this->product->id, 'cantidad' => 3, 'precio' => 1500]],
+    ])->assertSessionHasNoErrors();
+    $this->post(route('quotes.convert-to-sale', Quote::query()->sole()));
+
+    deliver(Sale::query()->sole(), 3)->assertSessionHas('success');
+
+    expect($this->stockOf($this->product))->toBe(7);
 });
 
 it('completa una venta entregada en partes sin dejar pendientes', function () {

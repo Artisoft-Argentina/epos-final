@@ -13,7 +13,7 @@ documento: [facturacion-arca.md](facturacion-arca.md). La tienda online crea sus
 | Rol | Ventas, presupuestos, pagos, entregas, PDF | Autorizar en ARCA |
 |---|---|---|
 | `superadmin`, `admin` | Todo, sobre todas las ventas | Sí |
-| `vendedor` | Todo, pero **la lista solo muestra sus ventas, de su punto de venta** | Sí |
+| `vendedor` | Todo, pero **la lista solo muestra sus ventas, de su punto de venta**, y solo opera las entregas de esas ventas | Sí |
 | `cliente` | Nada de este módulo (ve sus compras en su portal) | No |
 
 Cada ruta lleva su permiso `can:` (`ventas.*`, `presupuestos.*`, `pagos.*`, `entregas.*`, `facturas.pdf`,
@@ -168,6 +168,9 @@ salida que dejaría el stock negativo (`VEN-2.7`).
 | **Cancelar** (`cancel`) | Sobre una `pending` | Pasa a `cancelled`, sin tocar stock. Una `delivered` no se cancela: se revierte desde la venta |
 | **Cambiar almacén** (`update-warehouse`) | Sobre una `pending` | Solo cambia el almacén; stock sin cambios |
 | **Eliminar** (`destroy`) | Cualquiera | Si estaba `delivered`, primero **repone el stock** (movimiento de devolución), luego borra y deja pendiente lo que vuelve a faltar (`VEN-2.11`) |
+
+El vendedor ve y opera solo las entregas de sus ventas, de su punto de venta (`Sale::visibleTo`); las demás
+responden 403 (`VEN-2.13`, `VEN-2.14`). Las de la tienda online no tienen vendedor: las entrega un administrador.
 
 La lista de entregas (`GET /deliveries`) muestra por defecto las `pending`, ordenadas por fecha; filtra por
 estado, almacén o venta. Casos: `VEN-2.9`.
