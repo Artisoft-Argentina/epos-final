@@ -38,9 +38,13 @@ El checkout exige sesión y el permiso `checkout.*`. El catálogo y el carrito n
 
 El precio que ve el visitante es el de la lista de precios marcada como **`default_ecommerce`**. Si no hay
 ninguna, cae a la del POS (`default_pos`) y, si tampoco, a la primera lista del producto; si el producto no
-está en ninguna lista, el precio es `0`. El carrito y el checkout resuelven ese precio en el servidor
-(`Cart::resolveProductPrice`) y **no envían al navegador las demás listas** (por ejemplo, la mayorista).
+está en ninguna lista, el precio es `0`. El catálogo, la ficha, el carrito y el checkout resuelven ese precio en
+el servidor (`Product::exposeEcommercePrice`) y **no envían al navegador las demás listas** (por ejemplo, la mayorista;
+`TIE-05`).
 Ver [precios.md](precios.md).
+
+Solo se muestran los artículos **publicados** (`published`): la ficha de uno sin publicar, o agregarlo al carrito,
+da 404 (`TIE-02`).
 
 ## Flujo 1: Carrito
 
@@ -55,7 +59,7 @@ Casos: `TIE-01`, `TIE-06`.
 ## Flujo 2: Iniciar sesión con el carrito lleno
 
 Al iniciar sesión, el carrito de la sesión se fusiona con el del usuario: los productos repetidos suman
-cantidad y los demás pasan al usuario (`TIE-04`). **Hoy falla**: ver *Gaps conocidos*.
+cantidad y los demás pasan al usuario (`TIE-04`). Lo hace `Cart::mergeSessionIntoUser`.
 
 ## Flujo 3: Pagar
 
@@ -135,14 +139,10 @@ Si falla la creación de la venta (por ejemplo, un precio por debajo del costo),
 
 ## Gaps conocidos
 
-Los tres primeros están marcados como *falla conocida* en los tests (`skip`); cuando se arreglen, el test se
-reactiva y es la prueba del arreglo.
-
 | Qué | Detalle |
 |---|---|
-| **Iniciar sesión con el carrito lleno da error 500** (`TIE-04`) | `AuthenticatedSessionController@store` fusiona los carritos con la columna `articulo_id`, que ya no existe (ahora es `product_id`). La función correcta, `EcommerceController::mergeSessionCart`, existe pero nadie la llama. Ver SCRUM-44 |
-| **La tienda muestra artículos sin publicar** (`TIE-02`) | `EcommerceController@index` y `show` no filtran por `published`, ni por `active`, así que un artículo que no debería verse online aparece |
-| **La tienda no recibe el precio** (`TIE-05`) | El catálogo y la ficha muestran `NaN`: no resuelven el precio online como sí lo hacen el carrito y el checkout |
+| **La tienda no mira `active`** | El catálogo y la ficha filtran por `published`; un artículo inactivo pero publicado se sigue viendo y vendiendo online |
+| **Despublicar no saca del carrito** | Un artículo que ya estaba en un carrito cuando se despublicó se puede comprar igual: el checkout no revisa `published` |
 | **Se pueden vender artículos sin stock** (`TIE-09`) | El checkout crea la venta sin verificar el stock disponible: las entregas nacen pendientes y no descuentan. Ver SCRUM-45 |
 | **No hay webhook de MercadoPago** | Un pago `pending` o `in_process` que se aprueba después **nunca actualiza la venta**: queda `Pending` para siempre. La pantalla `pending` solo consulta el estado a pedido. Ver SCRUM-47 y SCRUM-64 |
 | **No se factura sola** | El pago aprobado deja la venta `Paid`, pero la factura en ARCA hay que autorizarla a mano desde ventas ([facturacion-arca.md](facturacion-arca.md)) |

@@ -226,12 +226,11 @@ Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../
 
 ## Gaps conocidos
 
-Los dos primeros están marcados como *falla conocida* en los tests (`skip('Falla conocida: …')`); cuando se
-arreglen, el test se reactiva y es la prueba del arreglo.
+El primero está marcado como *falla conocida* en los tests (`skip('Falla conocida: …')`); cuando se arregle, el
+test se reactiva y es la prueba del arreglo.
 
 | Qué | Detalle |
 |---|---|
-| **Crear un presupuesto desde la pantalla falla** (`PRE-1.1`) | `Quotes/Create.tsx` envía `cliente_id`, pero `QuoteController@store` valida `customer_id`; el formulario nunca pasa la validación. Es el último módulo de ventas con nombres en español en el payload |
 | **Una entrega parcial no reduce la pendiente** (`VEN-2.8`) | Al registrar una entrega de 2 sobre una venta de 3, se crea la entrega `delivered` y baja el stock, pero la entrega `pending` original sigue en 3 en lugar de quedar en 1 |
 | **Convertir presupuesto: numeración sin control** | `QuoteController@convertToSale` calcula `Sale::max('invoice_number') + 1` en lugar de `InvoiceNumberService`: no usa el contador del punto de venta, no bloquea y puede duplicar números. Ver SCRUM-23 |
 | **Convertir presupuesto: venta incompleta** | La venta resultante no lleva punto de venta ni almacén, no crea entregas y no aplica el piso de precio |
