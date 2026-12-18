@@ -38,8 +38,8 @@ EPOS usa permisos granulares de **Spatie Permission**:
 
 1. Valida email y contraseña con límite de intentos (`RateLimiter`); una contraseña incorrecta muestra el
    motivo y no entra.
-2. Regenera la sesión y **fusiona el carrito** de la sesión con el del usuario ([ecommerce.md](ecommerce.md); hoy
-   falla con carrito lleno, `TIE-04`).
+2. Regenera la sesión y **fusiona el carrito** de la sesión con el del usuario ([ecommerce.md](ecommerce.md),
+   `TIE-04`).
 3. Redirige a `dashboard`, que reparte según el rol:
 
 ```mermaid
@@ -91,7 +91,6 @@ panel) no están disponibles (`ACC-04`). Los usuarios que crea un administrador 
 
 | Qué | Detalle |
 |---|---|
-| **Iniciar sesión con carrito falla** | Error 500 por la fusión de carritos. Ver [ecommerce.md](ecommerce.md#gaps-conocidos) |
 | **Vincular cliente y usuario solo por email** | Un cliente cargado por un administrador queda ligado a quien se registre con ese email (protegido solo por la confirmación del email) |
 | **El vendedor no tiene Telegram ni asistente de compras** | Sus permisos no los incluyen. Ver [ia-y-telegram.md](ia-y-telegram.md) |
 | **Restablecer permisos pisa los cambios hechos en pantalla** | Correr `app:create-roles-and-permissions` vuelve a dejar solo lo de `config/custom/permissions.php` |
