@@ -103,6 +103,13 @@ stateDiagram-v2
    recibida** por ítem (por defecto, la despachada) y queda guardada en `received_quantity`. Pasa a `received`.
 4. **Cancelar:** en `draft` solo cambia el estado; en `in_transit` registra un `return` por cada artículo y el
    stock **vuelve al origen**.
+5. **Eliminar** (`STK-10`): solo una transferencia en `draft` o `cancelled`, que no movió stock. Una despachada
+   o recibida se rechaza.
+
+Cada paso revisa el **estado con la transferencia bloqueada**, así que enviar el mismo paso dos veces mueve el
+stock una sola vez. Un paso que no corresponde al estado, o un despacho sin stock en el origen, se **rechaza con un
+aviso** y no cambia nada (`STK-08`). Al recibir no se puede informar **más de lo despachado**: una transferencia
+no crea stock (`STK-09`).
 
 ## Reglas
 
@@ -116,10 +123,8 @@ stateDiagram-v2
 
 | Qué | Detalle |
 |---|---|
-| **Despachar sin stock da error 500** | El servicio lanza `InvalidArgumentException` y `StockTransferController` no la captura: en lugar de un mensaje como el de ventas, el usuario ve una página de error. Pasa también al despachar o recibir una transferencia que no está en el estado correcto |
 | **Recibir menos de lo despachado no deja rastro del faltante** | La diferencia entre lo despachado y lo recibido se pierde: no hay movimiento de merma ni vuelve al origen |
 | **El historial de movimientos muestra un solo almacén** | `MovimientoController` toma el primer registro de stock del artículo, así que con stock en varios almacenes solo se ve el movimiento de uno |
-| **Eliminar una transferencia no está implementado** | La ruta `DELETE /transferencias/{transferencia}` (`transferencias.destroy`) y su permiso existen, pero `StockTransferController` no tiene el método: la acción da error. `STK-03` la nombra |
 | **`inventarios.update` permite cambiar el artículo** | De una fila de stock existente, sin mover sus movimientos |
 | **Cambiar de almacén solo en entregas pendientes** | Para sacar stock de otro almacén después de entregar, hay que revertir la entrega |
 | **Nombres en español** | `InventarioController`, `MovimientoController`, `WarehouseController` (`almacenes`) y `StockTransferController` (`transferencias`) todavía no se migraron a inglés |

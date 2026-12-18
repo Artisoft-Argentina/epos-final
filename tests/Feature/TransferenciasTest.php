@@ -1,0 +1,106 @@
+<?php
+
+use App\Models\StockTransfer;
+use App\Models\Warehouse;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BuildsBusiness;
+
+uses(RefreshDatabase::class, BuildsBusiness::class);
+
+beforeEach(function () {
+    $this->seedBusiness();
+    $this->signIn('admin');
+    $this->product = $this->createProduct(stock: 10);
+    $this->main = Warehouse::isDefault()->first();
+    $this->branch = Warehouse::query()->create(['name' => 'Sucursal', 'code' => 'SUC', 'active' => true]);
+});
+
+/** Pide una transferencia de la cantidad indicada, del almacén principal a la sucursal. */
+function requestTransfer(int $quantity): StockTransfer
+{
+    test()->post(route('transferencias.store'), [
+        'origin_warehouse_id' => test()->main->id,
+        'destination_warehouse_id' => test()->branch->id,
+        'items' => [['product_id' => test()->product->id, 'quantity' => $quantity]],
+    ])->assertSessionHasNoErrors();
+
+    return StockTransfer::query()->latest('created_at')->firstOrFail();
+}
+
+function stockAt(Warehouse $warehouse): int
+{
+    return test()->stockOf(test()->product, $warehouse);
+}
+
+it('STK-08 rechaza despachar sin stock en el origen y no cambia nada', function () {
+    $transfer = requestTransfer(20);
+
+    $this->post(route('transferencias.dispatch', $transfer))->assertSessionHas('error');
+
+    expect($transfer->fresh()->status)->toBe('draft')
+        ->and(stockAt($this->main))->toBe(10);
+});
+
+it('STK-08 mueve el stock una sola vez aunque se despache o se reciba dos veces', function () {
+    $transfer = requestTransfer(4);
+
+    $this->post(route('transferencias.dispatch', $transfer))->assertSessionHas('success');
+    $this->post(route('transferencias.dispatch', $transfer))->assertSessionHas('error');
+    expect(stockAt($this->main))->toBe(6);
+
+    $this->post(route('transferencias.receive', $transfer))->assertSessionHas('success');
+    $this->post(route('transferencias.receive', $transfer))->assertSessionHas('error');
+    expect(stockAt($this->branch))->toBe(4)
+        ->and(stockAt($this->main))->toBe(6);
+});
+
+it('STK-08 rechaza los pasos que no corresponden al estado', function (string $route, string $status) {
+    $transfer = requestTransfer(4);
+    $transfer->update(['status' => $status]);
+
+    $this->post(route($route, $transfer))->assertSessionHas('error');
+
+    expect($transfer->fresh()->status)->toBe($status)
+        ->and(stockAt($this->main))->toBe(10)
+        ->and(stockAt($this->branch))->toBe(0);
+})->with([
+    'recibir una en borrador' => ['transferencias.receive', 'draft'],
+    'despachar una recibida' => ['transferencias.dispatch', 'received'],
+    'cancelar una recibida' => ['transferencias.cancel', 'received'],
+    'cancelar una cancelada' => ['transferencias.cancel', 'cancelled'],
+]);
+
+it('STK-09 no deja recibir más de lo despachado', function () {
+    $transfer = requestTransfer(4);
+    $this->post(route('transferencias.dispatch', $transfer));
+    $item = $transfer->items()->sole();
+
+    $this->post(route('transferencias.receive', $transfer), ['received_quantities' => [$item->id => 5]])
+        ->assertSessionHas('error');
+
+    expect($transfer->fresh()->status)->toBe('in_transit')
+        ->and(stockAt($this->branch))->toBe(0);
+
+    $this->post(route('transferencias.receive', $transfer), ['received_quantities' => [$item->id => 3]])
+        ->assertSessionHas('success');
+
+    expect($transfer->fresh()->status)->toBe('received')
+        ->and($item->fresh()->received_quantity)->toBe(3)
+        ->and(stockAt($this->branch))->toBe(3);
+});
+
+it('STK-10 elimina una transferencia que no movió stock y rechaza una que sí', function () {
+    $draft = requestTransfer(4);
+    $this->delete(route('transferencias.destroy', $draft))->assertSessionHas('success');
+    expect(StockTransfer::query()->whereKey($draft->id)->exists())->toBeFalse();
+
+    $dispatched = requestTransfer(4);
+    $this->post(route('transferencias.dispatch', $dispatched));
+    $this->delete(route('transferencias.destroy', $dispatched))->assertSessionHas('error');
+    expect(StockTransfer::query()->whereKey($dispatched->id)->exists())->toBeTrue();
+
+    $this->post(route('transferencias.cancel', $dispatched));
+    $this->delete(route('transferencias.destroy', $dispatched))->assertSessionHas('success');
+    expect(StockTransfer::query()->whereKey($dispatched->id)->exists())->toBeFalse()
+        ->and(stockAt($this->main))->toBe(10);
+});

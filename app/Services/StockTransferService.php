@@ -48,12 +48,11 @@ class StockTransferService
      */
     public function dispatch(StockTransfer $transfer): StockTransfer
     {
-        if ($transfer->status !== 'draft') {
-            throw new InvalidArgumentException('Solo se puede despachar una transferencia en estado borrador.');
-        }
-
         return DB::transaction(function () use ($transfer) {
             $transfer = StockTransfer::lockForUpdate()->find($transfer->id);
+            if ($transfer->status !== 'draft') {
+                throw new InvalidArgumentException('Solo se puede despachar una transferencia en estado borrador.');
+            }
             $transfer->load('items');
 
             foreach ($transfer->items as $item) {
@@ -89,13 +88,18 @@ class StockTransferService
      */
     public function receive(StockTransfer $transfer, ?array $receivedQuantities = null): StockTransfer
     {
-        if ($transfer->status !== 'in_transit') {
-            throw new InvalidArgumentException('Solo se puede recibir una transferencia en tránsito.');
-        }
-
         return DB::transaction(function () use ($transfer, $receivedQuantities) {
             $transfer = StockTransfer::lockForUpdate()->find($transfer->id);
+            if ($transfer->status !== 'in_transit') {
+                throw new InvalidArgumentException('Solo se puede recibir una transferencia en tránsito.');
+            }
             $transfer->load('items');
+
+            foreach ($transfer->items as $item) {
+                if ((int) ($receivedQuantities[$item->id] ?? $item->quantity) > $item->quantity) {
+                    throw new InvalidArgumentException('No se puede recibir más de lo despachado.');
+                }
+            }
 
             foreach ($transfer->items as $item) {
                 $qty = $receivedQuantities[$item->id] ?? $item->quantity;
@@ -130,12 +134,11 @@ class StockTransferService
      */
     public function cancel(StockTransfer $transfer): StockTransfer
     {
-        if (! in_array($transfer->status, ['draft', 'in_transit'])) {
-            throw new InvalidArgumentException('Solo se puede cancelar una transferencia en borrador o en tránsito.');
-        }
-
         return DB::transaction(function () use ($transfer) {
             $transfer = StockTransfer::lockForUpdate()->find($transfer->id);
+            if (! in_array($transfer->status, ['draft', 'in_transit'])) {
+                throw new InvalidArgumentException('Solo se puede cancelar una transferencia en borrador o en tránsito.');
+            }
             $transfer->load('items');
 
             if ($transfer->status === 'in_transit') {

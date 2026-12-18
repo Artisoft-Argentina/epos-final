@@ -6,8 +6,10 @@ use App\Models\Stock;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
 use App\Services\StockTransferService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use InvalidArgumentException;
 
 class StockTransferController extends Controller
 {
@@ -99,9 +101,7 @@ class StockTransferController extends Controller
     {
         abort_unless(auth()->user()->isAdmin(), 403, 'Solo un administrador puede despachar transferencias.');
 
-        $this->service->dispatch($transferencia);
-
-        return back()->with('success', 'Transferencia despachada exitosamente.');
+        return $this->attempt(fn () => $this->service->dispatch($transferencia), 'Transferencia despachada exitosamente.');
     }
 
     public function receive(Request $request, StockTransfer $transferencia)
@@ -118,17 +118,38 @@ class StockTransferController extends Controller
             $receivedQuantities = $request->input('received_quantities');
         }
 
-        $this->service->receive($transferencia, $receivedQuantities);
-
-        return back()->with('success', 'Transferencia recibida exitosamente.');
+        return $this->attempt(fn () => $this->service->receive($transferencia, $receivedQuantities), 'Transferencia recibida exitosamente.');
     }
 
     public function cancel(StockTransfer $transferencia)
     {
         abort_unless(auth()->user()->isAdmin(), 403, 'Solo un administrador puede cancelar transferencias.');
 
-        $this->service->cancel($transferencia);
+        return $this->attempt(fn () => $this->service->cancel($transferencia), 'Transferencia cancelada.');
+    }
 
-        return back()->with('success', 'Transferencia cancelada.');
+    public function destroy(StockTransfer $transferencia)
+    {
+        abort_unless(auth()->user()->isAdmin(), 403, 'Solo un administrador puede eliminar transferencias.');
+
+        if (! in_array($transferencia->status, ['draft', 'cancelled'], true)) {
+            return back()->with('error', 'Solo se puede eliminar una transferencia en borrador o cancelada.');
+        }
+
+        $transferencia->delete();
+
+        return redirect()->route('transferencias.index')->with('success', 'Transferencia eliminada.');
+    }
+
+    /** Un paso que no corresponde al estado o sin stock se avisa, no se rompe. */
+    private function attempt(callable $step, string $success): RedirectResponse
+    {
+        try {
+            $step();
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', $success);
     }
 }
