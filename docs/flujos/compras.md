@@ -39,7 +39,8 @@ armar las órdenes (solo se ofrecen los artículos de ese proveedor) y para reco
 - **No toca el stock.** La orden es un registro hasta que se ingresa.
 
 **Editar** (`COM-03`) reemplaza todo el detalle por el nuevo y recalcula el total. **Eliminar** hace un borrado
-lógico. Ninguna de las dos cosas mueve stock, aunque la orden ya se haya ingresado.
+lógico. Ninguna de las dos cosas mueve stock, por eso **una orden ya ingresada no se edita ni se elimina**: se
+rechaza con un aviso y no cambia nada, porque su stock ya se sumó.
 
 ## Flujo 3: Ingresar la orden al stock
 
@@ -104,9 +105,7 @@ Configuración: requiere `GROQ_API_KEY` (`AI_PROVIDER`). Si falta, el asistente 
 
 | Qué | Detalle |
 |---|---|
-| **Convertir una orden no es atómico** | `convertToInventory` recorre las líneas sin transacción ni bloqueo: si una falla a mitad de camino quedan ingresadas algunas y la orden sin marcar; y dos envíos simultáneos pueden ingresarla dos veces. Ver SCRUM-40 |
 | **Remito y orden son lo mismo** | El modelo `Order` hace de orden de compra y de remito: no hay estado "pedida / recibida parcialmente" ni recepción parcial. Ver SCRUM-41 |
-| **Editar o eliminar una orden ya ingresada no revierte el stock** | `COM-03` pide que no cambie "sin aviso", pero tampoco avisa |
 | **El asistente corta el texto** | Solo se manda a la IA los primeros 2.000 caracteres del documento: una factura larga pierde los últimos ítems |
 | **El asistente no vincula nada** | Ni crea la orden, ni usa el proveedor leído (aunque acepta `supplier_id`, no lo usa), ni actualiza costos o precios. Solo suma stock |
 | **Ingreso parcial sin aviso claro** | `add-inventory` responde `success: true` aun cuando algunos ítems fallaron; el detalle va en `errors` |
