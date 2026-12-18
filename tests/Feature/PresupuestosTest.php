@@ -105,3 +105,43 @@ it('guarda el presupuesto con el cliente elegido', function () {
     $this->assertDatabaseHas('quotes', ['customer_id' => $customer->id, 'total' => 3000]);
     expect($this->stockOf($product))->toBe(10);
 });
+
+it('PRE-1.6 convierte el presupuesto una sola vez', function () {
+    $quote = quoteOf($this->seller, 1);
+
+    $this->post(route('quotes.convert-to-sale', $quote))->assertSessionHas('success');
+    $this->post(route('quotes.convert-to-sale', $quote))->assertSessionHas('error');
+
+    $sale = Sale::query()->sole();
+    expect($quote->fresh()->sale_id)->toBe($sale->id)
+        ->and((float) $sale->customer->fresh()->sales()->notCancelled()->sum('total'))->toBe(1500.0);
+
+    $this->get(route('quotes.index'))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('presupuestos.data.0.sale_id', $sale->id));
+});
+
+it('PRE-1.7 numera la venta convertida con el contador del punto de venta y deja las entregas pendientes', function () {
+    $customer = $this->createCustomer();
+    $product = $this->createProduct();
+    $first = $this->createSale($this->seller, $customer, $product);
+    $quote = quoteOf($this->seller, 1);
+
+    $this->post(route('quotes.convert-to-sale', $quote))->assertSessionHas('success');
+
+    $sale = Sale::query()->whereKeyNot($first->id)->sole();
+    expect($sale->invoice_number)->toBe($first->invoice_number + 1)
+        ->and($sale->point_of_sale_id)->toBe($this->seller->point_of_sale_id)
+        ->and($sale->warehouse_id)->not->toBeNull()
+        ->and($sale->deliveries()->pending()->count())->toBe(1)
+        ->and($sale->deliveries()->pending()->sole()->quantity)->toBe(1);
+});
+
+it('PRE-1.8 rechaza convertir un presupuesto con un precio menor al costo', function () {
+    $quote = quoteOf($this->seller, 1);
+    $quote->products()->updateExistingPivot(Product::query()->value('id'), ['unit_price' => 500, 'subtotal' => 500]);
+
+    $this->post(route('quotes.convert-to-sale', $quote))->assertSessionHas('error');
+
+    expect(Sale::query()->count())->toBe(0)
+        ->and($quote->fresh()->sale_id)->toBeNull();
+});

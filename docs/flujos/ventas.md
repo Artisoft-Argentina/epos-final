@@ -209,8 +209,14 @@ Un presupuesto es una cotización: **no toca stock, pagos ni entregas** (`PRE-1.
   (`quote_number`), subtotal = total. **Hoy la pantalla de alta no puede guardar**: ver el primer hueco abajo.
 - **Ver** y **eliminar** (soft delete) desde la lista.
 - **Convertir en venta** (`POST /quotes/{quote}/convert-to-sale`): crea una venta `pos`, `Pending`, a crédito,
-  con los mismos artículos e importes, y la letra según el cliente (`PRE-1.2`). Redirige al detalle de la
-  venta. Después el vendedor registra el pago y las entregas por separado.
+  con los mismos artículos e importes, y la letra según el cliente (`PRE-1.2`). Pasa por el mismo `SaleService`
+  que una venta común: numera con el contador del punto de venta y la letra (`InvoiceNumberService`), lleva
+  punto de venta y almacén, deja **una entrega pendiente por artículo** y aplica el piso de precio, así que un
+  precio menor al costo se rechaza (`PRE-1.7`, `PRE-1.8`). Redirige al detalle de la venta. Después el vendedor
+  registra el pago y las entregas por separado.
+- **Un presupuesto se convierte una sola vez** (`PRE-1.6`): al convertirlo se guarda la venta en `quotes.sale_id`,
+  con el presupuesto bloqueado, así que un doble clic no crea dos ventas. Un presupuesto convertido no ofrece
+  el botón y un segundo intento se rechaza con un aviso.
 
 ## Flujo 7: PDF de la factura
 
@@ -231,9 +237,6 @@ Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../
 
 | Qué | Detalle |
 |---|---|
-| **Convertir presupuesto: numeración sin control** | `QuoteController@convertToSale` calcula `Sale::max('invoice_number') + 1` en lugar de `InvoiceNumberService`: no usa el contador del punto de venta, no bloquea y puede duplicar números. Ver SCRUM-23 |
-| **Convertir presupuesto: venta incompleta** | La venta resultante no lleva punto de venta ni almacén, no crea entregas y no aplica el piso de precio |
-| **Un presupuesto se puede convertir varias veces** | No se marca ni cambia de estado: cada conversión crea otra venta. Ver SCRUM-27 (estado del presupuesto) |
 | **Presupuestos: `edit` y `update` sin implementar** | Las rutas `quotes.edit` y `quotes.update` y sus permisos existen, pero `QuoteController` no tiene esos métodos ni hay pantalla de edición (la lista no los ofrece). `PRE-1.3` habla de "editar" |
 | **Presupuestos: punto de venta fijo** | `pos_number` se guarda siempre en `1` y `quote_number` sale de `max() + 1`, sin bloqueo |
 | **Entregas: campos en español** | El payload de `deliveries.store` usa `entregas`, `articulo_id`, `cantidad`, `fecha_entrega` y `observaciones`. Pendiente de la migración a inglés (ver [convenciones](../desarrollo/convenciones.md#migración-a-inglés-módulo-por-módulo)) |

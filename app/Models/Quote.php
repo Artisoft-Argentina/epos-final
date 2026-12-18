@@ -23,6 +23,7 @@ class Quote extends Model
         'expiration_date',
         'customer_id',
         'user_id',
+        'sale_id',
         'active',
     ];
 
@@ -47,6 +48,11 @@ class Quote extends Model
     public function customer()
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function sale()
+    {
+        return $this->belongsTo(Sale::class);
     }
 
     public function user()

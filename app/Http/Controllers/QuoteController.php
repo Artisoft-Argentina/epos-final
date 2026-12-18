@@ -5,8 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Quote;
-use App\Models\Sale;
-use App\Models\Setting;
+use App\Services\QuoteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -102,47 +101,15 @@ class QuoteController extends Controller
         return redirect()->route('quotes.index')->with('success', 'Presupuesto eliminado exitosamente');
     }
 
-    public function convertToSale(Quote $quote)
+    public function convertToSale(Quote $quote, QuoteService $quoteService)
     {
         $this->ensureVisible($quote);
 
-        $sale = DB::transaction(function () use ($quote) {
-            $quote->load(['customer', 'products']);
-
-            $sale = Sale::create([
-                'pos_number' => $quote->pos_number ?? 1,
-                'voucher_letter' => Sale::resolveVoucherLetter($quote->customer, Setting::first()),
-                'invoice_number' => Sale::max('invoice_number') + 1,
-                'tax_id' => $quote->tax_id,
-                'date' => now()->format('Y-m-d'),
-                'discount' => $quote->discount ?? 0,
-                'surcharge' => $quote->surcharge ?? 0,
-                'additional_discount' => 0,
-                'subtotal' => $quote->subtotal,
-                'total' => $quote->total,
-                'payment_status' => \App\Enums\PaymentStatus::Pending,
-                'sale_condition' => \App\Enums\SaleCondition::Credit,
-                'customer_id' => $quote->customer_id,
-                'user_id' => auth()->id(),
-                'sale_type' => 'pos',
-            ]);
-
-            foreach ($quote->products as $product) {
-                $sale->products()->attach($product->id, [
-                    'supplier_code' => $product->pivot->supplier_code,
-                    'sku' => $product->pivot->sku,
-                    'name' => $product->pivot->name,
-                    'unit' => $product->pivot->unit,
-                    'quantity' => $product->pivot->quantity,
-                    'discount' => $product->pivot->discount,
-                    'tax_rate' => $product->pivot->tax_rate,
-                    'unit_price' => $product->pivot->unit_price,
-                    'subtotal' => $product->pivot->subtotal,
-                ]);
-            }
-
-            return $sale;
-        });
+        try {
+            $sale = $quoteService->convertToSale($quote, auth()->user());
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('sales.show', $sale->id)
             ->with('success', "Presupuesto #{$quote->quote_number} convertido a Factura #{$sale->invoice_number} exitosamente");
