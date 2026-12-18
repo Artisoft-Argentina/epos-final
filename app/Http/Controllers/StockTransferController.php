@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Stock;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
-use App\Models\Stock;
 use App\Services\StockTransferService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use InvalidArgumentException;
 
 class StockTransferController extends Controller
 {
@@ -24,14 +26,14 @@ class StockTransferController extends Controller
         if ($request->filled('warehouse_id')) {
             $query->where(function ($q) use ($request) {
                 $q->where('origin_warehouse_id', $request->warehouse_id)
-                  ->orWhere('destination_warehouse_id', $request->warehouse_id);
+                    ->orWhere('destination_warehouse_id', $request->warehouse_id);
             });
         }
 
         return Inertia::render('Inventario/Transferencias/Index', [
-            'transfers'  => $query->paginate(15),
+            'transfers' => $query->paginate(15),
             'warehouses' => Warehouse::active()->orderBy('name')->get(),
-            'filters'    => $request->only(['status', 'warehouse_id']),
+            'filters' => $request->only(['status', 'warehouse_id']),
         ]);
     }
 
@@ -43,29 +45,29 @@ class StockTransferController extends Controller
             ->where('quantity', '>', 0)
             ->get()
             ->map(fn ($s) => [
-                'product_id'   => $s->product_id,
+                'product_id' => $s->product_id,
                 'product_name' => $s->product->name,
-                'product_sku'  => $s->product->sku,
+                'product_sku' => $s->product->sku,
                 'warehouse_id' => $s->warehouse_id,
-                'available'    => (int) $s->quantity,
+                'available' => (int) $s->quantity,
             ])
             ->values();
 
         return Inertia::render('Inventario/Transferencias/Create', [
             'warehouses' => $warehouses,
-            'stocks'     => $stocks,
+            'stocks' => $stocks,
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'origin_warehouse_id'      => 'required|exists:warehouses,id',
+            'origin_warehouse_id' => 'required|exists:warehouses,id',
             'destination_warehouse_id' => 'required|exists:warehouses,id|different:origin_warehouse_id',
-            'notes'                    => 'nullable|string',
-            'items'                    => 'required|array|min:1',
-            'items.*.product_id'       => 'required|exists:products,id',
-            'items.*.quantity'         => 'required|integer|min:1',
+            'notes' => 'nullable|string',
+            'items' => 'required|array|min:1',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.quantity' => 'required|integer|min:1',
         ]);
 
         $transfer = $this->service->request(
@@ -99,9 +101,7 @@ class StockTransferController extends Controller
     {
         abort_unless(auth()->user()->isAdmin(), 403, 'Solo un administrador puede despachar transferencias.');
 
-        $this->service->dispatch($transferencia);
-
-        return back()->with('success', 'Transferencia despachada exitosamente.');
+        return $this->attempt(fn () => $this->service->dispatch($transferencia), 'Transferencia despachada exitosamente.');
     }
 
     public function receive(Request $request, StockTransfer $transferencia)
@@ -112,23 +112,44 @@ class StockTransferController extends Controller
 
         if ($request->has('received_quantities')) {
             $request->validate([
-                'received_quantities'   => 'array',
+                'received_quantities' => 'array',
                 'received_quantities.*' => 'integer|min:0',
             ]);
             $receivedQuantities = $request->input('received_quantities');
         }
 
-        $this->service->receive($transferencia, $receivedQuantities);
-
-        return back()->with('success', 'Transferencia recibida exitosamente.');
+        return $this->attempt(fn () => $this->service->receive($transferencia, $receivedQuantities), 'Transferencia recibida exitosamente.');
     }
 
     public function cancel(StockTransfer $transferencia)
     {
         abort_unless(auth()->user()->isAdmin(), 403, 'Solo un administrador puede cancelar transferencias.');
 
-        $this->service->cancel($transferencia);
+        return $this->attempt(fn () => $this->service->cancel($transferencia), 'Transferencia cancelada.');
+    }
 
-        return back()->with('success', 'Transferencia cancelada.');
+    public function destroy(StockTransfer $transferencia)
+    {
+        abort_unless(auth()->user()->isAdmin(), 403, 'Solo un administrador puede eliminar transferencias.');
+
+        if (! in_array($transferencia->status, ['draft', 'cancelled'], true)) {
+            return back()->with('error', 'Solo se puede eliminar una transferencia en borrador o cancelada.');
+        }
+
+        $transferencia->delete();
+
+        return redirect()->route('transferencias.index')->with('success', 'Transferencia eliminada.');
+    }
+
+    /** Un paso que no corresponde al estado o sin stock se avisa, no se rompe. */
+    private function attempt(callable $step, string $success): RedirectResponse
+    {
+        try {
+            $step();
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', $success);
     }
 }
