@@ -36,6 +36,7 @@ interface Movement {
     type: 'sale' | 'payment' | 'cancellation';
     description: string;
     sale_id: string;
+    can_open: boolean;
     debit: number;
     credit: number;
     balance: number;
@@ -111,7 +112,7 @@ export default function Show({ customer, movements, summary }: Props) {
                     </span>
                 );
 
-                return row.type === 'sale' && can('ventas.show') ? (
+                return row.type === 'sale' && row.can_open && can('ventas.show') ? (
                     <Link href={route('sales.show', row.sale_id)} className="hover:underline">
                         {label}
                     </Link>

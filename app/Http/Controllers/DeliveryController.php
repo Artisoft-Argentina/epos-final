@@ -48,7 +48,7 @@ class DeliveryController extends Controller
 
     public function create(Sale $sale)
     {
-        $this->ensureVisible($sale);
+        $this->ensureSaleVisible($sale);
 
         return Inertia::render('Deliveries/Create', [
             'factura' => $sale->load(['customer', 'products', 'deliveries.warehouse']),
@@ -58,7 +58,7 @@ class DeliveryController extends Controller
 
     public function store(Request $request, Sale $sale)
     {
-        $this->ensureVisible($sale);
+        $this->ensureSaleVisible($sale);
 
         $request->validate([
             'entregas' => 'required|array|min:1',
@@ -115,7 +115,7 @@ class DeliveryController extends Controller
 
     public function markDelivered(Request $request, Delivery $delivery)
     {
-        $this->ensureVisible($delivery->sale);
+        $this->ensureSaleVisible($delivery->sale);
 
         $request->validate([
             'warehouse_id' => 'required|exists:warehouses,id',
@@ -146,7 +146,7 @@ class DeliveryController extends Controller
 
     public function cancel(Delivery $delivery)
     {
-        $this->ensureVisible($delivery->sale);
+        $this->ensureSaleVisible($delivery->sale);
 
         if ($delivery->isDelivered()) {
             return back()->with('error', 'No se puede cancelar una entrega ya completada. Use revertir desde la venta.');
@@ -159,7 +159,7 @@ class DeliveryController extends Controller
 
     public function updateWarehouse(Request $request, Delivery $delivery)
     {
-        $this->ensureVisible($delivery->sale);
+        $this->ensureSaleVisible($delivery->sale);
 
         if ($delivery->isDelivered()) {
             return back()->with('error', 'No se puede cambiar el almacén de una entrega ya completada.');
@@ -173,18 +173,10 @@ class DeliveryController extends Controller
 
     public function destroy(Delivery $delivery)
     {
-        $this->ensureVisible($delivery->sale);
+        $this->ensureSaleVisible($delivery->sale);
 
         $this->deliveryService->delete($delivery);
 
         return back()->with('success', 'Entrega eliminada exitosamente');
-    }
-
-    /** Un vendedor no opera las entregas de ventas que no son suyas. */
-    private function ensureVisible(?Sale $sale): void
-    {
-        $user = auth()->user();
-
-        abort_unless($sale ? $sale->isVisibleTo($user) : ! $user->isVendedor(), 403, 'Solo podés operar las entregas de tus ventas, de tu punto de venta.');
     }
 }

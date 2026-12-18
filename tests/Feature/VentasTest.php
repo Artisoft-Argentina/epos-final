@@ -461,6 +461,62 @@ it('VEN-3.11 deja la venta cancelada en la lista', function () {
         ->where('facturas.data.0.payment_status', PaymentStatus::Cancelled->value));
 });
 
+// 8. Ventas de otro vendedor
+
+it('VEN-8.1 muestra al vendedor solo sus ventas', function () {
+    $branch = PointOfSale::getDefault()->replicate()->fill(['name' => 'Sucursal', 'pos_number' => 99, 'is_default' => false]);
+    $branch->save();
+    $own = $this->createSale($this->seller, $this->customer, $this->product);
+    $fromQuote = $this->createSale($this->seller, $this->customer, $this->product);
+    $fromQuote->update(['point_of_sale_id' => null]);
+    $this->createSale($this->seller, $this->customer, $this->product)->update(['point_of_sale_id' => $branch->id]);
+    saleOfAnotherSeller();
+
+    $this->get(route('sales.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('facturas.data', fn ($sales) => $sales->pluck('id')->sort()->values()->all() === collect([$own->id, $fromQuote->id])->sort()->values()->all()));
+
+    $this->signIn('admin');
+    $this->get(route('sales.index'))->assertInertia(fn (Assert $page) => $page->has('facturas.data', 4));
+});
+
+it('VEN-8.2 no deja operar una venta ajena', function (string $method, string $route, array $data = []) {
+    $sale = saleOfAnotherSeller();
+    $payment = SalePayment::query()->create([
+        'sale_id' => $sale->id, 'amount' => 500, 'payment_method' => 'efectivo', 'payment_date' => now()->toDateString(), 'user_id' => $sale->user_id,
+    ]);
+    $request = fn () => $this->call($method, route($route, $route === 'payments.destroy' ? $payment : $sale), $data);
+    $state = fn () => [$sale->fresh()->only('payment_status', 'surcharge', 'total', 'cae'), $sale->payments()->count(), $sale->deliveries()->pending()->count()];
+    $before = $state();
+
+    $request()->assertForbidden();
+    expect($state())->toBe($before);
+
+    if ($route !== 'afip.authorize') {
+        $this->signIn('admin');
+        expect($request()->status())->toBeIn([200, 302]);
+    }
+})->with([
+    'abrir' => ['GET', 'sales.show'],
+    'abrir la edición' => ['GET', 'sales.edit'],
+    'editar' => ['PUT', 'sales.update', ['surcharge' => 100]],
+    'cancelar' => ['PATCH', 'sales.cancel'],
+    'bajar el PDF' => ['GET', 'sales.pdf'],
+    'abrir el cobro' => ['GET', 'payments.create'],
+    'cobrar' => ['POST', 'payments.store', ['amount' => 100, 'payment_method' => 'efectivo', 'payment_date' => '2026-12-18']],
+    'eliminar un pago' => ['DELETE', 'payments.destroy'],
+    'autorizar en ARCA' => ['POST', 'afip.authorize'],
+]);
+
+it('VEN-8.3 enlaza desde la cuenta del cliente solo las ventas propias', function () {
+    $own = $this->createSale($this->seller, $this->customer, $this->product);
+    saleOfAnotherSeller();
+
+    $this->get(route('customers.show', $this->customer))->assertInertia(fn (Assert $page) => $page
+        ->where('summary.total_sales', 6000)
+        ->where('movements', fn ($movements) => $movements->where('can_open', true)->pluck('sale_id')->all() === [$own->id]
+            && $movements->where('can_open', false)->count() === 1));
+});
+
 // 5. Numeración
 
 it('VEN-5.1 numera dos ventas seguidas con números correlativos', function () {

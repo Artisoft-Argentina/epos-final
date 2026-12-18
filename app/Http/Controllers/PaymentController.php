@@ -12,6 +12,8 @@ class PaymentController extends Controller
 {
     public function create(Sale $sale)
     {
+        $this->ensureSaleVisible($sale);
+
         if ($sale->isCancelled()) {
             return redirect()->route('sales.index')->with('error', 'No se pueden registrar pagos en una venta cancelada.');
         }
@@ -23,6 +25,8 @@ class PaymentController extends Controller
 
     public function store(StorePaymentRequest $request, Sale $sale)
     {
+        $this->ensureSaleVisible($sale);
+
         if ($sale->isCancelled()) {
             return redirect()->route('sales.index')->with('error', 'No se pueden registrar pagos en una venta cancelada.');
         }
@@ -70,6 +74,7 @@ class PaymentController extends Controller
     public function destroy(SalePayment $payment)
     {
         $sale = $payment->sale;
+        $this->ensureSaleVisible($sale);
 
         if ($sale->isCancelled()) {
             return back()->with('error', 'No se pueden modificar los pagos de una venta cancelada.');

@@ -26,16 +26,11 @@ class SaleController extends Controller
 
     public function index()
     {
-        $query = Sale::with(['customer', 'user', 'products', 'deliveries'])->latest();
-
-        $user = auth()->user();
-        if ($user && $user->isVendedor()) {
-            $query->where('user_id', $user->id)
-                ->where('point_of_sale_id', $user->point_of_sale_id);
-        }
-
         return Inertia::render('Sales/Index', [
-            'facturas' => $query->paginate(5),
+            'facturas' => Sale::with(['customer', 'user', 'products', 'deliveries'])
+                ->visibleTo(auth()->user())
+                ->latest()
+                ->paginate(5),
         ]);
     }
 
@@ -139,6 +134,8 @@ class SaleController extends Controller
 
     public function show(Sale $sale)
     {
+        $this->ensureSaleVisible($sale);
+
         return Inertia::render('Sales/Show', [
             'factura' => $sale->load(['customer', 'user', 'products', 'payments', 'deliveries.product', 'deliveries.warehouse']),
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(['id', 'name']),
@@ -147,6 +144,8 @@ class SaleController extends Controller
 
     public function edit(Sale $sale)
     {
+        $this->ensureSaleVisible($sale);
+
         if ($sale->isCancelled()) {
             return redirect()->route('sales.index')->with('error', 'No se puede editar una venta cancelada');
         }
@@ -162,6 +161,8 @@ class SaleController extends Controller
 
     public function update(UpdateSaleRequest $request, Sale $sale)
     {
+        $this->ensureSaleVisible($sale);
+
         try {
             $this->saleService->update($sale, $request->validated());
         } catch (\RuntimeException $e) {
@@ -173,6 +174,8 @@ class SaleController extends Controller
 
     public function cancel(Sale $sale)
     {
+        $this->ensureSaleVisible($sale);
+
         try {
             $this->saleService->cancel($sale);
         } catch (\RuntimeException $e) {
@@ -184,6 +187,8 @@ class SaleController extends Controller
 
     public function authorizeAfip(Sale $sale, AfipService $afipService)
     {
+        $this->ensureSaleVisible($sale);
+
         $result = $afipService->autorizarFactura($sale);
 
         return redirect()->route('sales.index')->with(...$result['success']

@@ -13,7 +13,7 @@ documento: [facturacion-arca.md](facturacion-arca.md). La tienda online crea sus
 | Rol | Ventas, presupuestos, pagos, entregas, PDF | Autorizar en ARCA |
 |---|---|---|
 | `superadmin`, `admin` | Todo, sobre todas las ventas | Sí |
-| `vendedor` | Todo, pero **la lista solo muestra sus ventas, de su punto de venta**, y solo opera las entregas de esas ventas | Sí |
+| `vendedor` | Todo, pero **solo sobre sus ventas, de su punto de venta**: las demás no aparecen y responden 403 (`VEN-8.1`, `VEN-8.2`) | Sí |
 | `cliente` | Nada de este módulo (ve sus compras en su portal) | No |
 
 Cada ruta lleva su permiso `can:` (`ventas.*`, `presupuestos.*`, `pagos.*`, `entregas.*`, `facturas.pdf`,

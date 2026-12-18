@@ -95,10 +95,12 @@ class CustomerController extends Controller
     public function show(Customer $customer)
     {
         [$sales, $summary] = $this->accountStatement($customer);
+        $visibleSales = $customer->sales()->visibleTo(auth()->user())->pluck('id')->flip();
 
         return Inertia::render('Customers/Show', [
             'customer' => $customer->load(['city', 'state']),
-            'movements' => $this->accountMovements($sales),
+            'movements' => $this->accountMovements($sales)
+                ->map(fn (array $movement) => [...$movement, 'can_open' => $visibleSales->has($movement['sale_id'])]),
             'summary' => $summary,
         ]);
     }
