@@ -38,11 +38,24 @@ punto de venta**.
   el usuario pierde el acceso que tenía. No cambia la contraseña.
 - **Eliminar:** borrado **definitivo** (el modelo no usa borrado lógico). Sus ventas se conservan, pero quedan sin vendedor asignado (`user_id` pasa a nulo) y dejan de contar en el ranking por vendedor.
 
+Para que nadie se dé más poder del que tiene ni se quede sin acceso:
+
+- **El rol `superadmin` solo lo maneja un superadministrador** (`ADM-12`): un administrador no puede crear ni
+  editar un usuario con ese rol, ni editar o eliminar a un superadministrador (403).
+- **Nadie se elimina a sí mismo** (`ADM-14`) **ni se cambia el propio rol** (`ADM-15`). Se rechaza con un aviso y no
+  se cambia nada. Como solo un superadministrador opera a otro, el sistema nunca se queda sin superadministrador.
+
 ## Flujo 2: Roles y permisos
 
 `/roles` (`ADM-04`): se crea o edita un rol con su nombre y la lista de permisos que tiene (casillas). Guardar
 **sincroniza** los permisos: el cambio se aplica a todos los que tienen ese rol. Cada pantalla de la lista muestra
 cuántos permisos tiene el rol.
+
+- **Solo se dan los permisos que uno tiene** (`ADM-13`): un administrador no puede crear un rol ni editar uno
+  (tampoco el suyo) con permisos que él no tiene (403). El superadministrador puede dar todos.
+- **Los roles de fábrica no se renombran ni se eliminan** (`ADM-16`): `superadmin`, `admin`, `vendedor` y
+  `cliente` dependen de su nombre. Tampoco se elimina un rol que tenga usuarios. El rol `superadmin` no se edita:
+  tiene acceso a todo por `Gate::before`.
 
 Los permisos de fábrica de `superadmin`, `admin`, `vendedor` y `cliente` están en
 `config/custom/permissions.php` ([acceso-y-permisos.md](acceso-y-permisos.md)).
@@ -113,9 +126,6 @@ cliente vinculado a tu cuenta. Contacta al administrador."
 | Qué | Detalle |
 |---|---|
 | **El registro de actividad solo cubre ventas** | Únicamente `Sale` usa `LogsActivity`: no queda rastro de cambios en usuarios, roles, precios, stock ni clientes. Ver SCRUM-58 |
-| **Los roles se pueden renombrar o eliminar sin protección** | Cambiar el nombre de `vendedor` o `admin`, o borrar un rol con usuarios, rompe las restricciones que dependen del nombre (`isVendedor()`, `Gate::before` del `superadmin`) |
-| **Un usuario puede eliminarse a sí mismo** | `users.destroy` no impide borrar al propio usuario ni al último `superadmin`; y al borrarse se pierde la atribución de sus ventas |
-| **Un `admin` puede editar los permisos de cualquier rol, incluido el suyo** | `roles.update` no distingue: un administrador puede darse permisos que hoy no tiene |
 | **No se puede cambiar la contraseña de otro usuario** | La edición de usuarios no incluye la contraseña |
 | **Doble numeración** | `settings` conserva `next_invoice_number`, `next_order_number`, `next_quote_number`, etc., pero la numeración real de ventas vive en el punto de venta; los de la empresa no se usan para facturar |
 | **Subir certificados desde "Empresa" evita la validación** | `empresa.store` todavía acepta `cert_file` y `key_file` y los copia tal cual, sin las validaciones del asistente de [facturacion-arca.md](facturacion-arca.md) |

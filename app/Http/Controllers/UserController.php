@@ -20,7 +20,7 @@ class UserController extends Controller
     public function create()
     {
         return Inertia::render('Users/Create', [
-            'roles' => Role::all(),
+            'roles' => $this->assignableRoles(),
             'puntosVenta' => PointOfSale::active()->orderBy('is_default', 'desc')->orderBy('pos_number')->get(['id', 'name', 'pos_number', 'is_default']),
         ]);
     }
@@ -36,6 +36,7 @@ class UserController extends Controller
         ]);
 
         $role = Role::find($request->role_id);
+        $this->ensureCanGrant($role);
 
         $user = User::create([
             'name' => $request->name,
@@ -55,13 +56,15 @@ class UserController extends Controller
     {
         return Inertia::render('Users/Edit', [
             'user' => $user->load(['pointOfSale', 'roles']),
-            'roles' => Role::all(),
+            'roles' => $this->assignableRoles(),
             'puntosVenta' => PointOfSale::active()->orderBy('is_default', 'desc')->orderBy('pos_number')->get(['id', 'name', 'pos_number', 'is_default']),
         ]);
     }
 
     public function update(Request $request, User $user)
     {
+        $this->ensureCanManage($user);
+
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
@@ -70,6 +73,11 @@ class UserController extends Controller
         ]);
 
         $role = $request->role_id ? Role::find($request->role_id) : null;
+        $this->ensureCanGrant($role);
+
+        if ($role && $user->is(auth()->user()) && ! $user->hasRole($role->name)) {
+            return back()->with('error', 'No podés cambiar tu propio rol.');
+        }
 
         $user->update([
             'name' => $request->name,
@@ -82,6 +90,26 @@ class UserController extends Controller
         }
 
         return redirect()->route('users.index');
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Collection<int, Role> */
+    private function assignableRoles()
+    {
+        return Role::query()
+            ->when(! auth()->user()->hasRole('superadmin'), fn ($query) => $query->where('name', '!=', 'superadmin'))
+            ->get();
+    }
+
+    /** Solo un superadministrador asigna ese rol. */
+    private function ensureCanGrant(?Role $role): void
+    {
+        abort_if($role?->name === 'superadmin' && ! auth()->user()->hasRole('superadmin'), 403, 'Solo un superadministrador puede asignar ese rol.');
+    }
+
+    /** Solo un superadministrador edita o elimina a otro superadministrador. */
+    private function ensureCanManage(User $user): void
+    {
+        abort_if($user->hasRole('superadmin') && ! auth()->user()->hasRole('superadmin'), 403, 'Solo un superadministrador puede operar a otro superadministrador.');
     }
 
     /**
@@ -101,6 +129,12 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
+        $this->ensureCanManage($user);
+
+        if ($user->is(auth()->user())) {
+            return back()->with('error', 'No podés eliminar tu propio usuario.');
+        }
+
         $user->delete();
 
         return redirect()->route('users.index');

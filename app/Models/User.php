@@ -37,6 +37,9 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsTo(PointOfSale::class);
     }
 
+    /** Roles de fábrica: otros permisos y pantallas dependen de su nombre. */
+    public const SYSTEM_ROLES = ['superadmin', 'admin', 'vendedor', 'cliente'];
+
     public function isVendedor(): bool
     {
         return $this->primaryRole()?->name === 'vendedor';
