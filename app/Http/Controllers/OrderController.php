@@ -10,10 +10,14 @@ use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Services\MovimientoService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use RuntimeException;
 
 class OrderController extends Controller
 {
+    private const ALREADY_RECEIVED = 'La orden ya se ingresó al stock: no se puede editar ni eliminar.';
+
     public function __construct(private MovimientoService $movimientoService) {}
 
     public function index()
@@ -106,6 +110,10 @@ class OrderController extends Controller
 
     public function update(Request $request, Order $order)
     {
+        if ($order->converted_to_inventory) {
+            return redirect()->back()->with('error', self::ALREADY_RECEIVED);
+        }
+
         $request->validate([
             'pos_number' => 'required|integer',
             'order_number' => 'required|integer',
@@ -159,6 +167,10 @@ class OrderController extends Controller
 
     public function destroy(Order $order)
     {
+        if ($order->converted_to_inventory) {
+            return redirect()->back()->with('error', self::ALREADY_RECEIVED);
+        }
+
         $order->delete();
 
         return redirect()->route('orders.index')->with('success', 'Orden eliminada exitosamente');
@@ -173,26 +185,34 @@ class OrderController extends Controller
 
     public function convertToInventory(Order $order)
     {
-        if ($order->converted_to_inventory) {
-            return redirect()->back()->with('error', 'Esta orden ya fue convertida a inventario');
+        try {
+            DB::transaction(function () use ($order) {
+                $order = Order::lockForUpdate()->findOrFail($order->id);
+
+                if ($order->converted_to_inventory) {
+                    throw new RuntimeException('Esta orden ya fue convertida a inventario');
+                }
+
+                $warehouseId = $order->warehouse_id ?? Warehouse::isDefault()->value('id');
+
+                if (! $warehouseId) {
+                    throw new RuntimeException('No hay almacén configurado para esta orden.');
+                }
+
+                foreach ($order->products as $detail) {
+                    $stock = Stock::forProductInWarehouse($detail->product_id, $warehouseId);
+
+                    $this->movimientoService->registrar(
+                        $stock, StockMovement::TYPE_PURCHASE_ENTRY,
+                        $detail->quantity, $order
+                    );
+                }
+
+                $order->update(['converted_to_inventory' => true]);
+            });
+        } catch (RuntimeException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         }
-
-        $warehouseId = $order->warehouse_id ?? Warehouse::isDefault()->value('id');
-
-        if (! $warehouseId) {
-            return redirect()->back()->with('error', 'No hay almacén configurado para esta orden.');
-        }
-
-        foreach ($order->products as $detail) {
-            $stock = Stock::forProductInWarehouse($detail->product_id, $warehouseId);
-
-            $this->movimientoService->registrar(
-                $stock, StockMovement::TYPE_PURCHASE_ENTRY,
-                $detail->quantity, $order
-            );
-        }
-
-        $order->update(['converted_to_inventory' => true]);
 
         return redirect()->back()->with('success', 'Orden convertida a inventario exitosamente');
     }
