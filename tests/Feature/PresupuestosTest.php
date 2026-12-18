@@ -1,6 +1,11 @@
 <?php
 
+use App\Models\Customer;
 use App\Models\PriceList;
+use App\Models\Product;
+use App\Models\Quote;
+use App\Models\Sale;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\BuildsBusiness;
@@ -10,6 +15,71 @@ uses(RefreshDatabase::class, BuildsBusiness::class);
 beforeEach(function () {
     $this->seedBusiness();
     $this->seller = $this->signIn('vendedor');
+});
+
+/** Un presupuesto de $1.500 hecho por el usuario indicado. */
+function quoteOf(User $user, int $number): Quote
+{
+    $customer = Customer::query()->first() ?? test()->createCustomer();
+    $product = Product::query()->first() ?? test()->createProduct();
+
+    $quote = Quote::query()->create([
+        'pos_number' => 1, 'voucher_letter' => 'P', 'quote_number' => $number, 'tax_id' => '', 'date' => now(), 'discount' => 0,
+        'surcharge' => 0, 'subtotal' => 1500, 'total' => 1500, 'customer_id' => $customer->id, 'user_id' => $user->id,
+    ]);
+    $quote->products()->attach($product->id, [
+        'sku' => 'MAR-1', 'name' => 'Martillo', 'unit' => 'Unidad', 'quantity' => 1,
+        'discount' => 0, 'tax_rate' => 21, 'unit_price' => 1500, 'subtotal' => 1500,
+    ]);
+
+    return $quote;
+}
+
+function anotherSeller(): User
+{
+    return User::factory()->create(['point_of_sale_id' => test()->seller->point_of_sale_id])->assignRole('vendedor');
+}
+
+it('PRE-1.4 muestra al vendedor solo sus presupuestos', function () {
+    $own = quoteOf($this->seller, 1);
+    quoteOf(anotherSeller(), 2);
+
+    $this->get(route('quotes.index'))->assertInertia(fn (AssertableInertia $page) => $page
+        ->has('presupuestos.data', 1)
+        ->where('presupuestos.data.0.id', $own->id));
+
+    $this->signIn('admin');
+    $this->get(route('quotes.index'))->assertInertia(fn (AssertableInertia $page) => $page->has('presupuestos.data', 2));
+});
+
+it('PRE-1.5 no deja operar el presupuesto de otro vendedor', function (string $method, string $route, int $adminStatus) {
+    $quote = quoteOf(anotherSeller(), 1);
+    $request = fn () => $this->call($method, route($route, $quote));
+
+    $request()->assertForbidden();
+    expect(Quote::query()->count())->toBe(1)
+        ->and(Sale::query()->count())->toBe(0);
+
+    $this->signIn('admin');
+    expect($request()->status())->toBe($adminStatus)
+        ->and(Quote::query()->count())->toBe($route === 'quotes.destroy' ? 0 : 1)
+        ->and(Sale::query()->count())->toBe($route === 'quotes.convert-to-sale' ? 1 : 0);
+})->with([
+    'abrir' => ['GET', 'quotes.show', 200],
+    'eliminar' => ['DELETE', 'quotes.destroy', 302],
+    'convertir en venta' => ['POST', 'quotes.convert-to-sale', 302],
+]);
+
+it('deja al vendedor operar sus propios presupuestos', function () {
+    $quote = quoteOf($this->seller, 1);
+
+    $this->get(route('quotes.show', $quote))->assertOk();
+    $this->post(route('quotes.convert-to-sale', $quote))->assertRedirect();
+
+    expect(Sale::query()->sole()->user_id)->toBe($this->seller->id);
+
+    $this->delete(route('quotes.destroy', $quote))->assertRedirect(route('quotes.index'));
+    expect(Quote::query()->count())->toBe(0);
 });
 
 it('el formulario de presupuesto recibe el precio de la lista del mostrador', function () {

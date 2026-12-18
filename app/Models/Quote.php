@@ -33,6 +33,17 @@ class Quote extends Model
         'active' => 'boolean',
     ];
 
+    /** El vendedor alcanza solo sus presupuestos; los demás roles, todos. */
+    public function scopeVisibleTo($query, User $user)
+    {
+        return $query->when($user->isVendedor(), fn ($query) => $query->where('quotes.user_id', $user->id));
+    }
+
+    public function isVisibleTo(User $user): bool
+    {
+        return static::query()->visibleTo($user)->whereKey($this->getKey())->exists();
+    }
+
     public function customer()
     {
         return $this->belongsTo(Customer::class);

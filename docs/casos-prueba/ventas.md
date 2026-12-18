@@ -172,6 +172,8 @@ después del bloqueo), pero **sin ninguna verificación**.
 | PRE-1.1 | Alta | Vendedor | Crear un presupuesto | Elegir cliente y artículo y guardar | Aparece en la lista con su total y el stock no cambia | Navegador |
 | PRE-1.2 | Alta | Vendedor | Convertir un presupuesto en venta | Desde la lista, Convertir a venta y aceptar | Crea la venta pendiente de pago, con los mismos artículos e importes | Navegador |
 | PRE-1.3 | Media | Vendedor | Ver, editar y eliminar un presupuesto | Usar cada acción desde la lista | Se puede corregir antes de convertirlo | Navegador |
+| PRE-1.4 | Crítica | Vendedor | Ver la lista de presupuestos | Abrir Presupuestos con presupuestos propios y de otro vendedor | Ve solo los suyos. El administrador los ve todos | Feature |
+| PRE-1.5 | Crítica | Vendedor | Operar el presupuesto de otro vendedor | Abrir, eliminar o convertir en venta el presupuesto de otro vendedor | Se rechaza: el presupuesto sigue y no se crea ninguna venta. El administrador sí puede | Feature |
 
 ---
 
