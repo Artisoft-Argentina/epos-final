@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Customer;
 use App\Models\City;
+use App\Models\Customer;
 use App\Models\State;
 use App\Traits\HasToastNotifications;
 use Illuminate\Http\Request;
@@ -21,11 +21,11 @@ class CustomerController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('business_name', 'ILIKE', "%{$search}%")
-                  ->orWhere('fantasy_name', 'ILIKE', "%{$search}%")
-                  ->orWhere('tax_id', 'ILIKE', "%{$search}%")
-                  ->orWhere('dni', 'ILIKE', "%{$search}%")
-                  ->orWhere('email', 'ILIKE', "%{$search}%")
-                  ->orWhere('phone', 'ILIKE', "%{$search}%");
+                    ->orWhere('fantasy_name', 'ILIKE', "%{$search}%")
+                    ->orWhere('tax_id', 'ILIKE', "%{$search}%")
+                    ->orWhere('dni', 'ILIKE', "%{$search}%")
+                    ->orWhere('email', 'ILIKE', "%{$search}%")
+                    ->orWhere('phone', 'ILIKE', "%{$search}%");
             });
         }
 
@@ -39,10 +39,10 @@ class CustomerController extends Controller
 
         return Inertia::render('Customers/Index', [
             'customers' => $query->orderBy('business_name')->paginate(15)->withQueryString(),
-            'filters'   => $request->only(['search', 'active', 'tax_status']),
-            'kpis'      => [
-                'total'     => Customer::count(),
-                'active'    => Customer::where('active', true)->count(),
+            'filters' => $request->only(['search', 'active', 'tax_status']),
+            'kpis' => [
+                'total' => Customer::count(),
+                'active' => Customer::where('active', true)->count(),
                 'new_month' => Customer::whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->count(),
             ],
         ]);
@@ -70,8 +70,8 @@ class CustomerController extends Controller
     {
         return Inertia::render('Customers/Edit', [
             'customer' => $customer,
-            'states'   => State::orderBy('name')->get(),
-            'cities'   => City::orderBy('name')->get(),
+            'states' => State::orderBy('name')->get(),
+            'cities' => City::orderBy('name')->get(),
         ]);
     }
 
@@ -87,7 +87,7 @@ class CustomerController extends Controller
 
     public function toggleActive(Customer $customer)
     {
-        $customer->update(['active' => !$customer->active]);
+        $customer->update(['active' => ! $customer->active]);
 
         return back()->with('success', $customer->active ? 'Cliente activado.' : 'Cliente desactivado.');
     }
@@ -95,11 +95,13 @@ class CustomerController extends Controller
     public function show(Customer $customer)
     {
         [$sales, $summary] = $this->accountStatement($customer);
+        $visibleSales = $customer->sales()->visibleTo(auth()->user())->pluck('id')->flip();
 
         return Inertia::render('Customers/Show', [
-            'customer'  => $customer->load(['city', 'state']),
-            'movements' => $this->accountMovements($sales),
-            'summary'   => $summary,
+            'customer' => $customer->load(['city', 'state']),
+            'movements' => $this->accountMovements($sales)
+                ->map(fn (array $movement) => [...$movement, 'can_open' => $visibleSales->has($movement['sale_id'])]),
+            'summary' => $summary,
         ]);
     }
 
@@ -109,18 +111,18 @@ class CustomerController extends Controller
 
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\EstadoCuentaExport($customer, $this->accountMovements($sales), $summary),
-            'estado-cuenta-' . $customer->business_name . '.xlsx'
+            'estado-cuenta-'.$customer->business_name.'.xlsx'
         );
     }
 
     public function exportPdf(Customer $customer)
     {
         [$sales, $summary] = $this->accountStatement($customer);
-        $movements         = $this->accountMovements($sales);
+        $movements = $this->accountMovements($sales);
 
         $pdf = \PDF::loadView('pdf.estado-cuenta', compact('customer', 'movements', 'summary'));
 
-        return $pdf->download('estado-cuenta-' . $customer->business_name . '.pdf');
+        return $pdf->download('estado-cuenta-'.$customer->business_name.'.pdf');
     }
 
     /**
@@ -134,14 +136,14 @@ class CustomerController extends Controller
         $sales = $customer->sales()->with('payments')->orderByDesc('created_at')->get();
 
         $activeSales = $sales->reject(fn ($sale) => $sale->isCancelled());
-        $totalSales  = (float) $activeSales->sum('total');
-        $totalPaid   = (float) $activeSales->sum(fn ($sale) => $sale->payments->sum('amount'));
+        $totalSales = (float) $activeSales->sum('total');
+        $totalPaid = (float) $activeSales->sum(fn ($sale) => $sale->payments->sum('amount'));
 
         $summary = [
             'total_sales' => $totalSales,
-            'total_paid'  => $totalPaid,
+            'total_paid' => $totalPaid,
             'balance_due' => round($totalSales - $totalPaid, 2),
-            'credit'      => $customer->credit,
+            'credit' => $customer->credit,
         ];
 
         return [$sales, $summary];
@@ -169,24 +171,24 @@ class CustomerController extends Controller
             ));
 
             $movements->push([
-                'date'        => optional($sale->date)->toDateString() ?? $sale->created_at->toDateString(),
-                'sort_at'     => $sale->created_at,
-                'type'        => 'sale',
+                'date' => optional($sale->date)->toDateString() ?? $sale->created_at->toDateString(),
+                'sort_at' => $sale->created_at,
+                'type' => 'sale',
                 'description' => $reference,
-                'sale_id'     => $sale->id,
-                'debit'       => round((float) $sale->total, 2),
-                'credit'      => 0.0,
+                'sale_id' => $sale->id,
+                'debit' => round((float) $sale->total, 2),
+                'credit' => 0.0,
             ]);
 
             foreach ($sale->payments as $payment) {
                 $movements->push([
-                    'date'        => optional($payment->payment_date)->toDateString() ?? $payment->created_at->toDateString(),
-                    'sort_at'     => $payment->created_at,
-                    'type'        => 'payment',
-                    'description' => 'Pago — ' . $payment->methodLabel(),
-                    'sale_id'     => $sale->id,
-                    'debit'       => 0.0,
-                    'credit'      => round((float) $payment->amount, 2),
+                    'date' => optional($payment->payment_date)->toDateString() ?? $payment->created_at->toDateString(),
+                    'sort_at' => $payment->created_at,
+                    'type' => 'payment',
+                    'description' => 'Pago — '.$payment->methodLabel(),
+                    'sale_id' => $sale->id,
+                    'debit' => 0.0,
+                    'credit' => round((float) $payment->amount, 2),
                 ]);
             }
 
@@ -195,13 +197,13 @@ class CustomerController extends Controller
 
                 $movements->push([
                     // No hay columna cancelled_at: updated_at es lo más cercano al momento de la anulación.
-                    'date'        => $sale->updated_at->toDateString(),
-                    'sort_at'     => $sale->updated_at,
-                    'type'        => 'cancellation',
-                    'description' => 'Anulación ' . $reference,
-                    'sale_id'     => $sale->id,
-                    'debit'       => 0.0,
-                    'credit'      => round((float) $sale->total - $paid, 2),
+                    'date' => $sale->updated_at->toDateString(),
+                    'sort_at' => $sale->updated_at,
+                    'type' => 'cancellation',
+                    'description' => 'Anulación '.$reference,
+                    'sale_id' => $sale->id,
+                    'debit' => 0.0,
+                    'credit' => round((float) $sale->total - $paid, 2),
                 ]);
             }
         }
@@ -215,13 +217,13 @@ class CustomerController extends Controller
                 $balance = round($balance + $movement['debit'] - $movement['credit'], 2);
 
                 return [
-                    'date'        => $movement['date'],
-                    'type'        => $movement['type'],
+                    'date' => $movement['date'],
+                    'type' => $movement['type'],
                     'description' => $movement['description'],
-                    'sale_id'     => $movement['sale_id'],
-                    'debit'       => $movement['debit'],
-                    'credit'      => $movement['credit'],
-                    'balance'     => $balance,
+                    'sale_id' => $movement['sale_id'],
+                    'debit' => $movement['debit'],
+                    'credit' => $movement['credit'],
+                    'balance' => $balance,
                 ];
             });
     }
@@ -230,20 +232,20 @@ class CustomerController extends Controller
     {
         return [
             'business_name' => 'required|string|max:255',
-            'person_type'   => 'required|in:fisica,juridica',
-            'tax_id'        => $request->person_type === 'juridica' ? 'required|string|max:13' : 'nullable|string|max:13',
-            'dni'           => $request->person_type === 'fisica'   ? 'required|string|max:8'  : 'nullable|string|max:8',
-            'tax_status'    => 'required|string|max:50',
-            'fantasy_name'  => 'nullable|string|max:255',
-            'phone'         => 'nullable|string|max:50',
-            'cellphone'     => 'nullable|string|max:50',
-            'email'         => 'nullable|email|max:255',
-            'address'       => 'nullable|string|max:255',
-            'zip_code'      => 'nullable|string|max:10',
-            'city_id'       => 'nullable|exists:cities,id',
-            'state_id'      => 'nullable|exists:states,id',
-            'notes'         => 'nullable|string',
-            'active'        => 'boolean',
+            'person_type' => 'required|in:fisica,juridica',
+            'tax_id' => $request->person_type === 'juridica' ? 'required|string|max:13' : 'nullable|string|max:13',
+            'dni' => $request->person_type === 'fisica' ? 'required|string|max:8' : 'nullable|string|max:8',
+            'tax_status' => 'required|string|max:50',
+            'fantasy_name' => 'nullable|string|max:255',
+            'phone' => 'nullable|string|max:50',
+            'cellphone' => 'nullable|string|max:50',
+            'email' => 'nullable|email|max:255',
+            'address' => 'nullable|string|max:255',
+            'zip_code' => 'nullable|string|max:10',
+            'city_id' => 'nullable|exists:cities,id',
+            'state_id' => 'nullable|exists:states,id',
+            'notes' => 'nullable|string',
+            'active' => 'boolean',
         ];
     }
 }

@@ -153,6 +153,16 @@ después del bloqueo), pero **sin ninguna verificación**.
 | VEN-7.1 | Alta | Vendedor | Sumar artículos con el lector de códigos | Escanear el código de barras de un artículo | El código exacto agrega el artículo sin elegirlo de la lista | Navegador |
 | VEN-7.2 | Alta | Vendedor | Vender desde el celular | El mismo recorrido de 1.1, en una pantalla de celular | La venta queda Pagada | Navegador |
 
+## 8. Ventas de otro vendedor
+
+**Rutas:** `sales.index`, `sales.show`, `sales.edit`, `sales.update`, `sales.cancel`, `sales.pdf`, `payments.create`, `payments.store`, `payments.destroy`, `afip.authorize`, `customers.show`
+
+| Código | Prioridad | Quién | Caso | Pasos | Resultado esperado | Prueba |
+|---|---|---|---|---|---|---|
+| VEN-8.1 | Crítica | Vendedor | Ver la lista de ventas | Abrir Ventas con ventas propias, de otro vendedor y de otro punto de venta | Ve solo las suyas, de su punto de venta o convertidas de un presupuesto. El administrador las ve todas | Feature |
+| VEN-8.2 | Crítica | Vendedor | Operar una venta ajena | Abrir, editar, cobrar, eliminar un pago, cancelar, autorizar en ARCA o bajar el PDF de una venta de otro vendedor | Se rechaza y no cambian la venta, los pagos ni el stock. El administrador sí puede | Feature |
+| VEN-8.3 | Media | Vendedor | Ver la cuenta de un cliente que le compró a otro | Abrir la ficha del cliente | La cuenta suma todas las ventas, pero solo las propias tienen enlace | Feature |
+
 ## Presupuestos
 
 **Rutas:** `quotes.*`

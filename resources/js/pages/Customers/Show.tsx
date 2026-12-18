@@ -1,13 +1,30 @@
-import { Head, Link } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { DataTable, type Column } from '@/components/data-table';
 import { PageHeader } from '@/components/page-header';
-import { Download, FileText, Edit, Mail, Phone, Smartphone, MapPin, User, Building2, Wallet, TrendingDown, CreditCard, ShoppingBag, ChevronRight, Receipt, StickyNote } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePermission } from '@/hooks/use-permission';
+import AppLayout from '@/layouts/app-layout';
+import { Head, Link } from '@inertiajs/react';
+import {
+    Building2,
+    ChevronRight,
+    CreditCard,
+    Download,
+    Edit,
+    FileText,
+    Mail,
+    MapPin,
+    Phone,
+    Receipt,
+    ShoppingBag,
+    Smartphone,
+    StickyNote,
+    TrendingDown,
+    User,
+    Wallet,
+} from 'lucide-react';
 
 /**
  * Movimiento del estado de cuenta: la venta es un débito, cada pago un crédito
@@ -19,6 +36,7 @@ interface Movement {
     type: 'sale' | 'payment' | 'cancellation';
     description: string;
     sale_id: string;
+    can_open: boolean;
     debit: number;
     credit: number;
     balance: number;
@@ -43,8 +61,17 @@ interface Customer {
     city: { id: string; name: string } | null;
     state: { id: string; name: string } | null;
 }
-interface Summary { total_sales: number; total_paid: number; balance_due: number; credit: number; }
-interface Props { customer: Customer; movements: Movement[]; summary: Summary; }
+interface Summary {
+    total_sales: number;
+    total_paid: number;
+    balance_due: number;
+    credit: number;
+}
+interface Props {
+    customer: Customer;
+    movements: Movement[];
+    summary: Summary;
+}
 
 // Los importes decimales viajan como string (columnas numeric de Postgres):
 // hay que convertirlos antes de formatear u operar.
@@ -53,9 +80,9 @@ const fmt = (n: number | string) => `$${Number(n).toLocaleString('es-AR', { mini
 function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
     return (
         <div className="flex gap-3">
-            <Icon className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+            <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <div>
-                <p className="text-xs text-muted-foreground mb-0.5">{label}</p>
+                <p className="mb-0.5 text-xs text-muted-foreground">{label}</p>
                 <p className="text-sm text-foreground">{value}</p>
             </div>
         </div>
@@ -65,17 +92,14 @@ function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label:
 export default function Show({ customer, movements, summary }: Props) {
     const { can } = usePermission();
 
-    const address = [customer.address, customer.city?.name, customer.state?.name, customer.zip_code]
-        .filter(Boolean).join(', ');
+    const address = [customer.address, customer.city?.name, customer.state?.name, customer.zip_code].filter(Boolean).join(', ');
 
     const movementColumns: Column<Movement>[] = [
         {
             key: 'date',
             header: 'Fecha',
             render: (row) => (
-                <span className="text-sm tabular-nums text-foreground">
-                    {new Date(`${row.date}T00:00:00`).toLocaleDateString('es-AR')}
-                </span>
+                <span className="text-sm text-foreground tabular-nums">{new Date(`${row.date}T00:00:00`).toLocaleDateString('es-AR')}</span>
             ),
         },
         {
@@ -88,59 +112,58 @@ export default function Show({ customer, movements, summary }: Props) {
                     </span>
                 );
 
-                return row.type === 'sale' && can('ventas.show') ? (
+                return row.type === 'sale' && row.can_open && can('ventas.show') ? (
                     <Link href={route('sales.show', row.sale_id)} className="hover:underline">
                         {label}
                     </Link>
-                ) : label;
+                ) : (
+                    label
+                );
             },
         },
         {
             key: 'debit',
             header: 'Débito',
             align: 'right',
-            render: (row) => (
-                <span className="tabular-nums text-foreground">
-                    {row.debit ? fmt(row.debit) : '—'}
-                </span>
-            ),
+            render: (row) => <span className="text-foreground tabular-nums">{row.debit ? fmt(row.debit) : '—'}</span>,
         },
         {
             key: 'credit',
             header: 'Crédito',
             align: 'right',
-            render: (row) => (
-                <span className="tabular-nums text-success">
-                    {row.credit ? fmt(row.credit) : '—'}
-                </span>
-            ),
+            render: (row) => <span className="text-success tabular-nums">{row.credit ? fmt(row.credit) : '—'}</span>,
         },
         {
             key: 'balance',
             header: 'Saldo',
             align: 'right',
-            render: (row) => (
-                <span className="font-medium tabular-nums text-foreground">{fmt(row.balance)}</span>
-            ),
+            render: (row) => <span className="font-medium text-foreground tabular-nums">{fmt(row.balance)}</span>,
         },
     ];
 
     const summaryCards = [
-        { label: 'Total Ventas',    value: fmt(summary.total_sales), icon: ShoppingBag, iconBg: 'bg-primary/10',      iconColor: 'text-primary' },
-        { label: 'Total Cobrado',   value: fmt(summary.total_paid),  icon: Wallet,      iconBg: 'bg-success-soft',    iconColor: 'text-success' },
-        { label: 'Saldo Pendiente', value: fmt(summary.balance_due), icon: TrendingDown, iconBg: 'bg-destructive-soft', iconColor: 'text-destructive' },
-        { label: 'Crédito a Favor', value: fmt(summary.credit),      icon: CreditCard,  iconBg: 'bg-info-soft',       iconColor: 'text-info' },
+        { label: 'Total Ventas', value: fmt(summary.total_sales), icon: ShoppingBag, iconBg: 'bg-primary/10', iconColor: 'text-primary' },
+        { label: 'Total Cobrado', value: fmt(summary.total_paid), icon: Wallet, iconBg: 'bg-success-soft', iconColor: 'text-success' },
+        {
+            label: 'Saldo Pendiente',
+            value: fmt(summary.balance_due),
+            icon: TrendingDown,
+            iconBg: 'bg-destructive-soft',
+            iconColor: 'text-destructive',
+        },
+        { label: 'Crédito a Favor', value: fmt(summary.credit), icon: CreditCard, iconBg: 'bg-info-soft', iconColor: 'text-info' },
     ];
 
     return (
         <AppLayout>
             <Head title={customer.business_name} />
             <div className="flex flex-col gap-6 p-6">
-
                 <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                    <Link href={route('customers.index')} className="hover:text-primary transition-colors">Clientes</Link>
+                    <Link href={route('customers.index')} className="transition-colors hover:text-primary">
+                        Clientes
+                    </Link>
                     <ChevronRight className="size-3.5" />
-                    <span className="text-foreground font-medium">{customer.business_name}</span>
+                    <span className="font-medium text-foreground">{customer.business_name}</span>
                 </div>
 
                 <PageHeader
@@ -153,17 +176,23 @@ export default function Show({ customer, movements, summary }: Props) {
                             </Badge>
                             {can('customers.export-excel') && (
                                 <a href={route('customers.export-excel', customer.id)}>
-                                    <Button variant="outline" size="sm"><Download className="size-4" /> Excel</Button>
+                                    <Button variant="outline" size="sm">
+                                        <Download className="size-4" /> Excel
+                                    </Button>
                                 </a>
                             )}
                             {can('customers.export-pdf') && (
                                 <a href={route('customers.export-pdf', customer.id)}>
-                                    <Button variant="outline" size="sm"><FileText className="size-4" /> PDF</Button>
+                                    <Button variant="outline" size="sm">
+                                        <FileText className="size-4" /> PDF
+                                    </Button>
                                 </a>
                             )}
                             {can('customers.edit') && (
                                 <Link href={route('customers.edit', customer.id)}>
-                                    <Button size="sm"><Edit className="size-4" /> Editar</Button>
+                                    <Button size="sm">
+                                        <Edit className="size-4" /> Editar
+                                    </Button>
                                 </Link>
                             )}
                         </div>
@@ -171,17 +200,17 @@ export default function Show({ customer, movements, summary }: Props) {
                 />
 
                 {/* Summary cards */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                     {summaryCards.map((m) => (
                         <Card key={m.label} className="gap-0 py-0">
-                            <CardContent className="px-4 py-4 flex flex-col gap-3">
+                            <CardContent className="flex flex-col gap-3 px-4 py-4">
                                 <div className="flex items-center gap-2.5">
                                     <div className={`size-8 rounded-full ${m.iconBg} flex items-center justify-center`}>
                                         <m.icon className={`size-4 ${m.iconColor}`} />
                                     </div>
                                     <span className="text-sm font-medium text-muted-foreground">{m.label}</span>
                                 </div>
-                                <p className="text-xl font-bold tabular-nums tracking-tight text-foreground">{m.value}</p>
+                                <p className="text-xl font-bold tracking-tight text-foreground tabular-nums">{m.value}</p>
                             </CardContent>
                         </Card>
                     ))}
@@ -195,8 +224,7 @@ export default function Show({ customer, movements, summary }: Props) {
                     </TabsList>
 
                     <TabsContent value="general">
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
+                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                             <Card className="gap-0 py-0">
                                 <CardHeader className="border-b border-border px-6 py-4">
                                     <CardTitle className="flex items-center gap-2 text-base font-semibold">
@@ -204,14 +232,14 @@ export default function Show({ customer, movements, summary }: Props) {
                                         Datos Fiscales
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent className="px-6 py-5 flex flex-col gap-4">
+                                <CardContent className="flex flex-col gap-4 px-6 py-5">
                                     <InfoRow
                                         icon={customer.person_type === 'juridica' ? Building2 : User}
                                         label="Tipo"
                                         value={customer.person_type === 'juridica' ? 'Persona Jurídica' : 'Persona Física'}
                                     />
                                     {customer.tax_id && <InfoRow icon={CreditCard} label="CUIT / CUIL" value={customer.tax_id} />}
-                                    {customer.dni    && <InfoRow icon={CreditCard} label="DNI"         value={customer.dni} />}
+                                    {customer.dni && <InfoRow icon={CreditCard} label="DNI" value={customer.dni} />}
                                     <InfoRow icon={FileText} label="Condición IVA" value={customer.tax_status} />
                                 </CardContent>
                             </Card>
@@ -224,10 +252,10 @@ export default function Show({ customer, movements, summary }: Props) {
                                             Contacto
                                         </CardTitle>
                                     </CardHeader>
-                                    <CardContent className="px-6 py-5 flex flex-col gap-4">
-                                        {customer.email     && <InfoRow icon={Mail}       label="Email"    value={customer.email} />}
-                                        {customer.phone     && <InfoRow icon={Phone}      label="Teléfono" value={customer.phone} />}
-                                        {customer.cellphone && <InfoRow icon={Smartphone} label="Celular"  value={customer.cellphone} />}
+                                    <CardContent className="flex flex-col gap-4 px-6 py-5">
+                                        {customer.email && <InfoRow icon={Mail} label="Email" value={customer.email} />}
+                                        {customer.phone && <InfoRow icon={Phone} label="Teléfono" value={customer.phone} />}
+                                        {customer.cellphone && <InfoRow icon={Smartphone} label="Celular" value={customer.cellphone} />}
                                         {!customer.email && !customer.phone && !customer.cellphone && (
                                             <p className="text-sm text-muted-foreground">Sin datos de contacto.</p>
                                         )}
@@ -241,11 +269,12 @@ export default function Show({ customer, movements, summary }: Props) {
                                             Domicilio
                                         </CardTitle>
                                     </CardHeader>
-                                    <CardContent className="px-6 py-5 flex flex-col gap-4">
-                                        {address
-                                            ? <InfoRow icon={MapPin} label="Dirección" value={address} />
-                                            : <p className="text-sm text-muted-foreground">Sin domicilio registrado.</p>
-                                        }
+                                    <CardContent className="flex flex-col gap-4 px-6 py-5">
+                                        {address ? (
+                                            <InfoRow icon={MapPin} label="Dirección" value={address} />
+                                        ) : (
+                                            <p className="text-sm text-muted-foreground">Sin domicilio registrado.</p>
+                                        )}
                                     </CardContent>
                                 </Card>
                             </div>
@@ -258,10 +287,11 @@ export default function Show({ customer, movements, summary }: Props) {
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent className="px-6 py-5">
-                                    {customer.notes
-                                        ? <p className="text-sm text-foreground whitespace-pre-wrap">{customer.notes}</p>
-                                        : <p className="text-sm text-muted-foreground">Sin observaciones.</p>
-                                    }
+                                    {customer.notes ? (
+                                        <p className="text-sm whitespace-pre-wrap text-foreground">{customer.notes}</p>
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground">Sin observaciones.</p>
+                                    )}
                                 </CardContent>
                             </Card>
                         </div>
@@ -278,9 +308,7 @@ export default function Show({ customer, movements, summary }: Props) {
                             footer={
                                 <div className="flex w-full items-center justify-between">
                                     <span className="text-sm text-muted-foreground">{movements.length} movimientos</span>
-                                    <span className="text-sm font-medium tabular-nums">
-                                        Saldo pendiente: {fmt(summary.balance_due)}
-                                    </span>
+                                    <span className="text-sm font-medium tabular-nums">Saldo pendiente: {fmt(summary.balance_due)}</span>
                                 </div>
                             }
                         />
