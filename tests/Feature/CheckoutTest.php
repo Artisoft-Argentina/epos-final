@@ -10,7 +10,11 @@ use App\Models\Delivery;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\Stock;
+use App\Models\StockMovement;
 use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\MovimientoService;
 use Database\Seeders\InitSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SettingsSeeder;
@@ -68,8 +72,19 @@ beforeEach(function () {
         ])->products()->attach($this->product->id, ['price' => $price, 'is_manual' => false]);
     }
 
+    $this->warehouse = Warehouse::isDefault()->first();
+    stockUp(10);
+
     $this->payload = ['token' => 'tok', 'payment_method_id' => 'visa', 'installments' => 1];
 });
+
+/** Deja el artículo con exactamente esa cantidad en el almacén de la tienda. */
+function stockUp(int $quantity): void
+{
+    $stock = Stock::forProductInWarehouse(test()->product->id, test()->warehouse->id);
+    $stock->update(['quantity' => 0]);
+    app(MovimientoService::class)->registrar($stock->fresh(), StockMovement::TYPE_PURCHASE_ENTRY, $quantity);
+}
 
 afterEach(fn () => MercadoPagoConfig::setHttpClient(new MPDefaultHttpClient));
 
@@ -110,7 +125,7 @@ it('permite al dueño modificar su carrito, y a otro usuario no', function () {
         ->patch("/cart/{$item->id}", ['quantity' => 9])->assertForbidden();
 });
 
-it('con pago aprobado registra venta, pago y entrega, y vacía el carrito', function () {
+it('TIE-07 con pago aprobado registra venta, pago y entrega, y vacía el carrito', function () {
     fakeMercadoPago('approved');
     fillCart();
 
@@ -130,7 +145,7 @@ it('con pago aprobado registra venta, pago y entrega, y vacía el carrito', func
     expect(Cart::count())->toBe(0);
 });
 
-it('con el pago en proceso deja la venta pendiente y vacía el carrito para no cobrar dos veces', function (string $status) {
+it('TIE-08 con el pago en proceso deja la venta pendiente y vacía el carrito para no cobrar dos veces', function (string $status) {
     fakeMercadoPago($status);
     fillCart();
 
@@ -141,7 +156,7 @@ it('con el pago en proceso deja la venta pendiente y vacía el carrito para no c
     expect(Cart::count())->toBe(0);
 })->with(['pending', 'in_process', 'authorized']);
 
-it('con el pago rechazado anula la venta y su entrega, y conserva el carrito', function (string|int $response) {
+it('TIE-08 con el pago rechazado anula la venta y su entrega, y conserva el carrito', function (string|int $response) {
     fakeMercadoPago($response);
     fillCart();
 
@@ -152,7 +167,30 @@ it('con el pago rechazado anula la venta y su entrega, y conserva el carrito', f
     expect(Cart::count())->toBe(1);
 })->with(['tarjeta rechazada' => 'rejected', 'datos inválidos' => 400]);
 
-it('si no se sabe si se cobró, no anula la venta ni deja volver a pagar', function (int $response) {
+it('TIE-09 no cobra ni crea la venta si no hay stock suficiente', function () {
+    fakeMercadoPago('approved');
+    fillCart(quantity: 3);
+    stockUp(2);
+
+    $this->post('/checkout/payment', $this->payload)
+        ->assertRedirect(route('cart.index'))
+        ->assertSessionHas('error', fn (string $message) => str_contains($message, 'Martillo'));
+
+    expect(Sale::count())->toBe(0)
+        ->and(Cart::count())->toBe(1);
+});
+
+it('TIE-09 vende lo que hay hasta agotar el stock', function () {
+    fakeMercadoPago('approved');
+    fillCart(quantity: 3);
+    stockUp(3);
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
+
+    expect(Sale::count())->toBe(1);
+});
+
+it('TIE-08 si no se sabe si se cobró, no anula la venta ni deja volver a pagar', function (int $response) {
     fakeMercadoPago($response);
     fillCart();
 
