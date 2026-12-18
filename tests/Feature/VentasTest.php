@@ -233,6 +233,43 @@ it('VEN-2.10 no entrega una pendiente que ya salió en parte', function () {
         ->and($pending->fresh()->status)->toBe(Delivery::STATUS_PENDING);
 });
 
+it('VEN-2.11 vuelve a dejar pendiente lo que se revierte', function (int $delivered) {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+    deliver($sale, $delivered)->assertSessionHas('success');
+
+    $this->delete(route('deliveries.destroy', $sale->deliveries()->delivered()->sole()))->assertSessionHas('success');
+
+    expect($this->stockOf($this->product))->toBe(10)
+        ->and($sale->deliveries()->delivered()->count())->toBe(0)
+        ->and($sale->deliveries()->pending()->sole()->quantity)->toBe(3);
+})->with(['una parte' => 2, 'todo' => 3]);
+
+it('VEN-2.12 no confirma una cantidad distinta de la que se vio', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+    $pending = $sale->deliveries()->sole();
+    deliver($sale, 2)->assertSessionHas('success');
+
+    $this->post(route('deliveries.mark-delivered', $pending), ['warehouse_id' => $pending->warehouse_id, 'quantity' => 3])
+        ->assertSessionHas('error');
+    expect($this->stockOf($this->product))->toBe(8);
+
+    $this->post(route('deliveries.mark-delivered', $pending), ['warehouse_id' => $pending->warehouse_id, 'quantity' => 1])
+        ->assertSessionHas('success');
+    expect($this->stockOf($this->product))->toBe(7);
+});
+
+it('no repone la pendiente de una venta cancelada', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+    deliver($sale, 2);
+    $delivery = $sale->deliveries()->delivered()->sole();
+    $this->patch(route('sales.cancel', $sale))->assertRedirect(route('sales.index'));
+
+    $this->delete(route('deliveries.destroy', $delivery))->assertSessionHas('success');
+
+    expect($this->stockOf($this->product))->toBe(10)
+        ->and($sale->deliveries()->pending()->count())->toBe(0);
+});
+
 it('completa una venta entregada en partes sin dejar pendientes', function () {
     $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
 

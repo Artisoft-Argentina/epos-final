@@ -107,7 +107,10 @@ class DeliveryController extends Controller
 
     public function markDelivered(Request $request, Delivery $delivery)
     {
-        $request->validate(['warehouse_id' => 'required|exists:warehouses,id']);
+        $request->validate([
+            'warehouse_id' => 'required|exists:warehouses,id',
+            'quantity' => 'nullable|integer|min:1',
+        ]);
 
         if ($delivery->sale && $delivery->sale->isCancelled()) {
             return back()->with('error', 'No se pueden entregar ítems de una venta cancelada.');
@@ -122,6 +125,7 @@ class DeliveryController extends Controller
                 $delivery,
                 $request->warehouse_id,
                 auth()->id(),
+                $request->filled('quantity') ? $request->integer('quantity') : null,
             );
         } catch (\RuntimeException $e) {
             return back()->with('error', $e->getMessage());
@@ -155,12 +159,7 @@ class DeliveryController extends Controller
 
     public function destroy(Delivery $delivery)
     {
-        DB::transaction(function () use ($delivery) {
-            if ($delivery->isDelivered()) {
-                $this->deliveryService->revert($delivery, 'Reversión por eliminación de entrega');
-            }
-            $delivery->delete();
-        });
+        $this->deliveryService->delete($delivery);
 
         return back()->with('success', 'Entrega eliminada exitosamente');
     }

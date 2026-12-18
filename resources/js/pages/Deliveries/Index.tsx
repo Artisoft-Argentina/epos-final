@@ -94,7 +94,7 @@ export default function Index({ entregas, warehouses, selected_status, selected_
             return;
         }
         setSubmitting(true);
-        router.post(route('deliveries.mark-delivered', markModal.id), { warehouse_id: selectedWarehouseId }, {
+        router.post(route('deliveries.mark-delivered', markModal.id), { warehouse_id: selectedWarehouseId, quantity: markModal.quantity }, {
             onFinish: () => { setSubmitting(false); setMarkModal(null); setStockByWarehouse([]); },
         });
     };

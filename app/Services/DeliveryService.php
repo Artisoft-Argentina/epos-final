@@ -55,10 +55,12 @@ class DeliveryService
      * que supera lo que falta entregar de la venta. Toma lock sobre la venta y la
      * fila, y exige estado PENDING, para evitar el doble descuento por doble submit
      * o concurrencia. Idempotente si ya está entregada.
+     *
+     * @param  int|null  $shownQuantity  la cantidad que vio quien confirma; si cambió, se rechaza
      */
-    public function markDelivered(Delivery $delivery, string $warehouseId, string $userId): void
+    public function markDelivered(Delivery $delivery, string $warehouseId, string $userId, ?int $shownQuantity = null): void
     {
-        DB::transaction(function () use ($delivery, $warehouseId, $userId) {
+        DB::transaction(function () use ($delivery, $warehouseId, $userId, $shownQuantity) {
             $sale = Sale::lockForUpdate()->find($delivery->sale_id);
 
             /** @var Delivery $delivery */
@@ -70,6 +72,10 @@ class DeliveryService
                     return;
                 }
                 throw new RuntimeException('La entrega no está pendiente y no puede marcarse como entregada.');
+            }
+
+            if ($shownQuantity !== null && $shownQuantity !== $delivery->quantity) {
+                throw new RuntimeException("La entrega cambió: ahora es de {$delivery->quantity}. Revisala y volvé a confirmar.");
             }
 
             $remaining = $sale ? $this->remainingToDeliver($sale, $delivery->product_id) : $delivery->quantity;
@@ -151,6 +157,49 @@ class DeliveryService
 
             $delivery->update(['status' => Delivery::STATUS_CANCELLED]);
         });
+    }
+
+    /**
+     * Elimina una entrega. Si ya estaba entregada, devuelve el stock y lo que
+     * vuelve a faltar queda pendiente en el mismo almacén.
+     */
+    public function delete(Delivery $delivery): void
+    {
+        DB::transaction(function () use ($delivery) {
+            $sale = Sale::lockForUpdate()->find($delivery->sale_id);
+
+            /** @var Delivery $delivery */
+            $delivery = Delivery::lockForUpdate()->findOrFail($delivery->id);
+            $wasDelivered = $delivery->isDelivered();
+
+            $this->revert($delivery, 'Reversión por eliminación de entrega');
+            $delivery->delete();
+
+            if ($wasDelivered && $sale && ! $sale->isCancelled()) {
+                $this->restorePending($sale, $delivery);
+            }
+        });
+    }
+
+    /** Vuelve a dejar pendiente lo que se había entregado, sin superar lo que falta entregar. */
+    private function restorePending(Sale $sale, Delivery $reverted): void
+    {
+        $pending = $sale->deliveries()->pending()->where('product_id', $reverted->product_id)->lockForUpdate()->get();
+        $missing = min($reverted->quantity, $this->remainingToDeliver($sale, $reverted->product_id) - $pending->sum('quantity'));
+
+        if ($missing <= 0) {
+            return;
+        }
+
+        $sameWarehouse = $pending->firstWhere('warehouse_id', $reverted->warehouse_id);
+
+        if ($sameWarehouse) {
+            $sameWarehouse->update(['quantity' => $sameWarehouse->quantity + $missing]);
+
+            return;
+        }
+
+        $this->create($sale, $reverted->product_id, $missing, $reverted->warehouse_id, Delivery::STATUS_PENDING, notes: 'Pendiente por reversión de entrega');
     }
 
     private function descontar(Delivery $delivery, string $warehouseId): void
