@@ -26,7 +26,7 @@ class RoleController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name'        => 'required|string|max:255|unique:roles',
+            'name' => 'required|string|max:255|unique:roles',
             'permissions' => 'array',
             'permissions.*' => 'string|exists:permissions,name',
         ]);
@@ -40,7 +40,7 @@ class RoleController extends Controller
     public function edit(Role $role)
     {
         return Inertia::render('Roles/Edit', [
-            'role'        => $role,
+            'role' => $role,
             'permissions' => Permission::orderBy('name')->pluck('name'),
             'rolePermissions' => $role->permissions()->pluck('name'),
         ]);
@@ -49,8 +49,8 @@ class RoleController extends Controller
     public function update(Request $request, Role $role)
     {
         $request->validate([
-            'name'          => 'required|string|max:255|unique:roles,name,' . $role->id,
-            'permissions'   => 'array',
+            'name' => 'required|string|max:255|unique:roles,name,'.$role->id,
+            'permissions' => 'array',
             'permissions.*' => 'string|exists:permissions,name',
         ]);
 
