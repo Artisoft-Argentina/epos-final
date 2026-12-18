@@ -1,15 +1,20 @@
 # Administración
 
-| Código | Prioridad | Quién | Flujo | Qué tiene que pasar | Rutas |
-|---|---|---|---|---|---|
-| ADM-01 | Crítica | Superadministrador | Crear un usuario | Queda con su rol y, si es vendedor, con su punto de venta | users.index, users.create, users.store |
-| ADM-02 | Alta | Superadministrador | Abrir cada pantalla del menú | Todas cargan sin errores | admin.dashboard, telegram, chat.index |
-| ADM-03 | Crítica | Superadministrador | Cambiar el rol o eliminar un usuario | Pierde el acceso que tenía | users.show, users.edit, users.update, users.destroy |
-| ADM-04 | Crítica | Superadministrador | Administrar los permisos de un rol | El cambio se aplica a quienes tienen ese rol | roles.* |
-| ADM-05 | Alta | Superadministrador | Configurar la empresa | Los datos aparecen en las facturas | empresa.* |
-| ADM-06 | Alta | Administrador | Administrar puntos de venta | Cada uno tiene su numeración y su almacén | puntos-venta.* |
-| ADM-07 | Alta | Administrador | Ver y exportar el panel | Los totales excluyen las ventas canceladas y coinciden con el Excel | admin.dashboard, dashboard.export |
-| ADM-08 | Alta | Administrador | Configurar MercadoPago | Guarda las claves y no vuelve a mostrar el token completo | mercadopago.* |
-| ADM-09 | Media | Superadministrador | Ver la actividad | Dice quién cambió qué y cuándo | activity-log.index |
-| ADM-10 | Media | Vendedor | Preguntarle al asistente | Responde con datos del sistema; si falta la clave de IA, lo avisa | chat.send |
-| ADM-11 | Media | Vendedor | Vincular Telegram | Con el código correcto queda vinculado | telegram.verify |
+| Código | Prioridad | Quién | Flujo | Qué tiene que pasar | Rutas | Prueba |
+|---|---|---|---|---|---|---|
+| ADM-01 | Crítica | Superadministrador | Crear un usuario | Queda con su rol y, si es vendedor, con su punto de venta | users.index, users.create, users.store | Navegador |
+| ADM-02 | Alta | Superadministrador | Abrir cada pantalla del menú | Todas cargan sin errores | admin.dashboard, telegram, chat.index | Navegador |
+| ADM-03 | Crítica | Superadministrador | Cambiar el rol o eliminar un usuario | Pierde el acceso que tenía | users.show, users.edit, users.update, users.destroy | Feature |
+| ADM-04 | Crítica | Superadministrador | Administrar los permisos de un rol | El cambio se aplica a quienes tienen ese rol | roles.* | Feature |
+| ADM-05 | Alta | Superadministrador | Configurar la empresa | Los datos aparecen en las facturas | empresa.* | Navegador |
+| ADM-06 | Alta | Administrador | Administrar puntos de venta | Cada uno tiene su numeración y su almacén | puntos-venta.* | Navegador |
+| ADM-07 | Alta | Administrador | Ver y exportar el panel | Los totales excluyen las ventas canceladas y coinciden con el Excel | admin.dashboard, dashboard.export | Navegador |
+| ADM-08 | Alta | Administrador | Configurar MercadoPago | Guarda las claves y no vuelve a mostrar el token completo | mercadopago.* | Navegador |
+| ADM-09 | Media | Superadministrador | Ver la actividad | Dice quién cambió qué y cuándo | activity-log.index | Navegador |
+| ADM-10 | Media | Vendedor | Preguntarle al asistente | Responde con datos del sistema; si falta la clave de IA, lo avisa | chat.send | Navegador |
+| ADM-11 | Media | Vendedor | Vincular Telegram | Con el código correcto queda vinculado | telegram.verify | Navegador |
+| ADM-12 | Crítica | Administrador | Manejar el rol superadmin | Un administrador no puede crear ni editar un usuario con ese rol, ni editar o eliminar a un superadministrador. Un superadministrador sí | users.store, users.update, users.destroy | Feature |
+| ADM-13 | Crítica | Administrador | Dar permisos a un rol | Solo se pueden dar los permisos que uno tiene, también al editar el propio rol. El superadministrador puede dar todos | roles.store, roles.update | Feature |
+| ADM-14 | Crítica | Administrador | Eliminar un usuario | Nadie se elimina a sí mismo (se rechaza con un aviso y el usuario sigue); a otro usuario sí se lo puede eliminar | users.destroy | Feature |
+| ADM-15 | Crítica | Superadministrador | Cambiar el propio rol | Se rechaza con un aviso: nadie se quita el acceso. A otro superadministrador sí se le puede cambiar | users.update | Feature |
+| ADM-16 | Crítica | Administrador | Renombrar o eliminar un rol | `superadmin`, `admin`, `vendedor` y `cliente` no se renombran ni se eliminan, ni un rol con usuarios. Un rol propio sin usuarios sí | roles.update, roles.destroy | Feature |
