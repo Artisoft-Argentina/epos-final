@@ -9,7 +9,9 @@ use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\Setting;
+use App\Models\Stock;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Services\SaleService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -68,11 +70,18 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->with('error', 'Tu carrito está vacío');
         }
 
+        $setting = Setting::first();
+        $outOfStock = $this->firstOutOfStock($cartItems, $setting?->default_ecommerce_warehouse_id);
+
+        if ($outOfStock) {
+            return redirect()->route('cart.index')
+                ->with('error', "No hay stock suficiente de «{$outOfStock->product->name}». Ajustá la cantidad para seguir.");
+        }
+
         try {
             $this->configureMercadoPago();
 
             $user = auth()->user();
-            $setting = Setting::first();
 
             $customer = Customer::firstOrCreate(
                 ['email' => $user->email],
@@ -158,6 +167,17 @@ class CheckoutController extends Controller
         return in_array($createdPayment->status, self::REJECTED_STATUSES, true)
             ? $this->rejectPayment($sale)
             : $this->waitForPayment($user, $createdPayment->id);
+    }
+
+    /** El primer artículo del carrito que el almacén de la tienda no alcanza a cubrir, antes de cobrar. */
+    private function firstOutOfStock(Collection $cartItems, ?string $warehouseId): ?Cart
+    {
+        $warehouseId ??= Warehouse::isDefault()->value('id');
+
+        return $cartItems->first(fn (Cart $item) => (int) Stock::query()
+            ->where('product_id', $item->product_id)
+            ->where('warehouse_id', $warehouseId)
+            ->value('quantity') < $item->quantity);
     }
 
     /** No hubo cobro: se anula la venta y el carrito queda para reintentar. */

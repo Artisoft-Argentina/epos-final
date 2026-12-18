@@ -92,19 +92,22 @@ sequenceDiagram
     end
 ```
 
-Pasos en detalle (`CheckoutController@createPayment`), casos `TIE-03`, `TIE-07`, `TIE-08`:
+Pasos en detalle (`CheckoutController@createPayment`), casos `TIE-03`, `TIE-07`, `TIE-08`, `TIE-09`:
 
 1. **Requisitos:** sesión iniciada y carrito no vacío. Si no, vuelve al login o al carrito.
-2. **Cliente:** `Customer::firstOrCreate` por el **email del usuario**; si es nuevo, se crea con el nombre del
+2. **Stock** (`TIE-09`): antes de crear la venta ni cobrar, se verifica que el almacén de la tienda tenga lo que
+   pide cada línea del carrito. Si alguna no alcanza, vuelve al carrito con un aviso que nombra el artículo, sin
+   crear la venta ni cobrar.
+3. **Cliente:** `Customer::firstOrCreate` por el **email del usuario**; si es nuevo, se crea con el nombre del
    usuario y condición "Consumidor Final". Es el vínculo entre usuario y cliente: "Mis compras" y el portal
    buscan al cliente por ese mismo email.
-3. **Venta:** `SaleService::create()` con `sale_type = ecommerce`, el punto de venta y el almacén
+4. **Venta:** `SaleService::create()` con `sale_type = ecommerce`, el punto de venta y el almacén
    configurados para la tienda (`default_ecommerce_point_of_sale_id`, `default_ecommerce_warehouse_id`) y el
    precio online de cada artículo. Nace `Pending`, con una entrega `pending` por artículo con fecha estimada
    a 3 días, que completa un administrador; **no toca el stock**. Se aplica el mismo piso de precio que en el POS.
-4. **Pago:** crea el pago en MercadoPago con el access token de la empresa y `external_reference` = id de la
+5. **Pago:** crea el pago en MercadoPago con el access token de la empresa y `external_reference` = id de la
    venta.
-5. **Resultado:**
+6. **Resultado:**
 
 | MercadoPago responde | Qué hace EPOS |
 |---|---|
@@ -114,7 +117,7 @@ Pasos en detalle (`CheckoutController@createPayment`), casos `TIE-03`, `TIE-07`,
 | Error de la API con código 4xx | Se trata como rechazo |
 | Cualquier otra falla (red, 5xx) | Se trata como "no sé si se cobró": igual que `pending` |
 
-6. **Después:** la pantalla `pending` puede consultar `GET /payment/{id}/status`, que trae el estado actual
+7. **Después:** la pantalla `pending` puede consultar `GET /payment/{id}/status`, que trae el estado actual
    desde MercadoPago. **EPOS no se entera solo de que un pago pendiente se aprobó**: ver *Gaps conocidos*.
 
 Si falla la creación de la venta (por ejemplo, un precio por debajo del costo), no se llega a cobrar y va a
@@ -143,7 +146,6 @@ Si falla la creación de la venta (por ejemplo, un precio por debajo del costo),
 |---|---|
 | **La tienda no mira `active`** | El catálogo y la ficha filtran por `published`; un artículo inactivo pero publicado se sigue viendo y vendiendo online |
 | **Despublicar no saca del carrito** | Un artículo que ya estaba en un carrito cuando se despublicó se puede comprar igual: el checkout no revisa `published` |
-| **Se pueden vender artículos sin stock** (`TIE-09`) | El checkout crea la venta sin verificar el stock disponible: las entregas nacen pendientes y no descuentan. Ver SCRUM-45 |
 | **No hay webhook de MercadoPago** | Un pago `pending` o `in_process` que se aprueba después **nunca actualiza la venta**: queda `Pending` para siempre. La pantalla `pending` solo consulta el estado a pedido. Ver SCRUM-47 y SCRUM-64 |
 | **No se factura sola** | El pago aprobado deja la venta `Paid`, pero la factura en ARCA hay que autorizarla a mano desde ventas ([facturacion-arca.md](facturacion-arca.md)) |
 | **Sin notificación por email** | Ni al cliente ni a la empresa se les envía confirmación de la compra |
