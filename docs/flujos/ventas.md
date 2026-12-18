@@ -163,11 +163,11 @@ salida que dejaría el stock negativo (`VEN-2.7`).
 
 | Acción | Quién la hace | Qué pasa |
 |---|---|---|
-| **Registrar entrega** (`deliveries.store`) | Sobre una venta con entrega diferida | Por producto y almacén. Nunca más que lo vendido y todavía no entregado (`VEN-2.5`, `VEN-2.8`). Crea la entrega ya `delivered` y descuenta |
-| **Marcar entregada** (`mark-delivered`) | Desde la lista de entregas pendientes | Toma lock de la entrega y exige `pending`. Fija el almacén, descuenta y registra quién entregó. Si ya estaba entregada, no hace nada: no descuenta dos veces (`VEN-2.3`, `VEN-2.4`) |
+| **Registrar entrega** (`deliveries.store`) | Sobre una venta con entrega diferida | Por producto y almacén. Nunca más que lo vendido y todavía no entregado (`VEN-2.5`, `VEN-2.8`). Crea la entrega ya `delivered`, descuenta y baja la `pending` a lo que falta; si no falta nada, la saca |
+| **Marcar entregada** (`mark-delivered`) | Desde la lista de entregas pendientes | Toma lock de la venta y de la entrega, exige `pending` y rechaza la que supera lo que falta entregar (`VEN-2.10`) o la que cambió de cantidad desde que se abrió (`VEN-2.12`). Fija el almacén, descuenta y registra quién entregó. Si ya estaba entregada, no hace nada: no descuenta dos veces (`VEN-2.3`, `VEN-2.4`) |
 | **Cancelar** (`cancel`) | Sobre una `pending` | Pasa a `cancelled`, sin tocar stock. Una `delivered` no se cancela: se revierte desde la venta |
 | **Cambiar almacén** (`update-warehouse`) | Sobre una `pending` | Solo cambia el almacén; stock sin cambios |
-| **Eliminar** (`destroy`) | Cualquiera | Si estaba `delivered`, primero **repone el stock** (movimiento de devolución) y luego borra |
+| **Eliminar** (`destroy`) | Cualquiera | Si estaba `delivered`, primero **repone el stock** (movimiento de devolución), luego borra y deja pendiente lo que vuelve a faltar (`VEN-2.11`) |
 
 La lista de entregas (`GET /deliveries`) muestra por defecto las `pending`, ordenadas por fecha; filtra por
 estado, almacén o venta. Casos: `VEN-2.9`.
@@ -226,12 +226,8 @@ Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../
 
 ## Gaps conocidos
 
-El primero está marcado como *falla conocida* en los tests (`skip('Falla conocida: …')`); cuando se arregle, el
-test se reactiva y es la prueba del arreglo.
-
 | Qué | Detalle |
 |---|---|
-| **Una entrega parcial no reduce la pendiente** (`VEN-2.8`) | Al registrar una entrega de 2 sobre una venta de 3, se crea la entrega `delivered` y baja el stock, pero la entrega `pending` original sigue en 3 en lugar de quedar en 1 |
 | **Convertir presupuesto: numeración sin control** | `QuoteController@convertToSale` calcula `Sale::max('invoice_number') + 1` en lugar de `InvoiceNumberService`: no usa el contador del punto de venta, no bloquea y puede duplicar números. Ver SCRUM-23 |
 | **Convertir presupuesto: venta incompleta** | La venta resultante no lleva punto de venta ni almacén, no crea entregas y no aplica el piso de precio |
 | **Un presupuesto se puede convertir varias veces** | No se marca ni cambia de estado: cada conversión crea otra venta. Ver SCRUM-27 (estado del presupuesto) |

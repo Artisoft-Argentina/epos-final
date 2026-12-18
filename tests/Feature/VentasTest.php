@@ -61,6 +61,14 @@ function pay(Sale $sale, float $amount): \Illuminate\Testing\TestResponse
     ]);
 }
 
+function deliver(Sale $sale, int $quantity): \Illuminate\Testing\TestResponse
+{
+    return test()->post(route('deliveries.store', $sale), [
+        'entregas' => [['articulo_id' => test()->product->id, 'cantidad' => $quantity, 'warehouse_id' => Warehouse::isDefault()->value('id')]],
+        'fecha_entrega' => now()->toDateString(),
+    ]);
+}
+
 function deliveredExits(): int
 {
     return StockMovement::query()->where('type', StockMovement::TYPE_DELIVERY_EXIT)->count();
@@ -210,7 +218,92 @@ it('VEN-2.8 entrega una parte y deja pendiente el resto', function () {
 
     expect($this->stockOf($this->product))->toBe(8)
         ->and((int) $sale->deliveries()->where('status', Delivery::STATUS_PENDING)->sum('quantity'))->toBe(1);
-})->skip('Falla conocida: la entrega pendiente original no se reduce tras una entrega parcial');
+});
+
+it('VEN-2.10 no entrega una pendiente que ya salió en parte', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+    $pending = $sale->deliveries()->sole();
+    deliver($sale, 2)->assertSessionHas('success');
+    $pending->refresh()->update(['quantity' => 3]);
+
+    $this->post(route('deliveries.mark-delivered', $pending), ['warehouse_id' => Warehouse::isDefault()->value('id')])
+        ->assertSessionHas('error');
+
+    expect($this->stockOf($this->product))->toBe(8)
+        ->and($pending->fresh()->status)->toBe(Delivery::STATUS_PENDING);
+});
+
+it('VEN-2.11 vuelve a dejar pendiente lo que se revierte', function (int $delivered) {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+    deliver($sale, $delivered)->assertSessionHas('success');
+
+    $this->delete(route('deliveries.destroy', $sale->deliveries()->delivered()->sole()))->assertSessionHas('success');
+
+    expect($this->stockOf($this->product))->toBe(10)
+        ->and($sale->deliveries()->delivered()->count())->toBe(0)
+        ->and($sale->deliveries()->pending()->sole()->quantity)->toBe(3);
+})->with(['una parte' => 2, 'todo' => 3]);
+
+it('VEN-2.12 no confirma una cantidad distinta de la que se vio', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+    $pending = $sale->deliveries()->sole();
+    deliver($sale, 2)->assertSessionHas('success');
+
+    $this->post(route('deliveries.mark-delivered', $pending), ['warehouse_id' => $pending->warehouse_id, 'quantity' => 3])
+        ->assertSessionHas('error');
+    expect($this->stockOf($this->product))->toBe(8);
+
+    $this->post(route('deliveries.mark-delivered', $pending), ['warehouse_id' => $pending->warehouse_id, 'quantity' => 1])
+        ->assertSessionHas('success');
+    expect($this->stockOf($this->product))->toBe(7);
+});
+
+it('no repone la pendiente de una venta cancelada', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+    deliver($sale, 2);
+    $delivery = $sale->deliveries()->delivered()->sole();
+    $this->patch(route('sales.cancel', $sale))->assertRedirect(route('sales.index'));
+
+    $this->delete(route('deliveries.destroy', $delivery))->assertSessionHas('success');
+
+    expect($this->stockOf($this->product))->toBe(10)
+        ->and($sale->deliveries()->pending()->count())->toBe(0);
+});
+
+it('completa una venta entregada en partes sin dejar pendientes', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+
+    deliver($sale, 2);
+    $this->post(route('deliveries.mark-delivered', $sale->deliveries()->pending()->sole()), ['warehouse_id' => Warehouse::isDefault()->value('id')])
+        ->assertSessionHas('success');
+
+    expect($this->stockOf($this->product))->toBe(7)
+        ->and($sale->deliveries()->pending()->count())->toBe(0)
+        ->and((int) $sale->deliveries()->delivered()->sum('quantity'))->toBe(3);
+});
+
+it('saca la pendiente cuando se registra la entrega de todo lo vendido', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+
+    deliver($sale, 3)->assertSessionHas('success');
+
+    expect($sale->deliveries()->sole()->status)->toBe(Delivery::STATUS_DELIVERED)
+        ->and($this->stockOf($this->product))->toBe(7);
+});
+
+it('descuenta primero la pendiente del almacén desde el que se entrega', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 4, ['auto_delivery' => false]);
+    $main = $sale->deliveries()->sole();
+    $main->update(['quantity' => 2]);
+    $branch = Warehouse::query()->create(['name' => 'Sucursal', 'code' => 'SUC', 'active' => true]);
+    $other = $main->replicate()->fill(['warehouse_id' => $branch->id, 'delivery_date' => now()->subDay()]);
+    $other->save();
+
+    deliver($sale, 1)->assertSessionHas('success');
+
+    expect($main->fresh()->quantity)->toBe(1)
+        ->and($other->fresh()->quantity)->toBe(2);
+});
 
 // 3. Cancelación
 

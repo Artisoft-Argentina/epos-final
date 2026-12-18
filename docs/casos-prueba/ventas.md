@@ -63,6 +63,9 @@ Probar siempre con dos.
 | VEN-2.7 | Crítica | Vendedor | Salida que dejaría el stock negativo | Registrar una salida mayor al stock | Se rechaza y no se registra el movimiento | Feature |
 | VEN-2.8 | Alta | Vendedor | Entregar una parte de la venta | En una venta de 3 pendientes, entregar 2 | Baja 2 del stock y queda 1 por entregar | Feature |
 | VEN-2.9 | Media | Vendedor | Cancelar, eliminar o cambiar de almacén una entrega pendiente | Desde Entregas, usar cada acción sobre una pendiente | El stock no cambia | Navegador |
+| VEN-2.10 | Crítica | Vendedor | Marcar entregada una pendiente que ya salió en parte | En una venta de 3 con 2 ya entregadas, marcar entregada una pendiente de 3 | Se rechaza, dice cuánto falta y el stock no cambia: nunca sale más de lo vendido | Feature |
+| VEN-2.11 | Crítica | Vendedor | Revertir una entrega hecha | En una venta de 3 con 2 entregadas, revertir esa entrega desde la venta | Vuelven 2 al stock y quedan 3 por entregar | Feature |
+| VEN-2.12 | Alta | Vendedor | Confirmar una pendiente que cambió mientras tanto | Abrir una pendiente de 3, registrar otra entrega de 2 y confirmar la primera | Se rechaza, avisa que ahora es de 1 y el stock no cambia | Feature |
 
 ## 3. Cancelación
 

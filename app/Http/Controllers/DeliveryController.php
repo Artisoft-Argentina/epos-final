@@ -34,18 +34,18 @@ class DeliveryController extends Controller
         }
 
         return Inertia::render('Deliveries/Index', [
-            'entregas'              => $query->paginate(20),
-            'warehouses'            => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(['id', 'name', 'is_default']),
-            'selected_status'       => $status ?? Delivery::STATUS_PENDING,
+            'entregas' => $query->paginate(20),
+            'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(['id', 'name', 'is_default']),
+            'selected_status' => $status ?? Delivery::STATUS_PENDING,
             'selected_warehouse_id' => $warehouseId,
-            'selected_sale_id'      => $saleId ?: null,
+            'selected_sale_id' => $saleId ?: null,
         ]);
     }
 
     public function create(Sale $sale)
     {
         return Inertia::render('Deliveries/Create', [
-            'factura'    => $sale->load(['customer', 'products', 'deliveries.warehouse']),
+            'factura' => $sale->load(['customer', 'products', 'deliveries.warehouse']),
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(['id', 'name', 'is_default']),
         ]);
     }
@@ -53,12 +53,12 @@ class DeliveryController extends Controller
     public function store(Request $request, Sale $sale)
     {
         $request->validate([
-            'entregas'                  => 'required|array|min:1',
-            'entregas.*.articulo_id'    => 'required|exists:products,id',
-            'entregas.*.cantidad'       => 'required|integer|min:1',
-            'entregas.*.warehouse_id'   => 'required|exists:warehouses,id',
-            'fecha_entrega'             => 'required|date',
-            'observaciones'             => 'nullable|string',
+            'entregas' => 'required|array|min:1',
+            'entregas.*.articulo_id' => 'required|exists:products,id',
+            'entregas.*.cantidad' => 'required|integer|min:1',
+            'entregas.*.warehouse_id' => 'required|exists:warehouses,id',
+            'fecha_entrega' => 'required|date',
+            'observaciones' => 'nullable|string',
         ]);
 
         if ($sale->isCancelled()) {
@@ -74,30 +74,13 @@ class DeliveryController extends Controller
                     throw new \RuntimeException('No se pueden registrar entregas de una venta cancelada.');
                 }
 
-                // Cantidades vendidas y ya entregadas por producto.
-                $soldByProduct = $lockedSale->products()->get()
-                    ->groupBy('id')
-                    ->map(fn ($rows) => (int) $rows->sum(fn ($p) => (int) $p->pivot->quantity));
-
-                $deliveredByProduct = $lockedSale->deliveries()
-                    ->where('status', Delivery::STATUS_DELIVERED)
-                    ->get()
-                    ->groupBy('product_id')
-                    ->map(fn ($rows) => (int) $rows->sum('quantity'));
-
-                $requestedByProduct = [];
-
                 foreach ($request->entregas as $deliveryData) {
                     $productId = $deliveryData['articulo_id'];
-                    $quantity  = (int) $deliveryData['cantidad'];
+                    $quantity = (int) $deliveryData['cantidad'];
 
-                    $requestedByProduct[$productId] = ($requestedByProduct[$productId] ?? 0) + $quantity;
+                    $pendingToDeliver = $this->deliveryService->remainingToDeliver($lockedSale, $productId);
 
-                    $sold             = (int) ($soldByProduct[$productId] ?? 0);
-                    $delivered        = (int) ($deliveredByProduct[$productId] ?? 0);
-                    $pendingToDeliver = $sold - $delivered;
-
-                    if ($requestedByProduct[$productId] > $pendingToDeliver) {
+                    if ($quantity > $pendingToDeliver) {
                         throw new \RuntimeException("No se puede entregar más de lo pendiente (pendiente: {$pendingToDeliver}).");
                     }
 
@@ -111,6 +94,8 @@ class DeliveryController extends Controller
                         $request->observaciones,
                         auth()->id(),
                     );
+
+                    $this->deliveryService->settlePending($lockedSale, $productId, $deliveryData['warehouse_id']);
                 }
             });
         } catch (\RuntimeException $e) {
@@ -122,7 +107,10 @@ class DeliveryController extends Controller
 
     public function markDelivered(Request $request, Delivery $delivery)
     {
-        $request->validate(['warehouse_id' => 'required|exists:warehouses,id']);
+        $request->validate([
+            'warehouse_id' => 'required|exists:warehouses,id',
+            'quantity' => 'nullable|integer|min:1',
+        ]);
 
         if ($delivery->sale && $delivery->sale->isCancelled()) {
             return back()->with('error', 'No se pueden entregar ítems de una venta cancelada.');
@@ -137,6 +125,7 @@ class DeliveryController extends Controller
                 $delivery,
                 $request->warehouse_id,
                 auth()->id(),
+                $request->filled('quantity') ? $request->integer('quantity') : null,
             );
         } catch (\RuntimeException $e) {
             return back()->with('error', $e->getMessage());
@@ -170,12 +159,7 @@ class DeliveryController extends Controller
 
     public function destroy(Delivery $delivery)
     {
-        DB::transaction(function () use ($delivery) {
-            if ($delivery->isDelivered()) {
-                $this->deliveryService->revert($delivery, 'Reversión por eliminación de entrega');
-            }
-            $delivery->delete();
-        });
+        $this->deliveryService->delete($delivery);
 
         return back()->with('success', 'Entrega eliminada exitosamente');
     }

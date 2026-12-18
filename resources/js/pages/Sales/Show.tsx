@@ -83,10 +83,10 @@ export default function Show({ factura, warehouses }: Props) {
         router.patch(route('deliveries.update-warehouse', deliveryId), { warehouse_id: warehouseId }, { preserveScroll: true });
     };
 
-    const marcarEntregada = (deliveryId: string, warehouseId: string | null) => {
+    const marcarEntregada = (deliveryId: string, warehouseId: string | null, quantity: number) => {
         if (!warehouseId) return;
         if (confirm('¿Confirmar entrega? Se descontará el stock del almacén seleccionado.')) {
-            router.post(route('deliveries.mark-delivered', deliveryId), { warehouse_id: warehouseId });
+            router.post(route('deliveries.mark-delivered', deliveryId), { warehouse_id: warehouseId, quantity });
         }
     };
 
@@ -302,7 +302,7 @@ export default function Show({ factura, warehouses }: Props) {
                                                                 variant="outline"
                                                                 size="sm"
                                                                 className="text-green-600 border-green-200 hover:bg-green-50"
-                                                                onClick={() => marcarEntregada(delivery.id, delivery.warehouse_id)}
+                                                                onClick={() => marcarEntregada(delivery.id, delivery.warehouse_id, delivery.quantity)}
                                                                 disabled={!delivery.warehouse_id}
                                                                 title="Marcar entregada"
                                                             >
