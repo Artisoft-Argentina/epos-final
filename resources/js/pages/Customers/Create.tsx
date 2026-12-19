@@ -1,29 +1,34 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
+import { FormField } from '@/components/form-field';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Combobox } from '@/components/ui/combobox';
-import { FormField } from '@/components/form-field';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { ChevronRight, Save, User, Building2, Phone, MapPin, Receipt, SlidersHorizontal } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
-import { useState, useEffect } from 'react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { Building2, ChevronRight, MapPin, Phone, Receipt, Save, SlidersHorizontal, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
-interface State { id: string; name: string; }
-interface City { id: string; name: string; state_id: string; }
-interface Props { states: State[]; cities: City[]; }
+interface State {
+    id: string;
+    name: string;
+}
+interface City {
+    id: string;
+    name: string;
+    state_id: string;
+}
+interface Props {
+    states: State[];
+    cities: City[];
+}
 
-const TAX_STATUS_OPTIONS = [
-    'Responsable Inscripto',
-    'Monotributo',
-    'Exento',
-    'Consumidor Final',
-];
+const TAX_STATUS_OPTIONS = ['Responsable Inscripto', 'Monotributo', 'Exento', 'Consumidor Final'];
 
 export default function Create({ states, cities }: Props) {
     const { data, setData, post, processing, errors } = useForm({
@@ -67,19 +72,18 @@ export default function Create({ states, cities }: Props) {
         <AppLayout>
             <Head title="Nuevo Cliente" />
             <div className="flex flex-col gap-6 p-6">
-
                 {/* Header */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
                     <div>
-                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
-                            <Link href={route('customers.index')} className="hover:text-primary transition-colors">
+                        <div className="mb-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+                            <Link href={route('customers.index')} className="transition-colors hover:text-primary">
                                 Clientes
                             </Link>
                             <ChevronRight className="size-3.5" />
-                            <span className="text-foreground font-medium">Nuevo Cliente</span>
+                            <span className="font-medium text-foreground">Nuevo Cliente</span>
                         </div>
                         <h1 className="text-2xl font-bold tracking-tight text-foreground">Nuevo Cliente</h1>
-                        <p className="text-sm text-muted-foreground mt-0.5">Completá los datos para registrar un nuevo cliente.</p>
+                        <p className="mt-0.5 text-sm text-muted-foreground">Completá los datos para registrar un nuevo cliente.</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <Link href={route('customers.index')}>
@@ -93,37 +97,36 @@ export default function Create({ states, cities }: Props) {
                 </div>
 
                 <form onSubmit={submit}>
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                         {/* Left column */}
-                        <div className="lg:col-span-2 flex flex-col gap-6">
-
+                        <div className="flex flex-col gap-6 lg:col-span-2">
                             {/* Identity */}
                             <Card className="gap-0 py-0">
                                 <CardHeader className="border-b border-border px-6 py-4">
                                     <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                                        {data.person_type === 'juridica'
-                                            ? <Building2 className="size-4 text-primary" />
-                                            : <User className="size-4 text-primary" />
-                                        }
+                                        {data.person_type === 'juridica' ? (
+                                            <Building2 className="size-4 text-primary" />
+                                        ) : (
+                                            <User className="size-4 text-primary" />
+                                        )}
                                         Identificación
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent className="px-6 py-5 grid grid-cols-1 md:grid-cols-2 gap-5">
-                                    <div className="md:col-span-2 space-y-2">
+                                <CardContent className="grid grid-cols-1 gap-5 px-6 py-5 md:grid-cols-2">
+                                    <div className="space-y-2 md:col-span-2">
                                         <Label>Tipo de Persona</Label>
                                         <div className="flex gap-6 pt-1">
                                             {(['fisica', 'juridica'] as const).map((type) => (
-                                                <label key={type} className="flex items-center gap-2.5 cursor-pointer group">
-                                                    <div className={cn(
-                                                        'size-4 rounded-full border-2 flex items-center justify-center transition-colors',
-                                                        data.person_type === type
-                                                            ? 'border-primary bg-primary'
-                                                            : 'border-input bg-card group-hover:border-primary/50'
-                                                    )}>
-                                                        {data.person_type === type && (
-                                                            <div className="size-1.5 rounded-full bg-white" />
+                                                <label key={type} className="group flex cursor-pointer items-center gap-2.5">
+                                                    <div
+                                                        className={cn(
+                                                            'flex size-4 items-center justify-center rounded-full border-2 transition-colors',
+                                                            data.person_type === type
+                                                                ? 'border-primary bg-primary'
+                                                                : 'border-input bg-card group-hover:border-primary/50',
                                                         )}
+                                                    >
+                                                        {data.person_type === type && <div className="size-1.5 rounded-full bg-white" />}
                                                     </div>
                                                     <input
                                                         type="radio"
@@ -141,7 +144,13 @@ export default function Create({ states, cities }: Props) {
                                         </div>
                                     </div>
 
-                                    <FormField label="Nombre / Razón Social" htmlFor="business_name" error={errors.business_name} required className="md:col-span-2">
+                                    <FormField
+                                        label="Nombre / Razón Social"
+                                        htmlFor="business_name"
+                                        error={errors.business_name}
+                                        required
+                                        className="md:col-span-2"
+                                    >
                                         <Input
                                             id="business_name"
                                             value={data.business_name}
@@ -204,15 +213,36 @@ export default function Create({ states, cities }: Props) {
                                         Contacto
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent className="px-6 py-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <CardContent className="grid grid-cols-1 gap-5 px-6 py-5 md:grid-cols-2">
                                     <FormField label="Teléfono" htmlFor="phone" error={errors.phone}>
-                                        <Input id="phone" type="tel" value={data.phone} onChange={(e) => setData('phone', e.target.value)} placeholder="Ej. 011 4444-5555" error={errors.phone} />
+                                        <Input
+                                            id="phone"
+                                            type="tel"
+                                            value={data.phone}
+                                            onChange={(e) => setData('phone', e.target.value)}
+                                            placeholder="Ej. 011 4444-5555"
+                                            error={errors.phone}
+                                        />
                                     </FormField>
                                     <FormField label="Celular" htmlFor="cellphone" error={errors.cellphone}>
-                                        <Input id="cellphone" type="tel" value={data.cellphone} onChange={(e) => setData('cellphone', e.target.value)} placeholder="Ej. 11 15-2222-3333" error={errors.cellphone} />
+                                        <Input
+                                            id="cellphone"
+                                            type="tel"
+                                            value={data.cellphone}
+                                            onChange={(e) => setData('cellphone', e.target.value)}
+                                            placeholder="Ej. 11 15-2222-3333"
+                                            error={errors.cellphone}
+                                        />
                                     </FormField>
                                     <FormField label="Email" htmlFor="email" error={errors.email} className="md:col-span-2">
-                                        <Input id="email" type="email" value={data.email} onChange={(e) => setData('email', e.target.value)} placeholder="correo@ejemplo.com" error={errors.email} />
+                                        <Input
+                                            id="email"
+                                            type="email"
+                                            value={data.email}
+                                            onChange={(e) => setData('email', e.target.value)}
+                                            placeholder="correo@ejemplo.com"
+                                            error={errors.email}
+                                        />
                                     </FormField>
                                 </CardContent>
                             </Card>
@@ -225,18 +255,47 @@ export default function Create({ states, cities }: Props) {
                                         Domicilio
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent className="px-6 py-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <CardContent className="grid grid-cols-1 gap-5 px-6 py-5 md:grid-cols-2">
                                     <FormField label="Dirección" htmlFor="address" error={errors.address} className="md:col-span-2">
-                                        <Input id="address" value={data.address} onChange={(e) => setData('address', e.target.value)} placeholder="Calle, Número, Piso, Depto" error={errors.address} />
+                                        <Input
+                                            id="address"
+                                            value={data.address}
+                                            onChange={(e) => setData('address', e.target.value)}
+                                            placeholder="Calle, Número, Piso, Depto"
+                                            error={errors.address}
+                                        />
                                     </FormField>
                                     <FormField label="Provincia" error={errors.state_id}>
-                                        <Combobox options={stateOptions} value={data.state_id} onValueChange={(v) => setData('state_id', v)} placeholder="Seleccionar provincia..." searchPlaceholder="Buscar provincia..." emptyMessage="No se encontró la provincia." error={errors.state_id} />
+                                        <Combobox
+                                            options={stateOptions}
+                                            value={data.state_id}
+                                            onValueChange={(v) => setData('state_id', v)}
+                                            placeholder="Seleccionar provincia..."
+                                            searchPlaceholder="Buscar provincia..."
+                                            emptyMessage="No se encontró la provincia."
+                                            error={errors.state_id}
+                                        />
                                     </FormField>
                                     <FormField label="Localidad" error={errors.city_id}>
-                                        <Combobox options={cityOptions} value={data.city_id} onValueChange={(v) => setData('city_id', v)} placeholder="Seleccionar localidad..." searchPlaceholder="Buscar localidad..." emptyMessage="No se encontró la localidad." disabled={!data.state_id} error={errors.city_id} />
+                                        <Combobox
+                                            options={cityOptions}
+                                            value={data.city_id}
+                                            onValueChange={(v) => setData('city_id', v)}
+                                            placeholder="Seleccionar localidad..."
+                                            searchPlaceholder="Buscar localidad..."
+                                            emptyMessage="No se encontró la localidad."
+                                            disabled={!data.state_id}
+                                            error={errors.city_id}
+                                        />
                                     </FormField>
                                     <FormField label="Código Postal" htmlFor="zip_code" error={errors.zip_code}>
-                                        <Input id="zip_code" value={data.zip_code} onChange={(e) => setData('zip_code', e.target.value)} placeholder="Ej. 1000" error={errors.zip_code} />
+                                        <Input
+                                            id="zip_code"
+                                            value={data.zip_code}
+                                            onChange={(e) => setData('zip_code', e.target.value)}
+                                            placeholder="Ej. 1000"
+                                            error={errors.zip_code}
+                                        />
                                     </FormField>
                                 </CardContent>
                             </Card>
@@ -244,7 +303,6 @@ export default function Create({ states, cities }: Props) {
 
                         {/* Right column */}
                         <div className="flex flex-col gap-6">
-
                             {/* Tax */}
                             <Card className="gap-0 py-0">
                                 <CardHeader className="border-b border-border px-6 py-4">
@@ -261,7 +319,9 @@ export default function Create({ states, cities }: Props) {
                                             </SelectTrigger>
                                             <SelectContent>
                                                 {TAX_STATUS_OPTIONS.map((o) => (
-                                                    <SelectItem key={o} value={o}>{o}</SelectItem>
+                                                    <SelectItem key={o} value={o}>
+                                                        {o}
+                                                    </SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
@@ -277,20 +337,17 @@ export default function Create({ states, cities }: Props) {
                                         Comercial
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent className="px-6 py-5 flex flex-col gap-5">
+                                <CardContent className="flex flex-col gap-5 px-6 py-5">
                                     <div className="flex items-center justify-between">
                                         <div>
                                             <p className="text-sm font-medium text-foreground">Estado</p>
-                                            <p className="text-xs text-muted-foreground mt-0.5">Habilita al cliente para operar</p>
+                                            <p className="mt-0.5 text-xs text-muted-foreground">Habilita al cliente para operar</p>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <Badge variant={data.active ? 'success' : 'secondary'} dot>
                                                 {data.active ? 'Activo' : 'Inactivo'}
                                             </Badge>
-                                            <Switch
-                                                checked={data.active}
-                                                onCheckedChange={(v) => setData('active', v)}
-                                            />
+                                            <Switch checked={data.active} onCheckedChange={(v) => setData('active', v)} />
                                         </div>
                                     </div>
                                     <FormField label="Observaciones internas" htmlFor="notes" error={errors.notes}>
