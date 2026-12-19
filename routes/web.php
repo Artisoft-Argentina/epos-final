@@ -131,10 +131,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('almacenes', [\App\Http\Controllers\WarehouseController::class, 'index'])->name('almacenes.index')->middleware('can:almacenes.index');
     Route::get('almacenes/create', [\App\Http\Controllers\WarehouseController::class, 'create'])->name('almacenes.create')->middleware('can:almacenes.create');
     Route::post('almacenes', [\App\Http\Controllers\WarehouseController::class, 'store'])->name('almacenes.store')->middleware('can:almacenes.store');
-    Route::get('almacenes/{almacene}', [\App\Http\Controllers\WarehouseController::class, 'show'])->name('almacenes.show')->middleware('can:almacenes.show');
-    Route::get('almacenes/{almacene}/edit', [\App\Http\Controllers\WarehouseController::class, 'edit'])->name('almacenes.edit')->middleware('can:almacenes.edit');
-    Route::put('almacenes/{almacene}', [\App\Http\Controllers\WarehouseController::class, 'update'])->name('almacenes.update')->middleware('can:almacenes.update');
-    Route::delete('almacenes/{almacene}', [\App\Http\Controllers\WarehouseController::class, 'destroy'])->name('almacenes.destroy')->middleware('can:almacenes.destroy');
+    Route::get('almacenes/{almacen}', [\App\Http\Controllers\WarehouseController::class, 'show'])->name('almacenes.show')->middleware('can:almacenes.show');
+    Route::get('almacenes/{almacen}/edit', [\App\Http\Controllers\WarehouseController::class, 'edit'])->name('almacenes.edit')->middleware('can:almacenes.edit');
+    Route::put('almacenes/{almacen}', [\App\Http\Controllers\WarehouseController::class, 'update'])->name('almacenes.update')->middleware('can:almacenes.update');
+    Route::delete('almacenes/{almacen}', [\App\Http\Controllers\WarehouseController::class, 'destroy'])->name('almacenes.destroy')->middleware('can:almacenes.destroy');
 
     // Puntos de venta
     Route::get('puntos-venta', [\App\Http\Controllers\PointOfSaleController::class, 'index'])->name('puntos-venta.index')->middleware('can:puntos-venta.index');

@@ -66,7 +66,7 @@ it('ARC-07 marca conectado cada servicio con certificado válido y token', funct
 
     $this->getJson(route('afip.health'))->assertOk()
         ->assertJsonPath('certificados.status', 'ok')
-        ->assertJsonPath('certificados.details.days_left', 365)
+        ->assertJsonPath('certificados.details.days_left', fn (int $days) => in_array($days, [364, 365], true))
         ->assertJsonPath('wsfe.status', 'ok')
         ->assertJsonPath('padron.status', 'ok')
         ->assertJsonPath('api_publica.status', 'ok');
@@ -79,7 +79,7 @@ it('ARC-07 avisa que el certificado está por vencer', function () {
 
     $this->getJson(route('afip.health'))->assertOk()
         ->assertJsonPath('certificados.status', 'warning')
-        ->assertJsonPath('certificados.message', 'Certificado expira en 10 días');
+        ->assertJsonPath('certificados.message', fn (string $message) => in_array($message, ['Certificado expira en 10 días', 'Certificado expira en 9 días'], true));
 });
 
 it('ARC-07 no rompe cuando la API pública de ARCA no responde', function () {

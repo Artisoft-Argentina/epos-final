@@ -14,17 +14,20 @@ class MovimientoController extends Controller
      */
     public function index(Product $product)
     {
-        $stock = Stock::where('product_id', $product->id)->first();
+        $stocks = Stock::where('product_id', $product->id)->get();
+        $stock = $stocks->first();
 
         $calculatedQuantity = 0;
 
         if ($stock) {
-            $movements = $stock->movements()
+            $movements = StockMovement::whereIn('stock_id', $stocks->pluck('id'))
                 ->with(['user', 'referenceable'])
                 ->orderBy('created_at', 'desc')
                 ->paginate(20);
 
-            $calculatedQuantity = $stock->calculatedQuantity();
+            $calculatedQuantity = $stocks->sum(fn (Stock $each) => $each->calculatedQuantity());
+            // El stock del artículo es la suma de todos sus almacenes.
+            $stock->quantity = $stocks->sum('quantity');
         } else {
             $movements = StockMovement::whereNull('id')->paginate(20);
         }
@@ -32,13 +35,13 @@ class MovimientoController extends Controller
         $from = request('from', 'products'); // 'products' | 'inventarios'
 
         return Inertia::render('Inventarios/Movimientos', [
-            'articulo'       => $product->load(['category', 'brand']),
-            'inventario'     => $stock,
-            'movimientos'    => $movements,
+            'articulo' => $product->load(['category', 'brand']),
+            'inventario' => $stock,
+            'movimientos' => $movements,
             'stockCalculado' => $calculatedQuantity,
-            'tipos'          => StockMovement::TYPES,
-            'backUrl'        => $from === 'inventarios' ? route('inventarios.index') : route('products.index'),
-            'backLabel'      => $from === 'inventarios' ? 'Inventarios' : 'Productos',
+            'tipos' => StockMovement::TYPES,
+            'backUrl' => $from === 'inventarios' ? route('inventarios.index') : route('products.index'),
+            'backLabel' => $from === 'inventarios' ? 'Inventarios' : 'Productos',
         ]);
     }
 }
