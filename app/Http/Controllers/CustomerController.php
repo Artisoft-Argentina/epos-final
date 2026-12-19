@@ -60,9 +60,7 @@ class CustomerController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate($this->rules($request));
-
-        Customer::create($request->all());
+        Customer::create($request->validate($this->rules($request)));
 
         return redirect()->route('customers.index')
             ->with('success', 'Cliente creado correctamente.');
@@ -79,9 +77,7 @@ class CustomerController extends Controller
 
     public function update(Request $request, Customer $customer)
     {
-        $request->validate($this->rules($request));
-
-        $customer->update($request->all());
+        $customer->update($request->validate($this->rules($request)));
 
         return redirect()->route('customers.index')
             ->with('success', 'Cliente actualizado correctamente.');

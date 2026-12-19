@@ -8,6 +8,7 @@ use App\Models\Quote;
 use App\Services\QuoteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class QuoteController extends Controller
@@ -31,7 +32,7 @@ class QuoteController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'customer_id' => 'required|exists:customers,id',
+            'customer_id' => ['required', Rule::exists('customers', 'id')->where('active', true)->whereNull('deleted_at')],
             'articulos' => 'required|array|min:1',
             'articulos.*.articulo_id' => 'required|exists:products,id',
             'articulos.*.cantidad' => 'required|integer|min:1',
