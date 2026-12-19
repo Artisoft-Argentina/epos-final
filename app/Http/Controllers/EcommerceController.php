@@ -11,7 +11,7 @@ class EcommerceController extends Controller
 {
     public function index()
     {
-        $articulos = Product::published()
+        $articulos = Product::onSale()
             ->with(['category', 'brand', 'priceLists', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
             ->paginate(12)
             ->through(fn (Product $product) => $product->exposeEcommercePrice());
@@ -23,12 +23,12 @@ class EcommerceController extends Controller
 
     public function show(Product $articulo)
     {
-        abort_unless($articulo->published, 404);
+        abort_unless($articulo->isOnSale(), 404);
 
         $articulo->load(['category', 'brand', 'priceLists', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
             ->exposeEcommercePrice();
 
-        $relacionados = Product::published()
+        $relacionados = Product::onSale()
             ->with(['priceLists', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
             ->where('category_id', $articulo->category_id)
             ->where('id', '!=', $articulo->id)
@@ -43,7 +43,7 @@ class EcommerceController extends Controller
 
     public function addToCart(Request $request, Product $articulo)
     {
-        abort_unless($articulo->published, 404);
+        abort_unless($articulo->isOnSale(), 404);
 
         $request->validate(['quantity' => 'required|integer|min:1']);
 
