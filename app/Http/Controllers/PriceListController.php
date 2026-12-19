@@ -27,7 +27,7 @@ class PriceListController extends Controller
     {
         $validated = $request->validate($this->rules());
 
-        $validated['default_pos']       = $request->boolean('default_pos');
+        $validated['default_pos'] = $request->boolean('default_pos');
         $validated['default_ecommerce'] = $request->boolean('default_ecommerce');
 
         DB::transaction(function () use ($validated, $request) {
@@ -63,25 +63,25 @@ class PriceListController extends Controller
                     ->first();
 
                 $price = $pivot ? (float) $pivot->pivot->price : 0.0;
-                $cost  = (float) $product->cost;
+                $cost = (float) $product->cost;
 
                 return [
-                    'id'             => $product->id,
-                    'sku'            => $product->sku,
-                    'name'           => $product->name,
-                    'category'       => $product->category?->name,
-                    'brand'          => $product->brand?->name,
-                    'cost'           => $cost,
-                    'price'          => $price,
-                    'is_manual'      => $pivot ? (bool) $pivot->pivot->is_manual : false,
+                    'id' => $product->id,
+                    'sku' => $product->sku,
+                    'name' => $product->name,
+                    'category' => $product->category?->name,
+                    'brand' => $product->brand?->name,
+                    'cost' => $cost,
+                    'price' => $price,
+                    'is_manual' => $pivot ? (bool) $pivot->pivot->is_manual : false,
                     'margin_percent' => $cost > 0 ? round(($price - $cost) / $cost * 100, 2) : 0,
                 ];
             });
 
         return Inertia::render('PriceLists/Show', [
             'priceList' => $priceList,
-            'products'  => $products,
-            'filters'   => $request->only(['search']),
+            'products' => $products,
+            'filters' => $request->only(['search']),
         ]);
     }
 
@@ -89,7 +89,7 @@ class PriceListController extends Controller
     {
         $validated = $request->validate($this->rules());
 
-        $validated['default_pos']       = $request->boolean('default_pos');
+        $validated['default_pos'] = $request->boolean('default_pos');
         $validated['default_ecommerce'] = $request->boolean('default_ecommerce');
 
         $previousPercentage = (float) $priceList->percentage;
@@ -170,7 +170,7 @@ class PriceListController extends Controller
     {
         $validated = $request->validate([
             'product_id' => 'required|exists:products,id',
-            'price'      => 'required|numeric|min:0',
+            'price' => 'required|numeric|min:0',
         ]);
 
         $product = Product::findOrFail($validated['product_id']);
@@ -182,10 +182,10 @@ class PriceListController extends Controller
     private function rules(): array
     {
         return [
-            'name'              => 'required|string|max:255',
-            'percentage'        => 'required|numeric',
-            'pricing_strategy'  => 'required|in:list,product',
-            'default_pos'       => 'nullable|boolean',
+            'name' => 'required|string|max:255',
+            'percentage' => 'required|numeric',
+            'pricing_strategy' => 'required|in:list,product',
+            'default_pos' => 'nullable|boolean',
             'default_ecommerce' => 'nullable|boolean',
         ];
     }
