@@ -47,6 +47,8 @@ No hay baja: un cliente se **desactiva**, nunca se elimina.
 falta algo, vuelve al formulario marcando los campos y no guarda. Las ventas siguientes usan los datos nuevos;
 las anteriores conservan los suyos (la venta guarda el CUIT o DNI en `tax_id`).
 
+En el alta, **Buscar en ARCA** completa los datos fiscales a partir del CUIT o DNI ([facturacion-arca.md](facturacion-arca.md), `ARC-08`).
+
 La lista busca por razón social, nombre de fantasía, CUIT, DNI, email y teléfono (sin distinguir mayúsculas), y
 filtra por activo y por condición IVA. Muestra tres indicadores: total, activos y nuevos del mes.
 
@@ -101,7 +103,6 @@ tienda online se crean solos al comprar ([ecommerce.md](ecommerce.md)).
 |---|---|
 | **El CUIT no es único** | La validación no revisa duplicados: se pueden crear dos clientes con el mismo CUIT o DNI. Ver SCRUM-31 |
 | **Un cliente inactivo se puede elegir en una venta** (`CLI-05`) | La pantalla del POS recibe todos los clientes (`Customer::all()`), activos o no |
-| **La consulta de CUIT por ARCA no está conectada** | La ruta que completaría los datos fiscales apunta a un método que no existe y ninguna pantalla la llama. Ver [facturacion-arca.md](facturacion-arca.md#gaps-conocidos) (`ARC-08`) |
 | **El alta y la edición usan `$request->all()`** | Contra la convención (`validated()`): hoy solo está acotado por el `$fillable` del modelo, que incluye `credit` |
 | **La condición IVA es un texto libre** | `tax_status` acepta cualquier cadena de hasta 50 caracteres; el cálculo de la letra reconoce los textos del formulario y los códigos `RI/MO/EX/CF` |
 | **El crédito es informativo** y **el cliente no ve su saldo** | Ver [ventas.md](ventas.md#gaps-conocidos) |

@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\City;
 use App\Models\Customer;
 use App\Models\State;
+use App\Services\AfipService;
 use App\Traits\HasToastNotifications;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -226,6 +228,40 @@ class CustomerController extends Controller
                     'balance' => $balance,
                 ];
             });
+    }
+
+    /**
+     * Completa los datos fiscales de un cliente con lo que ARCA informa de su CUIT o DNI.
+     */
+    public function consultarCuit(Request $request, AfipService $afip): JsonResponse
+    {
+        $request->validate(['cuit' => 'required|string|max:13']);
+
+        $result = $afip->consultarDatosFiscales($request->string('cuit')->toString());
+
+        if (! ($result['success'] ?? false)) {
+            return response()->json(['success' => false, 'error' => $result['error'] ?? 'No se encontraron datos para ese CUIT.'], 422);
+        }
+
+        $data = $result['data'];
+        $state = filled($data['provincia'] ?? null)
+            ? State::query()->whereRaw('LOWER(name) = ?', [mb_strtolower($data['provincia'])])->first()
+            : null;
+        $city = $state && filled($data['localidad'] ?? null)
+            ? City::query()->where('state_id', $state->id)->whereRaw('LOWER(name) = ?', [mb_strtolower($data['localidad'])])->first()
+            : null;
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'business_name' => $data['razonsocial'] ?? '',
+                'address' => $data['direccion'] ?? '',
+                'zip_code' => $data['codigopostal'] ?? '',
+                'tax_status' => $data['condicioniva'] ?? '',
+                'state_id' => $state?->id,
+                'city_id' => $city?->id,
+            ],
+        ]);
     }
 
     private function rules(Request $request): array

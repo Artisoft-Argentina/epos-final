@@ -81,6 +81,18 @@ servicio" (paso 4 del asistente).
 caché y en archivo durante **11 horas** y se reutiliza; cuando vence, se pide otro. Si cambian el CUIT o el
 ambiente, el token guardado se descarta. Instalar un certificado nuevo también borra los tokens.
 
+## Flujo 2b: Consultar un CUIT
+
+En el alta de un cliente, el botón **Buscar en ARCA** (`POST /afip/consultar-cuit`, `ARC-08`) toma el CUIT (o el DNI,
+si es una persona física sin CUIT) y completa razón social, domicilio, código postal, condición IVA, provincia y
+localidad. Pueden usarlo los roles con `afip.consultar-cuit` (administrador y vendedor).
+
+- Consulta primero el padrón público de ARCA (con la verificación SSL activa) y, si no responde, el servicio
+  autenticado con el certificado de la empresa.
+- Acepta 11 dígitos (CUIT) u 8 (DNI); otra cosa se rechaza sin consultar.
+- Si ARCA no encuentra el número o no responde, avisa y deja cargar los datos a mano. No guarda nada: solo completa
+  el formulario.
+
 ## Flujo 3: Autorizar una venta
 
 Botón "Autorizar AFIP" en la lista de ventas (solo si la venta no tiene CAE ni está cancelada) →
@@ -151,7 +163,6 @@ El bot de Telegram y el asistente de IA pueden autorizar una factura (`Authorize
 
 | Qué | Detalle |
 |---|---|
-| **La consulta de CUIT no está conectada** | La ruta `POST /afip/consultar-cuit` (`afip.consultar-cuit`) apunta a `CustomerController@consultarCuit`, que **no existe**, y ninguna pantalla la usa. `AfipService::consultarDatosFiscales()` está implementado pero sin llamadores. `ARC-08` describe una función que hoy no funciona. Además, esa consulta devuelve claves en español (`razonsocial`, `condicioniva`) y desactiva la verificación SSL de la API pública |
 | **Sin notas de crédito ni de débito** | Solo se emiten facturas A, B y C. Una factura autorizada no se puede anular ni corregir |
 | **Solo productos, solo pesos** | Concepto fijo en 1 (no servicios) y moneda `PES` |
 | **El token se renueva al vencer, no por agenda** | Se pide uno nuevo cuando se agotan las 11 h de caché. Ver SCRUM-61 |
