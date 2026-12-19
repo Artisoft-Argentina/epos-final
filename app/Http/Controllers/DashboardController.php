@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\DashboardExport;
 use App\Models\Customer;
 use App\Models\Sale;
-use App\Exports\DashboardExport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,11 +16,11 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $fechaInicio = $request->get('fecha_inicio', Carbon::now()->startOfMonth()->format('Y-m-d'));
-        $fechaFin    = $request->get('fecha_fin', Carbon::now()->endOfMonth()->format('Y-m-d'));
+        $fechaFin = $request->get('fecha_fin', Carbon::now()->endOfMonth()->format('Y-m-d'));
 
-        $totalVentas    = Sale::notCancelled()->whereDate('date', '>=', $fechaInicio)->whereDate('date', '<=', $fechaFin)->sum('total');
+        $totalVentas = Sale::notCancelled()->whereDate('date', '>=', $fechaInicio)->whereDate('date', '<=', $fechaFin)->sum('total');
         $clientesNuevos = Customer::whereDate('created_at', '>=', $fechaInicio)->whereDate('created_at', '<=', $fechaFin)->count();
-        $ventasDelMes   = $totalVentas;
+        $ventasDelMes = $totalVentas;
 
         $facturasImpagas = Sale::whereDate('date', '>=', $fechaInicio)
             ->whereDate('date', '<=', $fechaFin)
@@ -28,7 +28,7 @@ class DashboardController extends Controller
             ->with('payments')
             ->get();
 
-        $saldoImpagas = $facturasImpagas->sum(fn($s) => $s->total - $s->payments->sum('amount'));
+        $saldoImpagas = $facturasImpagas->sum(fn ($s) => $s->total - $s->payments->sum('amount'));
 
         $productosVendidos = DB::table('sale_products')
             ->join('products', 'sale_products.product_id', '=', 'products.id')
@@ -58,24 +58,24 @@ class DashboardController extends Controller
             ->get();
 
         return Inertia::render('dashboard', [
-            'totalVentas'        => $totalVentas,
-            'clientesNuevos'     => $clientesNuevos,
-            'ventasDelMes'       => $ventasDelMes,
-            'saldoImpagas'       => $saldoImpagas,
-            'productosVendidos'  => $productosVendidos,
-            'ventasPorDia'       => $ventasPorDia,
-            'ventasPorVendedor'  => $ventasPorVendedor,
-            'fechaInicio'        => $fechaInicio,
-            'fechaFin'           => $fechaFin,
+            'totalVentas' => $totalVentas,
+            'clientesNuevos' => $clientesNuevos,
+            'ventasDelMes' => $ventasDelMes,
+            'saldoImpagas' => $saldoImpagas,
+            'productosVendidos' => $productosVendidos,
+            'ventasPorDia' => $ventasPorDia,
+            'ventasPorVendedor' => $ventasPorVendedor,
+            'fechaInicio' => $fechaInicio,
+            'fechaFin' => $fechaFin,
         ]);
     }
 
     public function exportExcel(Request $request)
     {
         $fechaInicio = $request->get('fecha_inicio', Carbon::now()->startOfMonth()->format('Y-m-d'));
-        $fechaFin    = $request->get('fecha_fin', Carbon::now()->endOfMonth()->format('Y-m-d'));
+        $fechaFin = $request->get('fecha_fin', Carbon::now()->endOfMonth()->format('Y-m-d'));
 
-        $totalVentas    = Sale::notCancelled()->whereDate('date', '>=', $fechaInicio)->whereDate('date', '<=', $fechaFin)->sum('total');
+        $totalVentas = Sale::notCancelled()->whereDate('date', '>=', $fechaInicio)->whereDate('date', '<=', $fechaFin)->sum('total');
         $clientesNuevos = Customer::whereDate('created_at', '>=', $fechaInicio)->whereDate('created_at', '<=', $fechaFin)->count();
 
         $facturasImpagas = Sale::whereDate('date', '>=', $fechaInicio)
@@ -84,7 +84,7 @@ class DashboardController extends Controller
             ->with('payments')
             ->get();
 
-        $saldoImpagas = $facturasImpagas->sum(fn($s) => $s->total - $s->payments->sum('amount'));
+        $saldoImpagas = $facturasImpagas->sum(fn ($s) => $s->total - $s->payments->sum('amount'));
 
         $productosVendidos = DB::table('sale_products')
             ->join('products', 'sale_products.product_id', '=', 'products.id')
@@ -116,6 +116,6 @@ class DashboardController extends Controller
         $data = compact('totalVentas', 'clientesNuevos', 'saldoImpagas', 'productosVendidos', 'ventasPorDia', 'ventasPorVendedor');
         $data['ventasDelMes'] = $totalVentas;
 
-        return Excel::download(new DashboardExport($data), 'reporte-dashboard-' . $fechaInicio . '-' . $fechaFin . '.xlsx');
+        return Excel::download(new DashboardExport($data), 'reporte-dashboard-'.$fechaInicio.'-'.$fechaFin.'.xlsx');
     }
 }
