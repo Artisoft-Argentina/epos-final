@@ -5,7 +5,7 @@ El formulario de tarjeta es de MercadoPago y no se abre en los tests. Los result
 | Código | Prioridad | Quién | Flujo | Qué tiene que pasar | Rutas | Prueba |
 |---|---|---|---|---|---|---|
 | TIE-01 | Crítica | Visitante | Sumar un artículo al carrito | El carrito lo muestra sin pedir que inicie sesión | shop.show, cart.add, cart.index | Navegador |
-| TIE-02 | Alta | Visitante | Recorrer el catálogo | No aparecen los artículos sin publicar | shop.index | Navegador |
+| TIE-02 | Alta | Visitante | Recorrer el catálogo | No aparecen los artículos sin publicar | shop.index | Feature |
 | TIE-03 | Crítica | Cliente | Revisar el pedido antes de pagar | El resumen coincide con el carrito | checkout.index | Navegador |
 | TIE-04 | Crítica | Cliente | Iniciar sesión con artículos en el carrito | Entra y conserva el carrito | POST login, cart.index | Navegador |
 | TIE-05 | Crítica | Visitante | Ver los precios | El listado y la ficha muestran el precio de la lista de la tienda | shop.index, shop.show | Navegador |
