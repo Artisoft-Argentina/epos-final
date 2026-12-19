@@ -23,7 +23,7 @@ class EmpresaController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'tax_id' => 'nullable|integer',
             'business_name' => 'nullable|string|max:255',
             'address' => 'nullable|string|max:255',
@@ -52,7 +52,7 @@ class EmpresaController extends Controller
             'default_ecommerce_point_of_sale_id' => 'nullable|exists:points_of_sale,id',
         ]);
 
-        $data = $request->except(['logo', 'cert_file', 'key_file']);
+        $data = collect($validated)->except(['logo', 'cert_file', 'key_file'])->all();
 
         if ($request->hasFile('logo')) {
             $data['logo'] = $request->file('logo')->store('logos', 'public');

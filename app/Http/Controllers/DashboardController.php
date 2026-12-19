@@ -44,7 +44,7 @@ class DashboardController extends Controller
 
         $ventasPorDia = Sale::notCancelled()->whereDate('date', '>=', $fechaInicio)
             ->whereDate('date', '<=', $fechaFin)
-            ->select(DB::raw('date::date as dia'), DB::raw('SUM(total) as total_dia'))
+            ->select(DB::raw('DATE(date) as dia'), DB::raw('SUM(total) as total_dia'))
             ->groupBy('dia')
             ->orderBy('dia')
             ->get();
@@ -100,7 +100,7 @@ class DashboardController extends Controller
 
         $ventasPorDia = Sale::notCancelled()->whereDate('date', '>=', $fechaInicio)
             ->whereDate('date', '<=', $fechaFin)
-            ->select(DB::raw('date::date as dia'), DB::raw('SUM(total) as total_dia'))
+            ->select(DB::raw('DATE(date) as dia'), DB::raw('SUM(total) as total_dia'))
             ->groupBy('dia')
             ->orderBy('dia')
             ->get();

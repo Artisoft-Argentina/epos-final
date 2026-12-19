@@ -62,6 +62,11 @@ class PointOfSale extends Model
         return $this->belongsTo(Warehouse::class);
     }
 
+    public function users()
+    {
+        return $this->hasMany(User::class);
+    }
+
     public function sales()
     {
         return $this->hasMany(Sale::class);

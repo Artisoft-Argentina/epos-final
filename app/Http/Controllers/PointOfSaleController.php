@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PointOfSale;
+use App\Models\Setting;
 use App\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -72,6 +73,10 @@ class PointOfSaleController extends Controller
             'active' => 'boolean',
         ]);
 
+        if ($puntoVenta->is_default && (! ($data['is_default'] ?? false) || ! ($data['active'] ?? true))) {
+            return back()->with('error', 'El punto de venta predeterminado no se puede desmarcar ni desactivar. Marcá otro como predeterminado primero.');
+        }
+
         $puntoVenta->update($data);
 
         return redirect()->route('puntos-venta.index')->with('success', 'Punto de venta actualizado exitosamente');
@@ -81,6 +86,14 @@ class PointOfSaleController extends Controller
     {
         if ($puntoVenta->is_default) {
             return back()->with('error', 'No se puede eliminar el punto de venta por defecto. Asigná otro como default antes.');
+        }
+
+        if ($puntoVenta->users()->exists()) {
+            return back()->with('error', 'No se puede eliminar un punto de venta con vendedores asignados.');
+        }
+
+        if (Setting::query()->where('default_ecommerce_point_of_sale_id', $puntoVenta->id)->exists()) {
+            return back()->with('error', 'No se puede eliminar el punto de venta que usa la tienda online.');
         }
 
         if ($puntoVenta->sales()->exists()) {
@@ -94,7 +107,9 @@ class PointOfSaleController extends Controller
 
     public function setActive(Request $request)
     {
-        $request->validate(['point_of_sale_id' => 'required|exists:points_of_sale,id']);
+        $request->validate([
+            'point_of_sale_id' => ['required', Rule::exists('points_of_sale', 'id')->where('active', true)->whereNull('deleted_at')],
+        ]);
         session(['active_point_of_sale_id' => $request->input('point_of_sale_id')]);
 
         return back()->with('success', 'Punto de venta activo actualizado.');
