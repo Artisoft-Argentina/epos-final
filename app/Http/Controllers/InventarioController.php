@@ -25,12 +25,13 @@ class InventarioController extends Controller
 
         $inventarios = $query->get()->map(function ($stock) {
             $stock->calculated_quantity = $stock->calculatedQuantity();
+
             return $stock;
         });
 
         return Inertia::render('Inventarios/Index', [
-            'inventarios'           => $inventarios,
-            'warehouses'            => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(),
+            'inventarios' => $inventarios,
+            'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(),
             'selected_warehouse_id' => $warehouseId,
         ]);
     }
@@ -38,7 +39,7 @@ class InventarioController extends Controller
     public function create()
     {
         return Inertia::render('Inventarios/Create', [
-            'articulos'  => Product::all(),
+            'articulos' => Product::all(),
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(),
         ]);
     }
@@ -46,8 +47,8 @@ class InventarioController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'quantity'     => 'required|integer|min:0',
-            'product_id'   => 'required|exists:products,id',
+            'quantity' => 'required|integer|min:0',
+            'product_id' => 'required|exists:products,id',
             'warehouse_id' => 'nullable|exists:warehouses,id',
         ]);
 
@@ -72,14 +73,14 @@ class InventarioController extends Controller
     {
         return Inertia::render('Inventarios/Edit', [
             'inventario' => $inventario,
-            'articulos'  => Product::all(),
+            'articulos' => Product::all(),
         ]);
     }
 
     public function update(Request $request, Stock $inventario)
     {
         $request->validate([
-            'quantity'   => 'required|integer|min:0',
+            'quantity' => 'required|integer|min:0',
             'product_id' => 'required|exists:products,id',
         ]);
 
@@ -91,12 +92,12 @@ class InventarioController extends Controller
         if ($diff > 0) {
             $this->movimientoService->registrar(
                 $inventario, StockMovement::TYPE_ADJUSTMENT_ENTRY,
-                $diff, null, null, 'Ajuste manual de inventario (+' . $diff . ')'
+                $diff, null, null, 'Ajuste manual de inventario (+'.$diff.')'
             );
         } elseif ($diff < 0) {
             $this->movimientoService->registrar(
                 $inventario, StockMovement::TYPE_ADJUSTMENT_EXIT,
-                abs($diff), null, null, 'Ajuste manual de inventario (' . $diff . ')'
+                abs($diff), null, null, 'Ajuste manual de inventario ('.$diff.')'
             );
         }
 
@@ -114,7 +115,7 @@ class InventarioController extends Controller
     {
         $request->validate([
             'quantity' => 'required|integer|not_in:0',
-            'reason'   => 'required|string|max:255',
+            'reason' => 'required|string|max:255',
         ]);
 
         $quantity = (int) $request->quantity;
@@ -149,13 +150,13 @@ class InventarioController extends Controller
             // Faltan unidades en la columna materializada
             $this->movimientoService->registrar(
                 $inventario, StockMovement::TYPE_RECONCILIATION_ENTRY,
-                $diff, null, null, 'Conciliación: ajuste positivo de ' . $diff . ' unidades'
+                $diff, null, null, 'Conciliación: ajuste positivo de '.$diff.' unidades'
             );
         } else {
             // Sobran unidades en la columna materializada
             $this->movimientoService->registrar(
                 $inventario, StockMovement::TYPE_RECONCILIATION_EXIT,
-                abs($diff), null, null, 'Conciliación: ajuste negativo de ' . abs($diff) . ' unidades'
+                abs($diff), null, null, 'Conciliación: ajuste negativo de '.abs($diff).' unidades'
             );
         }
 
@@ -177,12 +178,12 @@ class InventarioController extends Controller
             if ($diff > 0) {
                 $this->movimientoService->registrar(
                     $stock, StockMovement::TYPE_RECONCILIATION_ENTRY,
-                    $diff, null, null, 'Conciliación masiva: ajuste positivo de ' . $diff . ' unidades'
+                    $diff, null, null, 'Conciliación masiva: ajuste positivo de '.$diff.' unidades'
                 );
             } else {
                 $this->movimientoService->registrar(
                     $stock, StockMovement::TYPE_RECONCILIATION_EXIT,
-                    abs($diff), null, null, 'Conciliación masiva: ajuste negativo de ' . abs($diff) . ' unidades'
+                    abs($diff), null, null, 'Conciliación masiva: ajuste negativo de '.abs($diff).' unidades'
                 );
             }
 

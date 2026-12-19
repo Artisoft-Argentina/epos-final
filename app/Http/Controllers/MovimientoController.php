@@ -32,13 +32,13 @@ class MovimientoController extends Controller
         $from = request('from', 'products'); // 'products' | 'inventarios'
 
         return Inertia::render('Inventarios/Movimientos', [
-            'articulo'       => $product->load(['category', 'brand']),
-            'inventario'     => $stock,
-            'movimientos'    => $movements,
+            'articulo' => $product->load(['category', 'brand']),
+            'inventario' => $stock,
+            'movimientos' => $movements,
             'stockCalculado' => $calculatedQuantity,
-            'tipos'          => StockMovement::TYPES,
-            'backUrl'        => $from === 'inventarios' ? route('inventarios.index') : route('products.index'),
-            'backLabel'      => $from === 'inventarios' ? 'Inventarios' : 'Productos',
+            'tipos' => StockMovement::TYPES,
+            'backUrl' => $from === 'inventarios' ? route('inventarios.index') : route('products.index'),
+            'backLabel' => $from === 'inventarios' ? 'Inventarios' : 'Productos',
         ]);
     }
 }

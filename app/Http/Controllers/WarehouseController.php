@@ -24,13 +24,13 @@ class WarehouseController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'       => 'required|string|max:255',
-            'code'       => ['required', 'string', 'max:50', Rule::unique('warehouses', 'code')],
-            'address'    => 'nullable|string|max:255',
-            'phone'      => 'nullable|string|max:50',
-            'notes'      => 'nullable|string',
+            'name' => 'required|string|max:255',
+            'code' => ['required', 'string', 'max:50', Rule::unique('warehouses', 'code')],
+            'address' => 'nullable|string|max:255',
+            'phone' => 'nullable|string|max:50',
+            'notes' => 'nullable|string',
             'is_default' => 'boolean',
-            'active'     => 'boolean',
+            'active' => 'boolean',
         ]);
 
         Warehouse::create($data);
@@ -48,13 +48,13 @@ class WarehouseController extends Controller
     public function update(Request $request, Warehouse $almacen)
     {
         $data = $request->validate([
-            'name'       => 'required|string|max:255',
-            'code'       => ['required', 'string', 'max:50', Rule::unique('warehouses', 'code')->ignore($almacen->id)],
-            'address'    => 'nullable|string|max:255',
-            'phone'      => 'nullable|string|max:50',
-            'notes'      => 'nullable|string',
+            'name' => 'required|string|max:255',
+            'code' => ['required', 'string', 'max:50', Rule::unique('warehouses', 'code')->ignore($almacen->id)],
+            'address' => 'nullable|string|max:255',
+            'phone' => 'nullable|string|max:50',
+            'notes' => 'nullable|string',
             'is_default' => 'boolean',
-            'active'     => 'boolean',
+            'active' => 'boolean',
         ]);
 
         $almacen->update($data);
