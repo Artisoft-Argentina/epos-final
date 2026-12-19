@@ -55,6 +55,17 @@ class Product extends Model
         return $query->where('published', true);
     }
 
+    /** A la venta en la tienda: publicado y no dado de baja. */
+    public function scopeOnSale(Builder $query): Builder
+    {
+        return $query->where('published', true)->where('active', true);
+    }
+
+    public function isOnSale(): bool
+    {
+        return $this->published && $this->active;
+    }
+
     /**
      * Expone el precio online como `price` y descarta las listas cargadas,
      * para no enviar los demás precios (p. ej. mayorista) al front.

@@ -9,7 +9,7 @@ El formulario de tarjeta es de MercadoPago y no se abre en los tests. Los result
 | TIE-03 | Crítica | Cliente | Revisar el pedido antes de pagar | El resumen coincide con el carrito | checkout.index | Navegador |
 | TIE-04 | Crítica | Cliente | Iniciar sesión con artículos en el carrito | Entra y conserva el carrito | POST login, cart.index | Navegador |
 | TIE-05 | Crítica | Visitante | Ver los precios | El listado y la ficha muestran el precio de la lista de la tienda | shop.index, shop.show | Navegador |
-| TIE-06 | Alta | Visitante | Cambiar cantidades, quitar un artículo y vaciar el carrito | El total se actualiza | cart.update, cart.remove, cart.clear | Navegador |
+| TIE-06 | Alta | Visitante | Cambiar cantidades, quitar un artículo y vaciar el carrito | El total se actualiza | cart.update, cart.remove, cart.clear | Feature |
 | TIE-07 | Crítica | Cliente | Pagar con un pago aprobado | Registra la venta, vacía el carrito y confirma la compra | checkout.payment, checkout.success, payment.status | Feature |
 | TIE-08 | Crítica | Cliente | Pagar con un pago rechazado o en proceso | Explica qué pasó; el rechazado conserva el carrito y el pendiente no deja pagar dos veces | checkout.payment, checkout.failure, checkout.pending | Feature |
 | TIE-09 | Crítica | Cliente | Comprar un artículo sin stock | Lo impide antes de cobrar: vuelve al carrito con un aviso que nombra el artículo, no crea la venta ni cobra | checkout.payment | Feature |

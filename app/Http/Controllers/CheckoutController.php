@@ -70,6 +70,13 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->with('error', 'Tu carrito está vacío');
         }
 
+        $unavailable = $cartItems->first(fn (Cart $item) => ! $item->product->isOnSale());
+
+        if ($unavailable) {
+            return redirect()->route('cart.index')
+                ->with('error', "«{$unavailable->product->name}» ya no está disponible en la tienda. Quitalo del carrito para seguir.");
+        }
+
         $setting = Setting::first();
         $outOfStock = $this->firstOutOfStock($cartItems, $setting?->default_ecommerce_warehouse_id);
 

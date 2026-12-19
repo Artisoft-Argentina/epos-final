@@ -43,8 +43,8 @@ el servidor (`Product::exposeEcommercePrice`) y **no envían al navegador las de
 `TIE-05`).
 Ver [precios.md](precios.md).
 
-Solo se muestran los artículos **publicados** (`published`): la ficha de uno sin publicar, o agregarlo al carrito,
-da 404 (`TIE-02`).
+Solo se muestran los artículos **publicados** (`published`) y **activos**: la ficha de uno sin publicar o dado de baja, o agregarlo al carrito,
+da 404 (`TIE-02`). Si un artículo se despublica o se da de baja con el carrito ya armado, el checkout lo rechaza antes de cobrar y pide quitarlo del carrito (`TIE-09`).
 
 ## Flujo 1: Carrito
 
@@ -144,8 +144,6 @@ Si falla la creación de la venta (por ejemplo, un precio por debajo del costo),
 
 | Qué | Detalle |
 |---|---|
-| **La tienda no mira `active`** | El catálogo y la ficha filtran por `published`; un artículo inactivo pero publicado se sigue viendo y vendiendo online |
-| **Despublicar no saca del carrito** | Un artículo que ya estaba en un carrito cuando se despublicó se puede comprar igual: el checkout no revisa `published` |
 | **No hay webhook de MercadoPago** | Un pago `pending` o `in_process` que se aprueba después **nunca actualiza la venta**: queda `Pending` para siempre. La pantalla `pending` solo consulta el estado a pedido. Ver SCRUM-47 y SCRUM-64 |
 | **No se factura sola** | El pago aprobado deja la venta `Paid`, pero la factura en ARCA hay que autorizarla a mano desde ventas ([facturacion-arca.md](facturacion-arca.md)) |
 | **Sin notificación por email** | Ni al cliente ni a la empresa se les envía confirmación de la compra |

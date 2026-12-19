@@ -254,3 +254,15 @@ it('lista en mis compras solo las del cliente', function () {
     $this->actingAs(User::factory()->create()->assignRole('cliente'))
         ->get('/my-purchases')->assertInertia(fn (Assert $page) => $page->has('sales', 0));
 });
+
+it('TIE-09 no cobra un artículo que se desactivó o se despublicó con el carrito armado', function (array $change) {
+    fakeMercadoPago('approved');
+    fillCart();
+    $this->product->update($change);
+
+    $this->post('/checkout/payment', $this->payload)
+        ->assertRedirect(route('cart.index'))
+        ->assertSessionHas('error', fn (string $message) => str_contains($message, 'Martillo'));
+
+    expect(Sale::count())->toBe(0)->and(Cart::count())->toBe(1);
+})->with(['desactivado' => [['active' => false]], 'despublicado' => [['published' => false]]]);

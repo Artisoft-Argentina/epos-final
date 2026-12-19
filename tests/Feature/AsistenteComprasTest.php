@@ -27,7 +27,7 @@ beforeEach(function () {
     ]);
 });
 
-it('suma el stock una sola vez y deja el movimiento registrado', function () {
+it('COM-05 suma el stock una sola vez y deja el movimiento registrado', function () {
     $warehouse = Warehouse::getDefault();
     Stock::create(['product_id' => $this->product->id, 'warehouse_id' => $warehouse->id, 'quantity' => 3, 'active' => true]);
 
@@ -45,7 +45,7 @@ it('suma el stock una sola vez y deja el movimiento registrado', function () {
         ->quantity->toBe(5);
 });
 
-it('rechaza artículos inexistentes y cantidades inválidas', function () {
+it('COM-05 rechaza artículos inexistentes y cantidades inválidas', function () {
     $this->postJson('/asistente-compras/add-inventory', [
         'items' => [
             ['articulo_id' => fake()->uuid(), 'cantidad' => 1],
@@ -56,7 +56,7 @@ it('rechaza artículos inexistentes y cantidades inválidas', function () {
     expect(StockMovement::count())->toBe(0);
 });
 
-it('dice qué artículo tiene mal la cantidad', function (float $quantity) {
+it('COM-05 dice qué artículo tiene mal la cantidad', function (float $quantity) {
     $this->postJson('/asistente-compras/add-inventory', [
         'items' => [
             ['articulo_id' => $this->product->id, 'descripcion' => 'Martillo', 'cantidad' => 2],
@@ -69,7 +69,7 @@ it('dice qué artículo tiene mal la cantidad', function (float $quantity) {
     expect(StockMovement::count())->toBe(0);
 })->with(['decimal' => 2.5, 'cero' => 0, 'negativa' => -1]);
 
-it('no asigna a un ítem sin código el artículo del ítem anterior', function () {
+it('COM-05 no asigna a un ítem sin código el artículo del ítem anterior', function () {
     $enrich = new ReflectionMethod(PdfProcessorService::class, 'enrichItems');
 
     $items = $enrich->invoke(app(PdfProcessorService::class), [
@@ -81,7 +81,7 @@ it('no asigna a un ítem sin código el artículo del ítem anterior', function 
     expect($items[1]['encontrado'])->toBeFalse();
 });
 
-it('avisa que falta la clave de IA sin llamar al servicio', function () {
+it('COM-05 avisa que falta la clave de IA sin llamar al servicio', function () {
     Http::fake();
 
     expect(fn () => app(GroqService::class)->chat([]))->toThrow(Exception::class, 'GROQ_API_KEY');

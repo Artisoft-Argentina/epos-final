@@ -22,15 +22,7 @@ class SupplierController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'business_name' => 'required|string|max:255',
-            'tax_id' => 'required|string|max:20',
-            'address' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
-            'email' => 'nullable|email',
-        ]);
-
-        Supplier::create($request->all());
+        Supplier::create($request->validate($this->rules()));
 
         return redirect()->route('suppliers.index')->with('success', 'Proveedor creado exitosamente');
     }
@@ -44,17 +36,21 @@ class SupplierController extends Controller
 
     public function update(Request $request, Supplier $supplier)
     {
-        $request->validate([
+        $supplier->update($request->validate($this->rules()));
+
+        return redirect()->route('suppliers.index')->with('success', 'Proveedor actualizado exitosamente');
+    }
+
+    /** @return array<string, string> */
+    private function rules(): array
+    {
+        return [
             'business_name' => 'required|string|max:255',
             'tax_id' => 'required|string|max:20',
             'address' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
             'email' => 'nullable|email',
-        ]);
-
-        $supplier->update($request->all());
-
-        return redirect()->route('suppliers.index')->with('success', 'Proveedor actualizado exitosamente');
+        ];
     }
 
     public function destroy(Supplier $supplier)
