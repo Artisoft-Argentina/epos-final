@@ -71,6 +71,10 @@ class ProductService
     public function toggleActive(Product $product): void
     {
         $product->update(['active' => ! $product->active]);
+
+        if ($product->active) {
+            $this->priceService->recalculateProductPrices($product, Auth::user());
+        }
     }
 
     public function deleteImage(ProductImage $image): void

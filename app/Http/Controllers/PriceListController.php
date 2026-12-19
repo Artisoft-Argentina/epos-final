@@ -170,7 +170,7 @@ class PriceListController extends Controller
     {
         $validated = $request->validate([
             'product_id' => 'required|exists:products,id',
-            'price' => 'required|numeric|min:0',
+            'price' => 'required|numeric|gt:0',
         ]);
 
         $product = Product::findOrFail($validated['product_id']);
