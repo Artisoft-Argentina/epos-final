@@ -82,6 +82,10 @@ class SaleService
                     throw new RuntimeException('Uno de los artículos de la venta no existe.');
                 }
 
+                if (! $product->active) {
+                    throw new RuntimeException("«{$product->name}» está desactivado y no se puede vender.");
+                }
+
                 $quantity = (int) $item['quantity'];
                 $price = round((float) $item['price'], 2);
                 $cost = round((float) $product->cost, 2);

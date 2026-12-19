@@ -24,9 +24,9 @@ class ProductService
             $data['sku'] = $this->generateSku();
         }
 
-        $trackStock   = ! empty($data['track_stock']);
+        $trackStock = ! empty($data['track_stock']);
         $initialStock = (int) ($data['initial_stock'] ?? 0);
-        $warehouseId  = ($data['warehouse_id'] ?? null) ?: Warehouse::getDefault()?->id;
+        $warehouseId = ($data['warehouse_id'] ?? null) ?: Warehouse::getDefault()?->id;
         $primaryIndex = (int) ($data['primary_image_index'] ?? 0);
         $data = Arr::except($data, ['initial_stock', 'track_stock', 'warehouse_id', 'primary_image_index']);
 
@@ -44,7 +44,7 @@ class ProductService
 
     public function update(Product $product, array $data, array $images = []): void
     {
-        $previousCost   = (float) $product->cost;
+        $previousCost = (float) $product->cost;
         $previousMarkup = $product->markup_percent;
 
         // Persistir primero todos los campos menos el costo (incluye markup_percent,
@@ -54,7 +54,7 @@ class ProductService
         $product->update(Arr::except($data, ['cost']));
 
         $norm = fn ($v) => ($v === null || $v === '') ? null : number_format((float) $v, 2, '.', '');
-        $costChanged   = array_key_exists('cost', $data) && (float) $data['cost'] !== $previousCost;
+        $costChanged = array_key_exists('cost', $data) && (float) $data['cost'] !== $previousCost;
         $markupChanged = $norm($previousMarkup) !== $norm($product->markup_percent);
 
         if ($costChanged) {
@@ -71,6 +71,10 @@ class ProductService
     public function toggleActive(Product $product): void
     {
         $product->update(['active' => ! $product->active]);
+
+        if ($product->active) {
+            $this->priceService->recalculateProductPrices($product, Auth::user());
+        }
     }
 
     public function deleteImage(ProductImage $image): void
@@ -91,7 +95,7 @@ class ProductService
 
         $next = $last ? ((int) substr($last, 4)) + 1 : 1;
 
-        return 'ART-' . str_pad($next, 6, '0', STR_PAD_LEFT);
+        return 'ART-'.str_pad($next, 6, '0', STR_PAD_LEFT);
     }
 
     // ─── Private ──────────────────────────────────────────────────────────────
@@ -99,9 +103,9 @@ class ProductService
     private function initStock(Product $product, int $quantity, string $warehouseId): void
     {
         $stock = Stock::create([
-            'product_id'   => $product->id,
+            'product_id' => $product->id,
             'warehouse_id' => $warehouseId,
-            'quantity'     => 0,
+            'quantity' => 0,
         ]);
 
         if ($quantity > 0) {
@@ -128,12 +132,12 @@ class ProductService
             $result = $this->imageService->processProductImage($file, $product->id, $currentCount + $index);
 
             $product->images()->create([
-                'filename'       => $result['filename'],
-                'path'           => $result['path'],
-                'medium_path'    => $result['medium_path'],
+                'filename' => $result['filename'],
+                'path' => $result['path'],
+                'medium_path' => $result['medium_path'],
                 'thumbnail_path' => $result['thumbnail_path'],
-                'is_primary'     => $currentCount === 0 && $index === $primaryIndex,
-                'sort_order'     => $currentCount + $index,
+                'is_primary' => $currentCount === 0 && $index === $primaryIndex,
+                'sort_order' => $currentCount + $index,
             ]);
         }
     }

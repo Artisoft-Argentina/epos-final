@@ -1,0 +1,158 @@
+<?php
+
+use App\Models\PriceHistory;
+use App\Models\PriceList;
+use App\Models\Product;
+use App\Models\Sale;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BuildsBusiness;
+
+uses(RefreshDatabase::class, BuildsBusiness::class);
+
+beforeEach(function () {
+    config(['inertia.ssr.enabled' => false]);
+    $this->seedBusiness();
+    $this->list = PriceList::query()->first();
+    $this->product = $this->createProduct(10, 1500);
+    $this->customer = $this->createCustomer();
+});
+
+function priceOf(Product $product, PriceList $list): array
+{
+    $pivot = $list->products()->whereKey($product->id)->first()->pivot;
+
+    return [(float) $pivot->price, (bool) $pivot->is_manual];
+}
+
+/** @return array<string, mixed> */
+function listData(PriceList $list, array $overrides = []): array
+{
+    return [
+        'name' => $list->name, 'percentage' => $list->percentage, 'pricing_strategy' => 'list',
+        'default_pos' => true, 'default_ecommerce' => true, ...$overrides,
+    ];
+}
+
+it('ART-04 fija un precio a mano, lo marca como manual y deja el historial', function () {
+    $admin = $this->signIn('admin');
+
+    $this->post(route('price-lists.override-price', $this->list), ['product_id' => $this->product->id, 'price' => 1800])
+        ->assertSessionHas('success');
+
+    expect(priceOf($this->product, $this->list))->toBe([1800.0, true]);
+    $history = PriceHistory::query()->where('type', 'price_override')->sole();
+    expect((float) $history->old_value)->toBe(1500.0)->and((float) $history->new_value)->toBe(1800.0)->and($history->user_id)->toBe($admin->id);
+});
+
+it('ART-04 la venta usa el precio fijado a mano como precio de lista', function () {
+    $this->signIn('admin');
+    $this->post(route('price-lists.override-price', $this->list), ['product_id' => $this->product->id, 'price' => 1800]);
+
+    $sale = $this->createSale($this->signIn('vendedor'), $this->customer, $this->product, 1, [
+        'items' => [['product_id' => $this->product->id, 'quantity' => 1, 'price' => 1800]],
+    ]);
+
+    expect((float) $sale->total)->toBe(1800.0);
+});
+
+it('ART-04 no acepta un precio en cero, negativo o vacío', function (mixed $price) {
+    $this->signIn('admin');
+
+    $this->post(route('price-lists.override-price', $this->list), ['product_id' => $this->product->id, 'price' => $price])
+        ->assertSessionHasErrors('price');
+    expect(priceOf($this->product, $this->list))->toBe([1500.0, false]);
+})->with(['cero' => 0, 'negativo' => -5, 'vacío' => '', 'texto' => 'caro']);
+
+it('ART-04 el vendedor no puede fijar precios', function () {
+    $this->signIn('vendedor');
+
+    $this->post(route('price-lists.override-price', $this->list), ['product_id' => $this->product->id, 'price' => 1800])->assertForbidden();
+    expect(priceOf($this->product, $this->list))->toBe([1500.0, false]);
+});
+
+it('ART-05 al cambiar el porcentaje de la lista recalcula solo los precios automáticos', function () {
+    $this->signIn('admin');
+    $manual = $this->createProduct(0, 1500, ['sku' => 'MAN-1', 'name' => 'Manual']);
+    $this->post(route('price-lists.override-price', $this->list), ['product_id' => $manual->id, 'price' => 1234]);
+
+    $this->put(route('price-lists.update', $this->list), listData($this->list, ['percentage' => 100]))->assertRedirect(route('price-lists.index'));
+
+    expect(priceOf($this->product, $this->list))->toBe([2000.0, false])
+        ->and(priceOf($manual, $this->list))->toBe([1234.0, true]);
+});
+
+it('ART-05 recalcular solo automáticos respeta los manuales y recalcular todo los pisa', function () {
+    $this->signIn('admin');
+    $this->post(route('price-lists.override-price', $this->list), ['product_id' => $this->product->id, 'price' => 1234]);
+    $this->list->update(['percentage' => 80]);
+
+    $this->post(route('price-lists.recalculate', $this->list), ['strategy' => 'auto_only'])->assertSessionHas('success');
+    expect(priceOf($this->product, $this->list))->toBe([1234.0, true]);
+
+    $this->post(route('price-lists.recalculate', $this->list), ['strategy' => 'all'])->assertSessionHas('success');
+    expect(priceOf($this->product, $this->list))->toBe([1800.0, false]);
+});
+
+it('ART-05 rechaza una estrategia inválida y al vendedor', function () {
+    $this->signIn('admin');
+    $this->post(route('price-lists.recalculate', $this->list), ['strategy' => 'borrar'])->assertSessionHasErrors('strategy');
+
+    $this->signIn('vendedor');
+    $this->post(route('price-lists.recalculate', $this->list), ['strategy' => 'all'])->assertForbidden();
+});
+
+it('ART-05 cambiar solo el nombre de la lista no toca los precios', function () {
+    $this->signIn('admin');
+    $this->post(route('price-lists.override-price', $this->list), ['product_id' => $this->product->id, 'price' => 1234]);
+
+    $this->put(route('price-lists.update', $this->list), listData($this->list, ['name' => 'Mostrador 2']))->assertRedirect();
+
+    expect($this->list->fresh()->name)->toBe('Mostrador 2')->and(priceOf($this->product, $this->list))->toBe([1234.0, true]);
+});
+
+it('ART-08 un artículo desactivado no se puede vender', function () {
+    $this->signIn('admin');
+    $this->patch(route('products.toggle-active', $this->product))->assertSessionHas('success');
+    expect($this->product->fresh()->active)->toBeFalse();
+
+    $this->signIn('vendedor');
+    $this->post(route('sales.store'), [
+        'customer_id' => $this->customer->id, 'price_list_id' => $this->list->id, 'payment_method' => 'efectivo',
+        'payment_amount' => 0, 'auto_delivery' => true,
+        'items' => [['product_id' => $this->product->id, 'quantity' => 1, 'price' => 1500]],
+    ]);
+
+    expect(Sale::query()->count())->toBe(0)->and($this->stockOf($this->product))->toBe(10);
+});
+
+it('ART-08 al volver a activar un artículo tiene el precio actual de la lista', function () {
+    $this->signIn('admin');
+    $this->patch(route('products.toggle-active', $this->product));
+    $this->put(route('price-lists.update', $this->list), listData($this->list, ['percentage' => 100]));
+
+    $this->patch(route('products.toggle-active', $this->product));
+
+    expect(priceOf($this->product, $this->list))->toBe([2000.0, false]);
+});
+
+it('ART-08 las ventas anteriores conservan sus líneas cuando se elimina el artículo', function () {
+    $sale = $this->createSale($this->signIn('vendedor'), $this->customer, $this->product, 2, ['auto_delivery' => false]);
+    $this->signIn('admin');
+
+    $this->delete(route('products.destroy', $this->product))->assertRedirect(route('products.index'));
+    expect(Product::query()->find($this->product->id))->toBeNull();
+
+    $sale = $sale->fresh();
+    expect($sale->products)->toHaveCount(1)
+        ->and($sale->products->first()->pivot->name)->toBe('Martillo')
+        ->and((float) $sale->total)->toBe(3000.0);
+    $this->get(route('sales.show', $sale))->assertOk();
+});
+
+it('ART-08 el vendedor no desactiva ni elimina artículos', function () {
+    $this->signIn('vendedor');
+
+    $this->patch(route('products.toggle-active', $this->product))->assertForbidden();
+    $this->delete(route('products.destroy', $this->product))->assertForbidden();
+    expect($this->product->fresh()->active)->toBeTrue();
+});

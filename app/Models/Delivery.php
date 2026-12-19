@@ -3,16 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Delivery extends Model
 {
-    use SoftDeletes, HasUuids;
+    use HasUuids, SoftDeletes;
 
-    const STATUS_PENDING   = 'pending';
+    const STATUS_PENDING = 'pending';
+
     const STATUS_DELIVERED = 'delivered';
+
     const STATUS_CANCELLED = 'cancelled';
 
     protected $fillable = [
@@ -29,9 +30,9 @@ class Delivery extends Model
     ];
 
     protected $casts = [
-        'delivery_date'        => 'date',
+        'delivery_date' => 'date',
         'actual_delivery_date' => 'date',
-        'active'               => 'boolean',
+        'active' => 'boolean',
     ];
 
     public function scopePending($query)
@@ -51,7 +52,7 @@ class Delivery extends Model
 
     public function product()
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     public function warehouse()

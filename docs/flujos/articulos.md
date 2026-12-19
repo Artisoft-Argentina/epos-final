@@ -66,10 +66,12 @@ Se guarda todo menos el SKU. Si cambió el costo o el % de ganancia, se recalcul
 
 ## Flujo 3: Activar, desactivar, eliminar
 
-- **Desactivar** (`toggle-active`): el artículo deja de ofrecerse en el POS (que solo lista artículos activos).
-  No se borra nada.
-- **Eliminar:** borrado lógico. Las ventas anteriores no cambian, porque cada línea de venta guarda su propia
-  copia del nombre, el SKU, la unidad, el precio y la alícuota (`ART-08`).
+- **Desactivar** (`toggle-active`): el artículo deja de ofrecerse en el POS y **no se puede vender**: la venta se
+  rechaza aunque se arme por fuera del POS. No se borra nada. Al **volver a activarlo** se recalculan sus precios
+  automáticos (mientras estuvo inactivo no se recalculaban con la lista).
+- **Eliminar:** borrado lógico. Las ventas anteriores no cambian: cada línea guarda su propia copia del nombre, el
+  SKU, la unidad, el precio y la alícuota, y la venta (y sus entregas) siguen mostrando el artículo eliminado
+  (`ART-08`).
 
 ## Flujo 4: Imágenes
 

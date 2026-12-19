@@ -95,6 +95,7 @@ class Sale extends Model
     public function products()
     {
         return $this->belongsToMany(Product::class, 'sale_products')
+            ->withTrashed()
             ->withPivot(['supplier_code', 'sku', 'name', 'unit', 'quantity', 'discount', 'tax_rate', 'unit_price', 'subtotal'])
             ->withTimestamps();
     }

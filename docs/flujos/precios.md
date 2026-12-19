@@ -59,7 +59,7 @@ Si el costo nuevo es igual al anterior (con tolerancia de medio centavo), no hac
 ## Flujo 3: Fijar un precio a mano
 
 En el detalle de una lista, `POST /price-lists/{lista}/override-price` (`ART-04`): guarda el precio, lo marca
-`is_manual = true` y registra un `price_override`. Acepta cualquier valor ≥ 0: **no se compara con el costo**
+`is_manual = true` y registra un `price_override`. Acepta cualquier valor mayor a 0 (cero se rechaza): **no se compara con el costo**
 (el piso contra el costo se aplica recién al vender, ver [ventas.md](ventas.md)).
 
 ## Flujo 4: Recalcular una lista
