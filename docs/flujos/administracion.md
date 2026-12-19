@@ -72,6 +72,9 @@ Los datos aparecen en las facturas (PDF).
 | ARCA | Ambiente (`homologacion` o `production`) y punto de venta |
 | Tienda | Almacén y punto de venta de las ventas online |
 
+**Solo se guardan los campos de la tabla** (`ADM-05`): el formulario no puede cambiar las claves de MercadoPago ni otros
+campos de la configuración que no muestra.
+
 La condición IVA de la empresa decide si factura `C` (monotributo o exento) o `A/B` ([ventas.md](ventas.md)).
 
 ## Flujo 4: Puntos de venta
@@ -88,7 +91,9 @@ La condición IVA de la empresa decide si factura `C` (monotributo o exento) o `
 
 - **Punto de venta activo** (`POST /puntos-venta/set-active`): el administrador elige con cuál vende; se guarda
   en su sesión. Si no elige, se usa el predeterminado. **El vendedor siempre usa el suyo**, el de su usuario.
-- **Eliminar** se rechaza si es el predeterminado o tiene ventas asociadas.
+- **El predeterminado no se desmarca ni se desactiva** (`ADM-06`): para cambiarlo se marca otro. Siempre hay uno.
+- **Solo se elige como activo uno activo.**
+- **Eliminar** se rechaza si es el predeterminado, si tiene ventas o vendedores asignados, o si es el de la tienda online.
 
 ## Flujo 5: Panel de control
 

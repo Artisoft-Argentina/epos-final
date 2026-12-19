@@ -6,10 +6,10 @@
 | ADM-02 | Alta | Superadministrador | Abrir cada pantalla del menú | Todas cargan sin errores | admin.dashboard, telegram, chat.index | Navegador |
 | ADM-03 | Crítica | Superadministrador | Cambiar el rol o eliminar un usuario | Pierde el acceso que tenía | users.show, users.edit, users.update, users.destroy | Feature |
 | ADM-04 | Crítica | Superadministrador | Administrar los permisos de un rol | El cambio se aplica a quienes tienen ese rol | roles.* | Feature |
-| ADM-05 | Alta | Superadministrador | Configurar la empresa | Los datos aparecen en las facturas | empresa.* | Navegador |
-| ADM-06 | Alta | Administrador | Administrar puntos de venta | Cada uno tiene su numeración y su almacén | puntos-venta.* | Navegador |
-| ADM-07 | Alta | Administrador | Ver y exportar el panel | Los totales excluyen las ventas canceladas y coinciden con el Excel | admin.dashboard, dashboard.export | Navegador |
-| ADM-08 | Alta | Administrador | Configurar MercadoPago | Guarda las claves y no vuelve a mostrar el token completo | mercadopago.* | Navegador |
+| ADM-05 | Alta | Superadministrador | Configurar la empresa | Los datos aparecen en las facturas y el formulario no puede cambiar las claves de MercadoPago | empresa.* | Feature |
+| ADM-06 | Alta | Administrador | Administrar puntos de venta | Cada uno tiene su numeración y su almacén. Siempre hay uno predeterminado y activo, y no se elimina uno con ventas, vendedores o el de la tienda | puntos-venta.* | Feature |
+| ADM-07 | Alta | Administrador | Ver y exportar el panel | Los totales excluyen las ventas canceladas y coinciden con el Excel | admin.dashboard, dashboard.export | Feature |
+| ADM-08 | Alta | Administrador | Configurar MercadoPago | Guarda las claves y no vuelve a mostrar el token completo | mercadopago.* | Feature |
 | ADM-09 | Media | Superadministrador | Ver la actividad | Dice quién cambió qué y cuándo | activity-log.index | Navegador |
 | ADM-10 | Media | Vendedor | Preguntarle al asistente | Responde con datos del sistema; si falta la clave de IA, lo avisa | chat.send | Navegador |
 | ADM-11 | Media | Vendedor | Vincular Telegram | Con el código correcto queda vinculado | telegram.verify | Navegador |
