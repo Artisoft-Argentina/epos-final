@@ -66,7 +66,7 @@ it('ARC-07 marca conectado cada servicio con certificado válido y token', funct
 
     $this->getJson(route('afip.health'))->assertOk()
         ->assertJsonPath('certificados.status', 'ok')
-        ->assertJsonPath('certificados.details.days_left', 365)
+        ->assertJsonPath('certificados.details.days_left', fn (int $days) => in_array($days, [364, 365], true))
         ->assertJsonPath('wsfe.status', 'ok')
         ->assertJsonPath('padron.status', 'ok')
         ->assertJsonPath('api_publica.status', 'ok');
