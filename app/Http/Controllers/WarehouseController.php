@@ -38,6 +38,11 @@ class WarehouseController extends Controller
         return redirect()->route('almacenes.index')->with('success', 'Almacén creado exitosamente');
     }
 
+    public function show(Warehouse $almacen)
+    {
+        return redirect()->route('almacenes.edit', $almacen);
+    }
+
     public function edit(Warehouse $almacen)
     {
         return Inertia::render('Almacenes/Edit', [
@@ -56,6 +61,10 @@ class WarehouseController extends Controller
             'is_default' => 'boolean',
             'active' => 'boolean',
         ]);
+
+        if ($almacen->is_default && (! ($data['is_default'] ?? false) || ! ($data['active'] ?? true))) {
+            return back()->with('error', 'El almacén principal no se puede desmarcar ni desactivar. Marcá otro como principal primero.');
+        }
 
         $almacen->update($data);
 

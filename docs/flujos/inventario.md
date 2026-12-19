@@ -56,7 +56,7 @@ inicial al crear inventario".
 
 **Editar** una fila (`PUT /inventarios/{inventario}`): la cantidad **no se pisa**; se calcula la diferencia con
 la actual y se registra un ajuste de ingreso o de egreso por esa diferencia, con el motivo "Ajuste manual de
-inventario".
+inventario". El artículo de una fila no se cambia. **Eliminar** una fila solo se puede con stock en cero.
 
 ## Flujo 2: Ajustar a mano
 
@@ -67,7 +67,7 @@ mensaje "Stock insuficiente". Queda el movimiento con quién, cuándo y por qué
 ## Flujo 3: Historial y conciliación
 
 - **Movimientos** (`STK-04`): la pantalla del artículo lista sus movimientos (20 por página, más nuevos
-  primero) con usuario y documento de origen, y muestra el **stock calculado** al lado del stock actual.
+  primero) con usuario y documento de origen, juntando **todos los almacenes** del artículo, y muestra el **stock calculado** al lado del stock actual.
 - **Stock calculado** = Σ ingresos de negocio − Σ egresos de negocio (compras, asistente, ajustes, devoluciones,
   transferencias y entregas; **no cuenta las conciliaciones**, para no entrar en bucle).
 - **Conciliar** (`STK-05`): si la cantidad materializada difiere del stock calculado, registra un movimiento de
@@ -77,7 +77,7 @@ mensaje "Stock insuficiente". Queda el movimiento con quién, cuándo y por qué
 ## Flujo 4: Almacenes
 
 Alta, edición y baja con código único (`STK-07`). No se puede eliminar el almacén **predeterminado** ni uno
-**con stock asociado**. Un almacén se marca como predeterminado y como activo; solo los activos se ofrecen en
+**con stock asociado**. El predeterminado tampoco se puede desmarcar ni desactivar: hay que marcar otro antes (al marcar uno, el anterior deja de serlo). Un almacén se marca como predeterminado y como activo; solo los activos se ofrecen en
 ventas, entregas y transferencias.
 
 ## Flujo 5: Transferencias entre almacenes
@@ -124,7 +124,5 @@ no crea stock (`STK-09`).
 | Qué | Detalle |
 |---|---|
 | **Recibir menos de lo despachado no deja rastro del faltante** | La diferencia entre lo despachado y lo recibido se pierde: no hay movimiento de merma ni vuelve al origen |
-| **El historial de movimientos muestra un solo almacén** | `MovimientoController` toma el primer registro de stock del artículo, así que con stock en varios almacenes solo se ve el movimiento de uno |
-| **`inventarios.update` permite cambiar el artículo** | De una fila de stock existente, sin mover sus movimientos |
 | **Cambiar de almacén solo en entregas pendientes** | Para sacar stock de otro almacén después de entregar, hay que revertir la entrega |
 | **Nombres en español** | `InventarioController`, `MovimientoController`, `WarehouseController` (`almacenes`) y `StockTransferController` (`transferencias`) todavía no se migraron a inglés |

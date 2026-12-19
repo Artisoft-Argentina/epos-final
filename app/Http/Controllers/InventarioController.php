@@ -69,6 +69,11 @@ class InventarioController extends Controller
         return redirect()->route('inventarios.index')->with('success', 'Inventario creado exitosamente');
     }
 
+    public function show(Stock $inventario)
+    {
+        return redirect()->route('products.movements', $inventario->product_id);
+    }
+
     public function edit(Stock $inventario)
     {
         return Inertia::render('Inventarios/Edit', [
@@ -84,9 +89,8 @@ class InventarioController extends Controller
             'product_id' => 'required|exists:products,id',
         ]);
 
-        $inventario->update(['product_id' => $request->product_id]);
-
-        // quantity solo se toca via movimiento
+        // El artículo de un registro no cambia (sus movimientos son de ese artículo);
+        // quantity solo se toca via movimiento.
         $diff = $request->quantity - $inventario->quantity;
 
         if ($diff > 0) {
@@ -106,6 +110,10 @@ class InventarioController extends Controller
 
     public function destroy(Stock $inventario)
     {
+        if ($inventario->quantity > 0) {
+            return back()->with('error', 'No se puede eliminar un registro con stock. Ajustalo a cero primero.');
+        }
+
         $inventario->delete();
 
         return redirect()->route('inventarios.index')->with('success', 'Inventario eliminado exitosamente');
