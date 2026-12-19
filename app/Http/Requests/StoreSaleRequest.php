@@ -18,7 +18,7 @@ class StoreSaleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'customer_id' => ['required', 'exists:customers,id'],
+            'customer_id' => ['required', Rule::exists('customers', 'id')->where('active', true)->whereNull('deleted_at')],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'exists:products,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
@@ -66,7 +66,7 @@ class StoreSaleRequest extends FormRequest
     {
         return [
             'customer_id.required' => 'Seleccioná un cliente.',
-            'customer_id.exists' => 'El cliente seleccionado no existe.',
+            'customer_id.exists' => 'El cliente seleccionado no existe o está desactivado.',
             'items.required' => 'Agregá al menos un artículo.',
             'items.min' => 'Agregá al menos un artículo.',
             'items.*.product_id.required' => 'Seleccioná un artículo en cada línea.',

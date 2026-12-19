@@ -32,6 +32,9 @@ class SaleService
     {
         return DB::transaction(function () use ($data, $user) {
             $customer = Customer::findOrFail($data['customer_id']);
+            if (! $customer->active) {
+                throw new RuntimeException("«{$customer->business_name}» está desactivado y no se le puede vender.");
+            }
             $items = $data['items'];
 
             // Precarga de productos con sus listas de precios (evita N+1).

@@ -45,7 +45,9 @@ No hay baja: un cliente se **desactiva**, nunca se elimina.
 
 `POST /customers` y `PUT /customers/{customer}` (`CLI-01`, `CLI-03`, `CLI-04`): validan las reglas de arriba; si
 falta algo, vuelve al formulario marcando los campos y no guarda. Las ventas siguientes usan los datos nuevos;
-las anteriores conservan los suyos (la venta guarda el CUIT o DNI en `tax_id`).
+las anteriores conservan los suyos (la venta guarda el CUIT o DNI en `tax_id`). Solo se guardan los campos validados: el crédito no se puede fijar desde el formulario.
+
+Un cliente inactivo (`CLI-05`) no aparece en el POS y no se le puede vender ni hacer un presupuesto: la venta se rechaza con el error en el cliente.
 
 En el alta, **Buscar en ARCA** completa los datos fiscales a partir del CUIT o DNI ([facturacion-arca.md](facturacion-arca.md), `ARC-08`).
 
@@ -102,8 +104,6 @@ tienda online se crean solos al comprar ([ecommerce.md](ecommerce.md)).
 | Qué | Detalle |
 |---|---|
 | **El CUIT no es único** | La validación no revisa duplicados: se pueden crear dos clientes con el mismo CUIT o DNI. Ver SCRUM-31 |
-| **Un cliente inactivo se puede elegir en una venta** (`CLI-05`) | La pantalla del POS recibe todos los clientes (`Customer::all()`), activos o no |
-| **El alta y la edición usan `$request->all()`** | Contra la convención (`validated()`): hoy solo está acotado por el `$fillable` del modelo, que incluye `credit` |
 | **La condición IVA es un texto libre** | `tax_status` acepta cualquier cadena de hasta 50 caracteres; el cálculo de la letra reconoce los textos del formulario y los códigos `RI/MO/EX/CF` |
 | **El crédito es informativo** y **el cliente no ve su saldo** | Ver [ventas.md](ventas.md#gaps-conocidos) |
 | **Sin vínculo entre cliente y usuario** | Se hace solo por email; si el cliente cambia de email queda desvinculado. Ver SCRUM-32 (unificar cliente y usuario) |

@@ -66,7 +66,7 @@ class SaleController extends Controller
             ?? $warehouses->first()?->id;
 
         return Inertia::render('Sales/Create', [
-            'customers' => Customer::all(),
+            'customers' => Customer::query()->where('active', true)->get(),
             // Solo artículos activos: uno dado de baja no debe poder venderse.
             'products' => Product::active()->with(['category', 'brand', 'priceLists', 'images'])->get(),
             'priceLists' => $priceLists,
