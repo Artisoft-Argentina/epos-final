@@ -255,7 +255,7 @@ it('lista en mis compras solo las del cliente', function () {
         ->get('/my-purchases')->assertInertia(fn (Assert $page) => $page->has('sales', 0));
 });
 
-it('TIE-09 no cobra un artículo que se desactivó o se despublicó con el carrito armado', function (array $change) {
+it('TIE-10 no cobra un artículo que se desactivó o se despublicó con el carrito armado', function (array $change) {
     fakeMercadoPago('approved');
     fillCart();
     $this->product->update($change);

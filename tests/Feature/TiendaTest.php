@@ -52,7 +52,7 @@ it('suma las cantidades al pasar el carrito del visitante a un cliente que ya te
         ->quantity->toBe(3);
 });
 
-it('TIE-02 la tienda no muestra ni deja comprar un artículo desactivado', function () {
+it('TIE-10 la tienda no muestra ni deja comprar un artículo desactivado', function () {
     $product = $this->createProduct(attributes: ['sku' => 'OFF-1', 'name' => 'Desactivado', 'active' => false]);
 
     $this->get(route('shop.show', $product))->assertNotFound();

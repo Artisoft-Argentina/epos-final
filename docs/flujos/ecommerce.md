@@ -44,7 +44,7 @@ el servidor (`Product::exposeEcommercePrice`) y **no envían al navegador las de
 Ver [precios.md](precios.md).
 
 Solo se muestran los artículos **publicados** (`published`) y **activos**: la ficha de uno sin publicar o dado de baja, o agregarlo al carrito,
-da 404 (`TIE-02`). Si un artículo se despublica o se da de baja con el carrito ya armado, el checkout lo rechaza antes de cobrar y pide quitarlo del carrito (`TIE-09`).
+da 404 (`TIE-02`, `TIE-10`). Si un artículo se despublica o se da de baja con el carrito ya armado, el checkout lo rechaza antes de cobrar y pide quitarlo del carrito (`TIE-10`).
 
 ## Flujo 1: Carrito
 
