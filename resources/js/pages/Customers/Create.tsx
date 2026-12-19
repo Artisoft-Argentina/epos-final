@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Building2, ChevronRight, MapPin, Phone, Receipt, Save, SlidersHorizontal, User } from 'lucide-react';
+import { Building2, ChevronRight, MapPin, Phone, Receipt, Save, Search, SlidersHorizontal, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface State {
@@ -50,6 +50,8 @@ export default function Create({ states, cities }: Props) {
     });
 
     const [filteredCities, setFilteredCities] = useState<City[]>([]);
+    const [lookup, setLookup] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null });
+    const [pendingCityId, setPendingCityId] = useState<string | null>(null);
 
     useEffect(() => {
         if (data.state_id) {
@@ -57,8 +59,45 @@ export default function Create({ states, cities }: Props) {
         } else {
             setFilteredCities([]);
         }
-        setData('city_id', '');
+        setData('city_id', pendingCityId ?? '');
+        setPendingCityId(null);
     }, [data.state_id]);
+
+    const lookupTaxId = async () => {
+        const cuit = data.person_type === 'juridica' || data.tax_id ? data.tax_id : data.dni;
+        setLookup({ loading: true, error: null });
+        try {
+            const response = await fetch(route('afip.consultar-cuit'), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+                body: JSON.stringify({ cuit }),
+            });
+            const body = await response.json();
+            if (!response.ok || !body.success) {
+                setLookup({ loading: false, error: body.error || 'No se encontraron datos para ese número. Podés cargarlos a mano.' });
+                return;
+            }
+            const found = body.data;
+            setData((current) => ({
+                ...current,
+                business_name: found.business_name || current.business_name,
+                address: found.address || current.address,
+                zip_code: found.zip_code || current.zip_code,
+                tax_status: found.tax_status || current.tax_status,
+                state_id: found.state_id ? String(found.state_id) : current.state_id,
+            }));
+            if (found.city_id) {
+                setPendingCityId(String(found.city_id));
+            }
+            setLookup({ loading: false, error: null });
+        } catch {
+            setLookup({ loading: false, error: 'No se pudo consultar a ARCA. Podés cargar los datos a mano.' });
+        }
+    };
 
     const stateOptions = states.map((s) => ({ value: s.id.toString(), label: s.name }));
     const cityOptions = filteredCities.map((c) => ({ value: c.id.toString(), label: c.name }));
@@ -202,6 +241,18 @@ export default function Create({ states, cities }: Props) {
                                             </FormField>
                                         </>
                                     )}
+
+                                    <div className="flex flex-col gap-2 md:col-span-2">
+                                        <Button type="button" variant="outline" className="w-fit" onClick={lookupTaxId} disabled={lookup.loading}>
+                                            <Search className="size-4" />
+                                            {lookup.loading ? 'Buscando...' : 'Buscar en ARCA'}
+                                        </Button>
+                                        {lookup.error && (
+                                            <p className="text-sm text-destructive" role="alert">
+                                                {lookup.error}
+                                            </p>
+                                        )}
+                                    </div>
                                 </CardContent>
                             </Card>
 

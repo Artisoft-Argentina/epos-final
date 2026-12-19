@@ -8,8 +8,10 @@ use App\Services\Afip\AfipConnectionException;
 use App\Services\Afip\AfipWebService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 class AfipService
@@ -290,20 +292,17 @@ class AfipService
                 // API pública
                 $url = "https://soa.afip.gob.ar/sr-padron/v2/persona/{$cuitLimpio}";
 
-                $ch = curl_init();
-                curl_setopt($ch, CURLOPT_URL, $url);
-                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-                curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-
-                $response = curl_exec($ch);
-                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                $curlError = curl_error($ch);
-                curl_close($ch);
+                try {
+                    $respuesta = Http::timeout(10)->get($url);
+                    $httpCode = $respuesta->status();
+                    $response = $respuesta->body();
+                } catch (ConnectionException) {
+                    $httpCode = 0;
+                    $response = '';
+                }
 
                 \Log::info('AFIP: Respuesta API pública', [
                     'http_code' => $httpCode,
-                    'curl_error' => $curlError,
                     'response_length' => strlen($response),
                 ]);
 
