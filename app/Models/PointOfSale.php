@@ -3,14 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\DB;
 
 class PointOfSale extends Model
 {
-    use SoftDeletes, HasUuids;
+    use HasUuids, SoftDeletes;
 
     protected $table = 'points_of_sale';
 
@@ -27,9 +25,9 @@ class PointOfSale extends Model
     ];
 
     protected $casts = [
-        'is_default'            => 'boolean',
-        'active'                => 'boolean',
-        'pos_number'            => 'integer',
+        'is_default' => 'boolean',
+        'active' => 'boolean',
+        'pos_number' => 'integer',
         'next_invoice_number_a' => 'integer',
         'next_invoice_number_b' => 'integer',
         'next_invoice_number_c' => 'integer',
