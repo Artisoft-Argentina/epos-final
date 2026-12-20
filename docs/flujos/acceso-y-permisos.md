@@ -76,7 +76,7 @@ panel) no están disponibles (`ACC-04`). Los usuarios que crea un administrador 
 ## Flujo 4: Perfil, apariencia y cierre de sesión
 
 - **Perfil** (`ACC-08`, `settings/profile`): nombre y email. Si **cambia el email**, se pierde la verificación y
-  hay que confirmarlo de nuevo. Se puede eliminar la propia cuenta pidiendo la contraseña.
+  hay que confirmarlo de nuevo. Un cliente puede eliminar su propia cuenta pidiendo la contraseña; un empleado (admin o vendedor) no: se lo elimina un administrador desde Usuarios (`ACC-08`).
 - **Apariencia**: claro, oscuro o del sistema.
 - **Cerrar sesión** (`ACC-06`): invalida la sesión y vuelve a la tienda; las pantallas internas piden iniciar
   sesión otra vez.

@@ -7,7 +7,7 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(fn () => $this->seed(\Database\Seeders\RoleSeeder::class));
 
-test('password can be updated', function () {
+test('ACC-07 actualiza la contraseña', function () {
     $user = User::factory()->create()->assignRole('cliente');
 
     $response = $this
@@ -26,7 +26,7 @@ test('password can be updated', function () {
     expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
 });
 
-test('correct password must be provided to update password', function () {
+test('ACC-07 pide la contraseña actual correcta para cambiarla', function () {
     $user = User::factory()->create()->assignRole('cliente');
 
     $response = $this

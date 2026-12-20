@@ -33,7 +33,7 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
-test('users can logout', function () {
+test('ACC-06 cierra la sesión y vuelve a la tienda', function () {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->post('/logout');
