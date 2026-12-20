@@ -237,7 +237,7 @@ Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../
 
 | Qué | Detalle |
 |---|---|
-| **Presupuestos: `edit` y `update` sin implementar** | Las rutas `quotes.edit` y `quotes.update` y sus permisos existen, pero `QuoteController` no tiene esos métodos ni hay pantalla de edición (la lista no los ofrece). `PRE-1.3` habla de "editar" |
+| **Presupuestos: no se editan** | No hay pantalla ni ruta de edición: para corregir un presupuesto se elimina y se crea otro (`PRE-1.3`). Las rutas `quotes.edit` y `quotes.update` se quitaron porque daban error |
 | **Presupuestos: punto de venta fijo** | `pos_number` se guarda siempre en `1` y `quote_number` sale de `max() + 1`, sin bloqueo |
 | **Entregas: campos en español** | El payload de `deliveries.store` usa `entregas`, `articulo_id`, `cantidad`, `fecha_entrega` y `observaciones`. Pendiente de la migración a inglés (ver [convenciones](../desarrollo/convenciones.md#migración-a-inglés-módulo-por-módulo)) |
 | **`delivery_mode` por línea se ignora** | `StoreSaleRequest` acepta `items.*.delivery_mode`, pero `SaleService` solo mira el `auto_delivery` de toda la venta |

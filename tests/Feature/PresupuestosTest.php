@@ -145,3 +145,44 @@ it('PRE-1.8 rechaza convertir un presupuesto con un precio menor al costo', func
     expect(Sale::query()->count())->toBe(0)
         ->and($quote->fresh()->sale_id)->toBeNull();
 });
+
+it('PRE-1.3 el detalle muestra el cliente, las líneas y el total', function () {
+    config(['inertia.ssr.enabled' => false]);
+    $quote = quoteOf($this->seller, 1);
+
+    $props = AssertableInertia::fromTestResponse($this->get(route('quotes.show', $quote))->assertOk())->toArray()['props'];
+
+    expect($props['presupuesto']['customer']['business_name'])->toBe(Customer::query()->first()->business_name)
+        ->and($props['presupuesto']['products'])->toHaveCount(1)
+        ->and($props['presupuesto']['products'][0]['pivot']['name'])->toBe('Martillo')
+        ->and((float) $props['presupuesto']['total'])->toBe(1500.0);
+});
+
+it('PRE-1.3 eliminar un presupuesto lo saca de la lista sin tocar el stock ni crear ventas', function () {
+    config(['inertia.ssr.enabled' => false]);
+    $quote = quoteOf($this->seller, 1);
+    $stock = $this->stockOf(Product::query()->first());
+
+    $this->delete(route('quotes.destroy', $quote))->assertRedirect(route('quotes.index'))->assertSessionHas('success');
+
+    $listed = AssertableInertia::fromTestResponse($this->get(route('quotes.index')))->toArray()['props']['presupuestos']['data'];
+    expect($listed)->toBeEmpty()
+        ->and($this->stockOf(Product::query()->first()))->toBe($stock)
+        ->and(Sale::query()->count())->toBe(0);
+});
+
+it('PRE-1.3 eliminar un presupuesto ya convertido no toca la venta', function () {
+    $quote = quoteOf($this->seller, 1);
+    $this->post(route('quotes.convert-to-sale', $quote))->assertRedirect();
+
+    $this->delete(route('quotes.destroy', $quote))->assertRedirect(route('quotes.index'));
+
+    expect(Quote::query()->count())->toBe(0)->and(Sale::query()->count())->toBe(1);
+});
+
+it('PRE-1.3 no hay edición: la ruta no existe en lugar de dar error', function () {
+    $quote = quoteOf($this->seller, 1);
+
+    $this->get("/quotes/{$quote->id}/edit")->assertNotFound();
+    $this->put("/quotes/{$quote->id}", ['articulos' => []])->assertStatus(405);
+});
