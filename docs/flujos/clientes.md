@@ -70,6 +70,9 @@ filtra por activo y por condición IVA. Muestra tres indicadores: total, activos
 menos lo cobrado, porque lo cobrado pasó a crédito). Se ordenan por fecha y llevan saldo acumulado; **el saldo
 de la última fila siempre es igual al de la tarjeta**.
 
+Los archivos se bajan como `estado-cuenta-<nombre-del-cliente>.pdf` o `.xlsx`, con el nombre en minúsculas y sin
+símbolos (una barra en el nombre ya no rompe la descarga).
+
 ```mermaid
 flowchart LR
     V[Venta: débito por el total] --> S((Saldo acumulado))

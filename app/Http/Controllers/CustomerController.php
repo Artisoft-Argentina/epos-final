@@ -109,7 +109,7 @@ class CustomerController extends Controller
 
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\EstadoCuentaExport($customer, $this->accountMovements($sales), $summary),
-            'estado-cuenta-'.$customer->business_name.'.xlsx'
+            $this->statementFilename($customer, 'xlsx')
         );
     }
 
@@ -120,7 +120,12 @@ class CustomerController extends Controller
 
         $pdf = \PDF::loadView('pdf.estado-cuenta', compact('customer', 'movements', 'summary'));
 
-        return $pdf->download('estado-cuenta-'.$customer->business_name.'.pdf');
+        return $pdf->download($this->statementFilename($customer, 'pdf'));
+    }
+
+    private function statementFilename(Customer $customer, string $extension): string
+    {
+        return 'estado-cuenta-'.(\Illuminate\Support\Str::slug($customer->business_name) ?: 'cliente').'.'.$extension;
     }
 
     /**
