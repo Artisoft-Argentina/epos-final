@@ -10,9 +10,9 @@
 | ADM-06 | Alta | Administrador | Administrar puntos de venta | Cada uno tiene su numeración y su almacén. Siempre hay uno predeterminado y activo, y no se elimina uno con ventas, vendedores o el de la tienda | puntos-venta.* | Feature |
 | ADM-07 | Alta | Administrador | Ver y exportar el panel | Los totales excluyen las ventas canceladas y coinciden con el Excel | admin.dashboard, dashboard.export | Feature |
 | ADM-08 | Alta | Administrador | Configurar MercadoPago | Guarda las claves y no vuelve a mostrar el token completo | mercadopago.* | Feature |
-| ADM-09 | Media | Superadministrador | Ver la actividad | Dice quién cambió qué y cuándo | activity-log.index | Navegador |
-| ADM-10 | Media | Vendedor | Preguntarle al asistente | Responde con datos del sistema; si falta la clave de IA, lo avisa | chat.send | Navegador |
-| ADM-11 | Media | Vendedor | Vincular Telegram | Con el código correcto queda vinculado | telegram.verify | Navegador |
+| ADM-09 | Media | Superadministrador | Ver la actividad | Dice quién cambió qué y cuándo, primero lo más reciente, y solo la ven administradores | activity-log.index | Feature |
+| ADM-10 | Media | Vendedor | Preguntarle al asistente | Reenvía la charla al asistente y muestra su respuesta; si el asistente no responde, lo avisa | chat.send | Feature |
+| ADM-11 | Media | Vendedor | Vincular Telegram | Con el código correcto queda vinculado; uno inválido o ya usado se rechaza y los intentos están limitados | telegram.verify | Feature |
 | ADM-12 | Crítica | Administrador | Manejar el rol superadmin | Un administrador no puede crear ni editar un usuario con ese rol, ni editar o eliminar a un superadministrador. Un superadministrador sí | users.store, users.update, users.destroy | Feature |
 | ADM-13 | Crítica | Administrador | Dar permisos a un rol | Solo se pueden dar los permisos que uno tiene, también al editar el propio rol. El superadministrador puede dar todos | roles.store, roles.update | Feature |
 | ADM-14 | Crítica | Administrador | Eliminar un usuario | Nadie se elimina a sí mismo (se rechaza con un aviso y el usuario sigue); a otro usuario sí se lo puede eliminar | users.destroy | Feature |

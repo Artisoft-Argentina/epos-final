@@ -275,6 +275,8 @@ return [
         // IA
         'chat.index',
         'chat.send',
+        'telegram',
+        'telegram.verify',
 
         // Settings personales
         'profile.edit',

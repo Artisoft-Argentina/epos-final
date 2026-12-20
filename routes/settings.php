@@ -25,7 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::get('settings/telegram', function () {
         return Inertia::render('settings/telegram');
     })->name('telegram')->middleware('can:telegram');
-    Route::post('settings/telegram/verify', [\App\Http\Controllers\TelegramAuthController::class, 'verify'])->name('telegram.verify')->middleware('can:telegram.verify');
+    Route::post('settings/telegram/verify', [\App\Http\Controllers\TelegramAuthController::class, 'verify'])->name('telegram.verify')->middleware(['throttle:6,1', 'can:telegram.verify']);
 
     // AFIP
     Route::get('settings/afip', [\App\Http\Controllers\Settings\AfipController::class, 'index'])->name('afip.settings')->middleware('can:afip.settings');

@@ -11,6 +11,7 @@ class ActivityLogController extends Controller
     {
         $activities = Activity::with(['causer', 'subject'])
             ->latest()
+            ->latest('id')
             ->paginate(20);
 
         return Inertia::render('ActivityLog/Index', [
