@@ -50,6 +50,10 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        if (! $user->hasRole('cliente')) {
+            return back()->with('error', 'Tu cuenta de empleado la elimina un administrador desde Usuarios.');
+        }
+
         Auth::logout();
 
         $user->delete();

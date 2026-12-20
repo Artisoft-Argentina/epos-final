@@ -69,7 +69,7 @@ test('a registered customer sees no data until the email is verified', function 
     'editar perfil' => ['put', '/client/profile'],
 ]);
 
-test('changing the email requires verifying it again', function () {
+test('ACC-08 cambiar el email obliga a confirmarlo de nuevo', function () {
     Customer::create(['business_name' => 'Otra persona', 'email' => 'otra@example.com', 'tax_status' => 'CF']);
     $this->actingAs(User::factory()->create()->assignRole('cliente'));
     $this->get('/my-purchases')->assertOk();

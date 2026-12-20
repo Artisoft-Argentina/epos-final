@@ -16,7 +16,7 @@ test('profile page is displayed', function () {
     $response->assertOk();
 });
 
-test('profile information can be updated', function () {
+test('ACC-08 actualiza la información del perfil', function () {
     $user = User::factory()->create()->assignRole('cliente');
 
     $response = $this

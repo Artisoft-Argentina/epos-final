@@ -12,7 +12,7 @@ test('reset password link screen can be rendered', function () {
     $response->assertStatus(200);
 });
 
-test('reset password link can be requested', function () {
+test('ACC-05 manda el enlace para recuperar la contraseña', function () {
     Notification::fake();
 
     $user = User::factory()->create();
@@ -38,7 +38,7 @@ test('reset password screen can be rendered', function () {
     });
 });
 
-test('password can be reset with valid token', function () {
+test('ACC-05 restablece la contraseña con un enlace válido', function () {
     Notification::fake();
 
     $user = User::factory()->create();
