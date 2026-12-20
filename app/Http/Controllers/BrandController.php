@@ -28,7 +28,7 @@ class BrandController extends Controller
         }
 
         return Inertia::render('Brands/Index', [
-            'brands'  => $query->orderBy('name')->paginate(15)->withQueryString(),
+            'brands' => $query->orderBy('name')->paginate(15)->withQueryString(),
             'filters' => $request->only(['search', 'active']),
         ]);
     }
@@ -56,6 +56,12 @@ class BrandController extends Controller
 
     public function destroy(Brand $brand): RedirectResponse
     {
+        $productsCount = $brand->products()->count();
+
+        if ($productsCount > 0) {
+            return back()->with('error', "No se puede eliminar \"{$brand->name}\" porque tiene {$productsCount} artículo(s). Desactivala o cambiá esos artículos de marca.");
+        }
+
         $brand->delete();
 
         return back()->with('success', 'Marca eliminada correctamente.');
@@ -71,7 +77,7 @@ class BrandController extends Controller
     private function rules(): array
     {
         return [
-            'name'   => 'required|string|max:255',
+            'name' => 'required|string|max:255',
             'active' => 'boolean',
         ];
     }

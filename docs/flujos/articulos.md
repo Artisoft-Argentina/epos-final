@@ -77,22 +77,24 @@ Se guarda todo menos el SKU. Si cambió el costo o el % de ganancia, se recalcul
 
 La primera imagen que se sube a un artículo pasa a ser la principal. Se puede cambiar la principal
 (`set-primary`), reordenar (`order`) o eliminar; al eliminar se borran también las versiones mediana y
-miniatura. La tienda muestra primero la principal y después por orden (`ART-07`).
+miniatura. La tienda muestra primero la principal y después por orden (`ART-07`). Un artículo admite hasta 5
+imágenes (también por `POST /products/{product}/images`) y solo se reordenan las propias.
 
 ## Flujo 5: Códigos, etiquetas y escáner
 
 - **Código de un artículo** = `ean`; si no tiene, el `sku`; y en último caso, su id. Con él se generan el
   código de barras (Code128, PNG) y el QR (SVG).
 - **Etiqueta individual** (`/products/{product}/codes`): PDF de 80 × 140 mm con ambos códigos.
-- **Etiquetas en lote** (`POST /products/print-labels`): PDF A4 con los artículos elegidos (`ART-09`).
-- **Escáner** (`POST /scanner/buscar`): recibe un código y devuelve el artículo con su categoría, marca, stock,
+- **Etiquetas en lote** (`POST /products/print-labels`): PDF A4 con los artículos elegidos (`ART-09`); sin artículos elegidos, avisa.
+- **Escáner** (`POST /scanner/buscar`): busca por `ean`, `barcode`, `qr_code` o `sku`, y devuelve el artículo con su categoría, marca, stock,
   precios e imágenes; 404 si no existe. En el POS, el código exacto agrega el artículo a la venta sin elegirlo
   de la lista (`VEN-7.1`).
 
 ## Categorías y marcas
 
-Alta, edición, activar/desactivar y eliminación (borrado lógico), todo desde un modal (`ART-10`). Solo se
-ofrecen en los formularios las que están activas.
+Alta, edición, activar/desactivar y eliminación (borrado lógico), todo desde un modal (`ART-10`). **No se
+elimina una categoría o marca que tenga artículos**: se avisa y hay que desactivarla. Solo se ofrecen en los
+formularios las que están activas.
 
 ## Reglas
 
@@ -104,9 +106,6 @@ ofrecen en los formularios las que están activas.
 
 | Qué | Detalle |
 |---|---|
-| **El escáner no busca por EAN** | La etiqueta imprime el `ean` (o el `sku`), pero `CodigoService::buscarArticuloPorCodigo` busca en `barcode`, `qr_code` y `sku`, y ningún formulario completa `barcode` ni `qr_code`. Un artículo con EAN se encuentra por SKU, no por el código que lleva impreso |
 | **El stock en la lista usa un solo almacén** | `Product::stock` es una relación de uno solo; con stock en varios almacenes, los indicadores "stock bajo" y "sin stock" de la lista y el detalle no suman todos |
-| **La subida de imágenes por API no respeta el tope de 5** | `POST /products/{product}/images` valida el formato y el tamaño, pero no cuántas imágenes tiene ya el artículo; el tope solo se aplica al editar el formulario |
-| **Eliminar una categoría o marca no mira sus artículos** | Se hace el borrado lógico sin revisar si tienen artículos asignados |
 | **La tienda ignora `active`** | Solo filtra por `published`. Ver [ecommerce.md](ecommerce.md#gaps-conocidos) |
 | **Códigos en español** | `CodigoController` y `CodigoService` conservan nombres en español (`generarCodigos`, `buscarPorCodigo`, el payload `articulos` y `articulo`). Pendiente de la migración a inglés |

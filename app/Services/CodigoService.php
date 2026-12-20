@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
-use Picqer\Barcode\BarcodeGeneratorPNG;
 use App\Models\Product;
+use Picqer\Barcode\BarcodeGeneratorPNG;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class CodigoService
 {
@@ -20,7 +20,8 @@ class CodigoService
 
     public function generarImagenCodigoBarras($codigo)
     {
-        $generator = new BarcodeGeneratorPNG();
+        $generator = new BarcodeGeneratorPNG;
+
         return $generator->getBarcode($codigo, $generator::TYPE_CODE_128, 2, 50);
     }
 
@@ -36,7 +37,8 @@ class CodigoService
 
     public function buscarArticuloPorCodigo($codigo)
     {
-        return Product::where('barcode', $codigo)
+        return Product::where('ean', $codigo)
+            ->orWhere('barcode', $codigo)
             ->orWhere('qr_code', $codigo)
             ->orWhere('sku', $codigo)
             ->first();
@@ -56,7 +58,7 @@ class CodigoService
             'codigo_barras' => $codigoBarras,
             'codigo_qr' => $codigoQR,
             'imagen_barras' => base64_encode($imagenBarras),
-            'imagen_qr' => base64_encode($imagenQR)
+            'imagen_qr' => base64_encode($imagenQR),
         ];
     }
 }

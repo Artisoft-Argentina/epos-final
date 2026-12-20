@@ -29,7 +29,7 @@ class CategoryController extends Controller
 
         return Inertia::render('Categories/Index', [
             'categories' => $query->orderBy('name')->paginate(15)->withQueryString(),
-            'filters'    => $request->only(['search', 'active']),
+            'filters' => $request->only(['search', 'active']),
         ]);
     }
 
@@ -56,6 +56,12 @@ class CategoryController extends Controller
 
     public function destroy(Category $category): RedirectResponse
     {
+        $productsCount = $category->products()->count();
+
+        if ($productsCount > 0) {
+            return back()->with('error', "No se puede eliminar \"{$category->name}\" porque tiene {$productsCount} artículo(s). Desactivala o cambiá esos artículos de categoría.");
+        }
+
         $category->delete();
 
         return back()->with('success', 'Categoría eliminada correctamente.');
@@ -71,7 +77,7 @@ class CategoryController extends Controller
     private function rules(): array
     {
         return [
-            'name'   => 'required|string|max:255',
+            'name' => 'required|string|max:255',
             'active' => 'boolean',
         ];
     }
