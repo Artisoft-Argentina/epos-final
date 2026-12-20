@@ -2,61 +2,58 @@
 
 namespace App\Http\Controllers;
 
-use GuzzleHttp\Client;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Inertia\Response;
+use Throwable;
 
 class ChatController extends Controller
 {
-    private Client $client;
-    private string $apiUrl;
-
-    public function __construct()
-    {
-        $this->apiUrl = env('CUSTOM_API_URL', 'http://localhost:81');
-        $this->client = new Client([
-            'timeout' => 300,
-            'connect_timeout' => 30,
-        ]);
-    }
-
-    public function index()
+    public function index(): Response
     {
         return Inertia::render('Chat/Index');
     }
 
-    public function send(Request $request)
+    public function send(Request $request): JsonResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'message' => 'required|string|max:1000',
-            'history' => 'array',
+            'history' => 'array|max:100',
+            'history.*.role' => 'required|string|in:user,assistant',
+            'history.*.content' => 'required|string|max:20000',
         ]);
 
-        $message = $request->input('message');
-        $history = $request->input('history', []);
+        $messages = collect($validated['history'] ?? [])
+            ->map(fn (array $entry): array => ['role' => $entry['role'], 'content' => $entry['content']])
+            ->push(['role' => 'user', 'content' => $validated['message']])
+            ->all();
 
         try {
-            $messages = $history;
-            $messages[] = [
-                'role' => 'user',
-                'content' => $message,
-            ];
+            $response = Http::timeout(300)
+                ->connectTimeout(30)
+                ->post(config('telegram-agents.custom_api.url').'/chat', ['messages' => $messages]);
 
-            $response = $this->client->post($this->apiUrl . '/chat', [
-                'json' => ['messages' => $messages],
-            ]);
+            if ($response->failed()) {
+                Log::error('El asistente respondió con error', ['status' => $response->status()]);
 
-            $content = $response->getBody()->getContents();
-            
-            return response()->json([
-                'response' => $content,
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Error en chat: ' . $e->getMessage());
-            return response()->json([
-                'response' => 'Error al procesar tu mensaje. Intenta nuevamente.',
-            ], 500);
+                return $this->unavailable();
+            }
+
+            return response()->json(['response' => $response->body()]);
+        } catch (Throwable $e) {
+            Log::error('Error en chat: '.$e->getMessage());
+
+            return $this->unavailable();
         }
+    }
+
+    private function unavailable(): JsonResponse
+    {
+        return response()->json([
+            'response' => 'El asistente no está disponible por ahora. Si sigue así, avisale a un administrador.',
+        ], 503);
     }
 }

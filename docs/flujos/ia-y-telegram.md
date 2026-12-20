@@ -25,18 +25,18 @@ El asistente de compras usa siempre Groq. Si falta la clave, avisa que el asiste
 | Función | Roles con permiso |
 |---|---|
 | Chat (`chat.index`, `chat.send`) | `admin`, `superadmin`, `vendedor` |
-| Vincular Telegram (`telegram`, `telegram.verify`) | `admin`, `superadmin` |
+| Vincular Telegram (`telegram`, `telegram.verify`) | `admin`, `superadmin`, `vendedor` |
 | Asistente de compras | `admin`, `superadmin` |
 
 ## Flujo 1: Chat
 
 Pantalla `GET /chat`; cada mensaje es `POST /chat/send` (`ADM-10`).
 
-1. Valida el mensaje (obligatorio, hasta 1.000 caracteres) y el historial.
+1. Valida el mensaje (obligatorio, hasta 1.000 caracteres) y el historial (hasta 100 entradas, cada una de `user` o `assistant`).
 2. El **historial lo manda el navegador** en cada pedido; el servidor no lo guarda.
-3. Reenvía todo a una API externa (`CUSTOM_API_URL` + `/chat`, por defecto `http://localhost:81`) con un
+3. Reenvía todo a una API externa (`CUSTOM_API_URL` + `/chat`, por defecto `http://localhost:81`, desde `config/telegram-agents.php`) con un
    timeout de 5 minutos y devuelve la respuesta tal cual.
-4. Si falla, responde "Error al procesar tu mensaje. Intenta nuevamente." con código 500.
+4. Si el asistente no responde o contesta con error, avisa "El asistente no está disponible por ahora. Si sigue así, avisale a un administrador." con código 503.
 
 ## Flujo 2: Vincular una cuenta de Telegram
 
@@ -62,7 +62,7 @@ sequenceDiagram
 - **Mientras no esté verificado**, cualquier mensaje distinto de `/start` recibe "Debes vincular tu cuenta
   primero".
 - Verificar (`POST settings/telegram/verify`, `ADM-11`): busca el `TelegramUser` con ese código que aún no esté
-  verificado y lo asocia con el usuario logueado. Un código inválido o ya usado se rechaza.
+  verificado y lo asocia con el usuario logueado. Un código inválido o ya usado se rechaza. La ruta admite 6 intentos por minuto.
 
 ## Flujo 3: Conversar con el bot
 
@@ -96,10 +96,8 @@ Algunos de estos puntos son de **seguridad**: conviene atenderlos antes de usar 
 | **El correo con la factura nunca sale** | `authorize_invoice` renderiza las vistas `facturas.pdf` y `emails.factura`, que **no existen** (la factura está en `pdf.factura`): la factura se autoriza, pero el envío falla y la respuesta lo informa como error |
 | **`/start` guarda un usuario provisorio con `user_id = 1`** | Hasta que se verifica, el `TelegramUser` queda asociado al usuario con id 1 |
 | **Una persona no puede usar los dos bots** | `telegram_id` es único en la base, pero el código busca por `telegram_id` y `bot_type`: el segundo `/start` falla |
-| **Los vendedores no pueden vincular Telegram** | El permiso `telegram.verify` solo lo tienen `admin` y `superadmin`, aunque existe un bot "de ventas" y `ADM-11` lo describe como acción del vendedor |
-| **El código de verificación no tiene límite de intentos** | Son 6 caracteres y la ruta no limita pedidos |
+| **La tabla `telegram_conversations` no coincide con su modelo** | La migración crea `telegram_id`, `role` y `content`, pero `TelegramConversation` y el bot usan `telegram_user_id`, `user_message`, `bot_response` y otras: en una base creada desde las migraciones el bot no puede guardar la charla. `telegram_users` ya se corrigió (columnas de verificación) |
 | **`AI_PROVIDER=openai` no funciona** | Figura en la configuración, pero el selector solo conoce `groq`, `custom` y `ollama`; cualquier otro valor cae a Ollama. `.env.example` trae `ollama` y la configuración, `groq` |
 | **El chat no usa las herramientas del sistema** | Es un reenvío a una API externa; no consulta ventas ni stock por su cuenta |
-| **El chat lee `env()` fuera de `config/`** | `CUSTOM_API_URL` se lee directo en el controller: con la configuración cacheada siempre vale el valor por defecto |
 | **Código sin uso** | `FunctionCallingService`, `TextToSqlService` (una IA que arma consultas SQL) y `App\Services\OllamaService` no los llama nadie. Conviene eliminarlos |
 | **Nombres en español** | Las herramientas reciben `cliente_id`, `articulo_id`, `cantidad` y `precio` |

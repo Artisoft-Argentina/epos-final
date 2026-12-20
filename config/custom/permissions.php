@@ -20,7 +20,6 @@ return [
      * aunque la ruta esté en inglés. Mezclar los dos idiomas acá es peor que
      * cualquiera de los dos por separado, porque deja de haber una regla.
      */
-
     'superadmin' => [
         // Acceso total vía Gate::before en AppServiceProvider
     ],
@@ -276,6 +275,8 @@ return [
         // IA
         'chat.index',
         'chat.send',
+        'telegram',
+        'telegram.verify',
 
         // Settings personales
         'profile.edit',

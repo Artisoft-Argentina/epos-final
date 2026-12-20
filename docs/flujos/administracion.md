@@ -117,7 +117,7 @@ cliente vinculado a tu cuenta. Contacta al administrador."
 
 ## Flujo 7: Registro de actividad
 
-`GET /activity-log` (`ADM-09`): las últimas acciones (20 por página) con **quién** y **sobre qué**, de
+`GET /activity-log` (`ADM-09`): las últimas acciones (20 por página, primero la más reciente) con **quién** y **sobre qué**, de
 `spatie/laravel-activitylog`. Registra los modelos que usan el trait `LogsActivity`.
 
 ## Reglas
