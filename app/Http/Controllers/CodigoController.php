@@ -68,9 +68,15 @@ class CodigoController extends Controller
 
     public function imprimirEtiquetas(Request $request)
     {
-        $products = collect($request->input('articulos', []))
-            ->map(fn ($id) => Product::find($id))
-            ->filter();
+        $validated = $request->validate([
+            'articulos' => 'required|array|min:1',
+            'articulos.*' => 'required|string|exists:products,id',
+        ], [
+            'articulos.required' => 'Elegí al menos un artículo para imprimir.',
+            'articulos.min' => 'Elegí al menos un artículo para imprimir.',
+        ]);
+
+        $products = Product::query()->whereIn('id', $validated['articulos'])->get();
 
         $etiquetas = $products->map(fn ($product) => $this->codigoService->generarEtiquetaCompleta($product))->values();
 

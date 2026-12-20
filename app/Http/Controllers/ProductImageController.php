@@ -8,6 +8,8 @@ use App\Services\ProductService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class ProductImageController extends Controller
 {
@@ -17,8 +19,13 @@ class ProductImageController extends Controller
 
     public function store(Request $request, Product $product): JsonResponse
     {
+        $remaining = max(0, 5 - $product->images()->count());
+
         $request->validate([
+            'images' => "required|array|min:1|max:{$remaining}",
             'images.*' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+        ], [
+            'images.max' => 'Un artículo admite hasta 5 imágenes.',
         ]);
 
         $this->productService->update($product, [], $request->file('images', []));
@@ -37,8 +44,10 @@ class ProductImageController extends Controller
 
     public function setPrimary(ProductImage $image): RedirectResponse
     {
-        ProductImage::where('product_id', $image->product_id)->update(['is_primary' => false]);
-        $image->update(['is_primary' => true]);
+        DB::transaction(function () use ($image): void {
+            ProductImage::where('product_id', $image->product_id)->update(['is_primary' => false]);
+            $image->update(['is_primary' => true]);
+        });
 
         return back()->with('success', 'Imagen principal actualizada.');
     }
@@ -47,12 +56,12 @@ class ProductImageController extends Controller
     {
         $request->validate([
             'images' => 'required|array',
-            'images.*.id' => 'required|exists:product_images,id',
+            'images.*.id' => ['required', Rule::exists('product_images', 'id')->where('product_id', $product->id)],
             'images.*.order' => 'required|integer',
         ]);
 
         foreach ($request->images as $item) {
-            ProductImage::where('id', $item['id'])->update(['sort_order' => $item['order']]);
+            ProductImage::where('product_id', $product->id)->where('id', $item['id'])->update(['sort_order' => $item['order']]);
         }
 
         return back();

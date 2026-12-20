@@ -56,6 +56,12 @@ class BrandController extends Controller
 
     public function destroy(Brand $brand): RedirectResponse
     {
+        $productsCount = $brand->products()->count();
+
+        if ($productsCount > 0) {
+            return back()->with('error', "No se puede eliminar \"{$brand->name}\" porque tiene {$productsCount} artículo(s). Desactivala o cambiá esos artículos de marca.");
+        }
+
         $brand->delete();
 
         return back()->with('success', 'Marca eliminada correctamente.');

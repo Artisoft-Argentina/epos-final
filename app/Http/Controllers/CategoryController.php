@@ -56,6 +56,12 @@ class CategoryController extends Controller
 
     public function destroy(Category $category): RedirectResponse
     {
+        $productsCount = $category->products()->count();
+
+        if ($productsCount > 0) {
+            return back()->with('error', "No se puede eliminar \"{$category->name}\" porque tiene {$productsCount} artículo(s). Desactivala o cambiá esos artículos de categoría.");
+        }
+
         $category->delete();
 
         return back()->with('success', 'Categoría eliminada correctamente.');

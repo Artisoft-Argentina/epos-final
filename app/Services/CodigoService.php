@@ -37,7 +37,8 @@ class CodigoService
 
     public function buscarArticuloPorCodigo($codigo)
     {
-        return Product::where('barcode', $codigo)
+        return Product::where('ean', $codigo)
+            ->orWhere('barcode', $codigo)
             ->orWhere('qr_code', $codigo)
             ->orWhere('sku', $codigo)
             ->first();
