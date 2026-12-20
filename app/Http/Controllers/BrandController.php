@@ -28,7 +28,7 @@ class BrandController extends Controller
         }
 
         return Inertia::render('Brands/Index', [
-            'brands'  => $query->orderBy('name')->paginate(15)->withQueryString(),
+            'brands' => $query->orderBy('name')->paginate(15)->withQueryString(),
             'filters' => $request->only(['search', 'active']),
         ]);
     }
@@ -71,7 +71,7 @@ class BrandController extends Controller
     private function rules(): array
     {
         return [
-            'name'   => 'required|string|max:255',
+            'name' => 'required|string|max:255',
             'active' => 'boolean',
         ];
     }

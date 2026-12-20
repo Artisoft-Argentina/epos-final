@@ -46,9 +46,9 @@ class ProductImageController extends Controller
     public function updateOrder(Request $request, Product $product): RedirectResponse
     {
         $request->validate([
-            'images'          => 'required|array',
-            'images.*.id'     => 'required|exists:product_images,id',
-            'images.*.order'  => 'required|integer',
+            'images' => 'required|array',
+            'images.*.id' => 'required|exists:product_images,id',
+            'images.*.order' => 'required|integer',
         ]);
 
         foreach ($request->images as $item) {

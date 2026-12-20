@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Services\CodigoService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class CodigoController extends Controller
@@ -17,11 +17,11 @@ class CodigoController extends Controller
         $data = $this->codigoService->generarEtiquetaCompleta($product);
 
         $pdf = Pdf::loadView('pdf.etiqueta-producto', [
-            'product'       => $product,
+            'product' => $product,
             'codigo_barras' => $data['codigo_barras'],
-            'codigo_qr'     => $data['codigo_qr'],
+            'codigo_qr' => $data['codigo_qr'],
             'imagen_barras' => $data['imagen_barras'],
-            'imagen_qr'     => $data['imagen_qr'],
+            'imagen_qr' => $data['imagen_qr'],
         ])->setPaper([0, 0, 226.77, 396.85]); // ~80x140mm vertical
 
         return $pdf->stream("etiqueta-{$product->sku}.pdf");
@@ -47,14 +47,14 @@ class CodigoController extends Controller
     {
         $codigo = $request->input('codigo');
 
-        if (!$codigo) {
+        if (! $codigo) {
             return response()->json(['error' => 'Código requerido'], 400);
         }
 
         try {
             $product = $this->codigoService->buscarArticuloPorCodigo($codigo);
 
-            if (!$product) {
+            if (! $product) {
                 return response()->json(['error' => 'Artículo no encontrado'], 404);
             }
 
@@ -69,10 +69,10 @@ class CodigoController extends Controller
     public function imprimirEtiquetas(Request $request)
     {
         $products = collect($request->input('articulos', []))
-            ->map(fn($id) => Product::find($id))
+            ->map(fn ($id) => Product::find($id))
             ->filter();
 
-        $etiquetas = $products->map(fn($product) => $this->codigoService->generarEtiquetaCompleta($product))->values();
+        $etiquetas = $products->map(fn ($product) => $this->codigoService->generarEtiquetaCompleta($product))->values();
 
         $pdf = Pdf::loadView('pdf.etiquetas-multiple', [
             'etiquetas' => $etiquetas,
