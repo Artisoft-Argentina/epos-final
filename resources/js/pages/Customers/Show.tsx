@@ -3,10 +3,11 @@ import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePermission } from '@/hooks/use-permission';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Building2,
     ChevronRight,
@@ -14,6 +15,7 @@ import {
     Download,
     Edit,
     FileText,
+    Link2,
     Mail,
     MapPin,
     Phone,
@@ -22,6 +24,7 @@ import {
     Smartphone,
     StickyNote,
     TrendingDown,
+    Unlink,
     User,
     Wallet,
 } from 'lucide-react';
@@ -67,8 +70,14 @@ interface Summary {
     balance_due: number;
     credit: number;
 }
+interface LinkedUser {
+    id: string;
+    name: string;
+    email: string;
+}
 interface Props {
     customer: Customer;
+    linked_user: LinkedUser | null;
     movements: Movement[];
     summary: Summary;
 }
@@ -89,8 +98,9 @@ function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label:
     );
 }
 
-export default function Show({ customer, movements, summary }: Props) {
+export default function Show({ customer, linked_user: linkedUser, movements, summary }: Props) {
     const { can } = usePermission();
+    const linkForm = useForm({ email: '' });
 
     const address = [customer.address, customer.city?.name, customer.state?.name, customer.zip_code].filter(Boolean).join(', ');
 
@@ -261,6 +271,60 @@ export default function Show({ customer, movements, summary }: Props) {
                                         )}
                                     </CardContent>
                                 </Card>
+
+                                {(linkedUser || can('customers.link-user')) && (
+                                    <Card className="gap-0 py-0">
+                                        <CardHeader className="border-b border-border px-6 py-4">
+                                            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                                                <Link2 className="size-4 text-primary" />
+                                                Usuario de la tienda
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="flex flex-col gap-4 px-6 py-5">
+                                            {linkedUser ? (
+                                                <>
+                                                    <InfoRow icon={User} label={linkedUser.name} value={linkedUser.email} />
+                                                    {can('customers.unlink-user') && (
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                router.delete(route('customers.unlink-user', customer.id), { preserveScroll: true })
+                                                            }
+                                                        >
+                                                            <Unlink className="size-4" /> Desvincular
+                                                        </Button>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <form
+                                                    className="flex flex-col gap-2"
+                                                    onSubmit={(e) => {
+                                                        e.preventDefault();
+                                                        linkForm.post(route('customers.link-user', customer.id), {
+                                                            preserveScroll: true,
+                                                            onSuccess: () => linkForm.reset(),
+                                                        });
+                                                    }}
+                                                >
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Sin usuario vinculado. Ingresá el email del usuario para vincularlo.
+                                                    </p>
+                                                    <Input
+                                                        type="email"
+                                                        value={linkForm.data.email}
+                                                        onChange={(e) => linkForm.setData('email', e.target.value)}
+                                                        placeholder="email@ejemplo.com"
+                                                        error={linkForm.errors.email}
+                                                    />
+                                                    <Button type="submit" size="sm" disabled={linkForm.processing}>
+                                                        <Link2 className="size-4" /> Vincular
+                                                    </Button>
+                                                </form>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+                                )}
 
                                 <Card className="gap-0 py-0">
                                     <CardHeader className="border-b border-border px-6 py-4">

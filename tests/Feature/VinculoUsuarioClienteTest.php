@@ -4,6 +4,7 @@ use App\Models\Customer;
 use App\Models\User;
 use App\Services\CustomerLinkService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Tests\Support\BuildsBusiness;
 
 uses(RefreshDatabase::class, BuildsBusiness::class);
@@ -43,15 +44,31 @@ it('CLI-11 registrarse en la tienda crea un cliente vinculado al usuario', funct
     expect(Customer::query()->sole()->user_id)->toBe($user->id);
 });
 
-it('CLI-11 registrarse con el email de un cliente del local lo vincula sin duplicarlo', function () {
+it('CLI-11 registrarse con el email de un cliente del local no lo vincula hasta verificar el email', function () {
     $existing = $this->createCustomer(['email' => 'ana@example.com', 'business_name' => 'Ana del local']);
 
     $this->post('/register', ['name' => 'Ana', 'email' => 'ana@example.com', 'password' => 'password', 'password_confirmation' => 'password']);
 
     $user = User::query()->where('email', 'ana@example.com')->sole();
     expect(Customer::query()->count())->toBe(1)
+        ->and($existing->fresh()->user_id)->toBeNull();
+
+    $this->get(URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]));
+
+    expect(Customer::query()->count())->toBe(1)
         ->and($existing->fresh()->user_id)->toBe($user->id)
         ->and($existing->fresh()->business_name)->toBe('Ana del local');
+});
+
+it('CLI-11 al verificar el email no vincula si hay dos clientes del local con ese email', function () {
+    $this->createCustomer(['email' => 'ana@example.com']);
+    $this->createCustomer(['email' => 'ana@example.com', 'dni' => '30111223']);
+    $user = User::factory()->unverified()->create(['email' => 'ana@example.com'])->assignRole('cliente');
+
+    $this->actingAs($user)->get(URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]));
+
+    expect(Customer::query()->where('user_id', $user->id)->count())->toBe(1)
+        ->and(Customer::query()->whereNull('user_id')->count())->toBe(2);
 });
 
 it('CLI-11 no le saca a otro usuario el cliente que ya tiene vinculado', function () {
@@ -91,3 +108,74 @@ it('CLI-12 vincula solo los usuarios y clientes que coinciden sin ambigüedad', 
         ->and($taken->fresh()->customer)->toBeNull()
         ->and($ambiguousUser->fresh()->customer)->toBeNull();
 });
+
+it('CLI-13 crear o editar un cliente con el email de un usuario verificado sin cliente lo vincula', function () {
+    $this->signIn('vendedor');
+    $verified = User::factory()->create(['email' => 'ana@example.com'])->assignRole('cliente');
+    $unverified = User::factory()->unverified()->create(['email' => 'luis@example.com'])->assignRole('cliente');
+    $busy = User::factory()->create(['email' => 'busy@example.com'])->assignRole('cliente');
+    $this->createCustomer(['email' => 'busy-de-antes@example.com', 'dni' => '30111240', 'user_id' => $busy->id]);
+
+    $form = fn (array $data) => ['business_name' => 'Cliente', 'person_type' => 'fisica', 'tax_status' => 'Consumidor Final', ...$data];
+    $this->post(route('customers.store'), $form(['dni' => '30111241', 'email' => 'ana@example.com']))->assertSessionHasNoErrors();
+    $this->post(route('customers.store'), $form(['dni' => '30111242', 'email' => 'luis@example.com']))->assertSessionHasNoErrors();
+    $this->post(route('customers.store'), $form(['dni' => '30111243', 'email' => 'busy@example.com']))->assertSessionHasNoErrors();
+    $edited = $this->createCustomer(['dni' => '30111244']);
+    $this->put(route('customers.update', $edited), $form(['dni' => '30111244', 'email' => 'ana@example.com']))->assertSessionHasNoErrors();
+
+    expect(Customer::query()->where('dni', '30111241')->value('user_id'))->toBe($verified->id)
+        ->and(Customer::query()->where('dni', '30111242')->value('user_id'))->toBeNull()
+        ->and(Customer::query()->where('dni', '30111243')->value('user_id'))->toBeNull()
+        ->and($edited->fresh()->user_id)->toBeNull();
+});
+
+it('CLI-14 el administrador vincula y desvincula un cliente con un usuario', function () {
+    $this->signIn('admin');
+    $customer = $this->createCustomer();
+    $user = User::factory()->create(['email' => 'ana@example.com'])->assignRole('cliente');
+
+    $this->post(route('customers.link-user', $customer), ['email' => 'ana@example.com'])->assertSessionHas('success');
+    expect($customer->fresh()->user_id)->toBe($user->id);
+
+    $this->get(route('customers.show', $customer))->assertInertia(fn ($page) => $page->where('linked_user.email', 'ana@example.com'));
+
+    $this->delete(route('customers.unlink-user', $customer))->assertSessionHas('success');
+    expect($customer->fresh()->user_id)->toBeNull();
+});
+
+it('CLI-14 no vincula a un usuario inexistente, ocupado ni a un cliente que ya tiene usuario', function () {
+    $this->signIn('admin');
+    $customer = $this->createCustomer();
+    $other = $this->createCustomer(['dni' => '30111250']);
+    $busyUser = User::factory()->create(['email' => 'busy@example.com'])->assignRole('cliente');
+    $other->update(['user_id' => $busyUser->id]);
+    $free = User::factory()->create(['email' => 'free@example.com'])->assignRole('cliente');
+
+    $this->post(route('customers.link-user', $customer), ['email' => 'nadie@example.com'])->assertSessionHasErrors('email');
+    $this->post(route('customers.link-user', $customer), ['email' => 'busy@example.com'])->assertSessionHas('error');
+    $this->post(route('customers.link-user', $other), ['email' => 'free@example.com'])->assertSessionHas('error');
+
+    expect($customer->fresh()->user_id)->toBeNull()
+        ->and($other->fresh()->user_id)->toBe($busyUser->id)
+        ->and($free->fresh()->customer)->toBeNull();
+});
+
+it('CLI-14 el vendedor no puede vincular ni desvincular', function () {
+    $this->signIn('vendedor');
+    $customer = $this->createCustomer();
+    $user = User::factory()->create(['email' => 'ana@example.com'])->assignRole('cliente');
+
+    $this->post(route('customers.link-user', $customer), ['email' => 'ana@example.com'])->assertForbidden();
+    $this->delete(route('customers.unlink-user', $customer))->assertForbidden();
+
+    expect($customer->fresh()->user_id)->toBeNull();
+});
+
+it('CLI-15 el checkout exige el email verificado', function (string $method, string $route) {
+    $user = User::factory()->unverified()->create()->assignRole('cliente');
+
+    $this->actingAs($user)->{$method}(route($route))->assertRedirect(route('verification.notice'));
+})->with([
+    'checkout' => ['get', 'checkout.index'],
+    'pago' => ['post', 'checkout.payment'],
+]);

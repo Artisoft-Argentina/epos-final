@@ -84,9 +84,19 @@ flowchart LR
 ## Flujo 3: Portal del cliente
 
 El **cliente se vincula con su usuario por una clave explícita** (`customers.user_id`, única): cambiar el email de
-uno u otro no rompe el vínculo (`CLI-10`). Al registrarse se crea el cliente vinculado, o se vincula el del local
-con ese email si todavía no tenía usuario, sin duplicarlo ni sacárselo a otro usuario (`CLI-11`). La migración
-vinculó los que ya coincidían por email sin ambigüedad (`CLI-12`). Un usuario con rol `cliente` ve:
+uno u otro no rompe el vínculo (`CLI-10`). Cómo se crea:
+
+- **Se registra en la tienda:** si no hay un cliente del local con su email, se crea uno vinculado. Si ya hay uno,
+  **se vincula recién cuando el usuario verifica el email** (`CLI-11`); mientras tanto no ve nada. Si hay dos clientes
+  del local con ese email no se vincula ninguno y se crea uno nuevo.
+- **Se carga o edita un cliente en el local** con el email de un usuario que ya verificó el suyo y todavía no tiene
+  cliente: se vinculan en ese momento (`CLI-13`).
+- **A mano:** el administrador, desde la ficha del cliente ("Usuario de la tienda"), vincula por el email del usuario o
+  desvincula (`CLI-14`). Sirve para clientes sin email o con duplicados. Se rechaza si el usuario o el cliente ya
+  están vinculados.
+- **Datos existentes:** la migración vinculó los que ya coincidían por email sin ambigüedad (`CLI-12`).
+
+Nunca se le saca a un usuario el cliente que ya tiene. Un usuario con rol `cliente` ve:
 
 - **Inicio** (`client.dashboard`, `CLI-07`): sus compras con productos, pagos y entregas, de la más nueva a la
   más vieja, 10 por página, con el estado real (una cancelada figura como Cancelada).
@@ -110,5 +120,4 @@ tienda online se crean solos al comprar ([ecommerce.md](ecommerce.md)).
 |---|---|
 | **La condición IVA es un texto libre** | `tax_status` acepta cualquier cadena de hasta 50 caracteres; el cálculo de la letra reconoce los textos del formulario y los códigos `RI/MO/EX/CF` |
 | **El crédito es informativo** y **el cliente no ve su saldo** | Ver [ventas.md](ventas.md#gaps-conocidos) |
-| **El vínculo se crea al registrarse, sin esperar la verificación** | Quien se registra con el email de un cliente del local queda vinculado de inmediato; las pantallas del portal exigen email verificado, pero el vínculo ya existe. Falta crear el vínculo recién al verificar y un botón para que el administrador vincule a mano (clientes sin email o duplicados) |
 | **Doble clic en el alta** | Reportado en SCRUM-30 |

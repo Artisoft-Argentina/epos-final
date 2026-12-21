@@ -177,6 +177,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('customers/{customer}/edit', [\App\Http\Controllers\CustomerController::class, 'edit'])->name('customers.edit')->middleware('can:customers.edit');
     Route::put('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])->name('customers.update')->middleware('can:customers.update');
     Route::patch('customers/{customer}/toggle-active', [\App\Http\Controllers\CustomerController::class, 'toggleActive'])->name('customers.toggle-active')->middleware('can:customers.toggle-active');
+    Route::post('customers/{customer}/link-user', [\App\Http\Controllers\CustomerController::class, 'linkUser'])->name('customers.link-user')->middleware('can:customers.link-user');
+    Route::delete('customers/{customer}/link-user', [\App\Http\Controllers\CustomerController::class, 'unlinkUser'])->name('customers.unlink-user')->middleware('can:customers.unlink-user');
     Route::get('customers/{customer}/export-excel', [\App\Http\Controllers\CustomerController::class, 'exportExcel'])->name('customers.export-excel')->middleware('can:customers.export-excel');
     Route::get('customers/{customer}/export-pdf', [\App\Http\Controllers\CustomerController::class, 'exportPdf'])->name('customers.export-pdf')->middleware('can:customers.export-pdf');
 
@@ -245,7 +247,7 @@ Route::patch('cart/{cartItem}', [\App\Http\Controllers\EcommerceController::clas
 Route::delete('cart/{cartItem}', [\App\Http\Controllers\EcommerceController::class, 'removeCartItem'])->name('cart.remove');
 
 // Rutas de checkout - requieren autenticación
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('checkout', [\App\Http\Controllers\CheckoutController::class, 'index'])->name('checkout.index')->middleware('can:checkout.index');
     Route::post('checkout/payment', [\App\Http\Controllers\CheckoutController::class, 'createPayment'])->name('checkout.payment')->middleware('can:checkout.payment');
     Route::get('checkout/success', [\App\Http\Controllers\CheckoutController::class, 'success'])->name('checkout.success')->middleware('can:checkout.success');

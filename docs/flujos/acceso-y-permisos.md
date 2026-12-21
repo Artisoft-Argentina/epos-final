@@ -91,7 +91,6 @@ panel) no están disponibles (`ACC-04`). Los usuarios que crea un administrador 
 
 | Qué | Detalle |
 |---|---|
-| **El vínculo se crea al registrarse** | Un cliente cargado por un administrador queda ligado a quien se registre con su email, sin esperar a que lo verifique (las pantallas del portal sí exigen verificación) |
 | **El vendedor no tiene Telegram ni asistente de compras** | Sus permisos no los incluyen. Ver [ia-y-telegram.md](ia-y-telegram.md) |
 | **Restablecer permisos pisa los cambios hechos en pantalla** | Correr `app:create-roles-and-permissions` vuelve a dejar solo lo de `config/custom/permissions.php` |
 | **Algunos nombres de rutas de permisos siguen en español** | Quedan por la migración pendiente |
