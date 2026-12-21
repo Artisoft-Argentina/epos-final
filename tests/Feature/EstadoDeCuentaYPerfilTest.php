@@ -130,3 +130,49 @@ it('CLI-08 el vendedor no entra al perfil de cliente', function () {
     $this->get(route('client.profile'))->assertForbidden();
     $this->put(route('client.profile.update'), ['name' => 'X'])->assertForbidden();
 });
+
+it('VEN-4.4 el PDF trae los mismos importes que la pantalla', function () {
+    [, $customer] = statementScenario();
+    $screen = AssertableInertia::fromTestResponse($this->get(route('customers.show', $customer)))->toArray()['props'];
+    $sent = null;
+    $pdf = Mockery::mock(\Barryvdh\DomPDF\PDF::class);
+    $pdf->shouldReceive('download')->once()->andReturn(response('pdf'));
+    PDF::shouldReceive('loadView')->once()->with('pdf.estado-cuenta', Mockery::on(function (array $data) use (&$sent) {
+        $sent = $data;
+
+        return true;
+    }))->andReturn($pdf);
+
+    $this->get(route('customers.export-pdf', $customer))->assertOk();
+
+    $html = view('pdf.estado-cuenta', $sent)->render();
+    $money = fn (float $v) => '$'.number_format($v, 2);
+    $summary = $screen['summary'];
+    expect($summary['balance_due'])->toEqual(2000)
+        ->and($summary['credit'])->toEqual(500)
+        ->and($html)->toContain($money($summary['total_sales']))
+        ->toContain($money($summary['total_paid']))
+        ->toContain($money($summary['balance_due']))
+        ->toContain($money($summary['credit']))
+        ->toContain($money(end($screen['movements'])['balance']));
+});
+
+it('VEN-4.5 el Excel trae los mismos importes que la pantalla, con la cancelada compensada', function () {
+    [, $customer] = statementScenario();
+    Excel::fake();
+    $screen = AssertableInertia::fromTestResponse($this->get(route('customers.show', $customer)))->toArray()['props'];
+
+    $this->get(route('customers.export-excel', $customer))->assertOk();
+
+    Excel::assertDownloaded('estado-cuenta-ferreteria-sur.xlsx', function (EstadoCuentaExport $export) use ($screen) {
+        $rows = collect($export->array());
+        $money = fn (float $v) => '$'.number_format($v, 2);
+        $summary = $screen['summary'];
+
+        return $rows->contains(['Total Compras:', $money($summary['total_sales'])])
+            && $rows->contains(['Total Pagado:', $money($summary['total_paid'])])
+            && $rows->contains(['Saldo Pendiente:', $money($summary['balance_due'])])
+            && $rows->last()[4] === $money(end($screen['movements'])['balance']);
+    });
+    expect(end($screen['movements'])['balance'])->toEqual($screen['summary']['balance_due']);
+});
