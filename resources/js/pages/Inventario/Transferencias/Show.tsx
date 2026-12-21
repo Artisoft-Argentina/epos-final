@@ -1,10 +1,10 @@
-import { Head, router } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Truck, PackageCheck, X } from 'lucide-react';
 import { usePermission } from '@/hooks/use-permission';
+import AppLayout from '@/layouts/app-layout';
+import { Head, router } from '@inertiajs/react';
+import { PackageCheck, Truck, X } from 'lucide-react';
 
 interface Product {
     id: string;
@@ -79,41 +79,45 @@ export default function Show({ transfer }: Props) {
     return (
         <AppLayout>
             <Head title={`Transferencia #${transfer.transfer_number}`} />
-            <div className="flex flex-col gap-6 p-6 max-w-3xl">
+            <div className="flex max-w-3xl flex-col gap-6 p-6">
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="text-2xl font-semibold">
                             Transferencia <span className="font-mono">T-{String(transfer.transfer_number).padStart(5, '0')}</span>
                         </h1>
-                        <p className="text-sm text-muted-foreground mt-1">{transfer.date}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{transfer.date}</p>
                     </div>
-                    <Badge variant={s?.variant} className="text-sm">{s?.label}</Badge>
+                    <Badge variant={s?.variant} className="text-sm">
+                        {s?.label}
+                    </Badge>
                 </div>
 
                 <Card>
-                    <CardHeader><CardTitle className="text-base">Detalle</CardTitle></CardHeader>
+                    <CardHeader>
+                        <CardTitle className="text-base">Detalle</CardTitle>
+                    </CardHeader>
                     <CardContent className="space-y-3 text-sm">
                         <div className="flex items-center gap-2">
-                            <span className="text-muted-foreground w-32">Origen:</span>
+                            <span className="w-32 text-muted-foreground">Origen:</span>
                             <span className="font-medium">{transfer.origin_warehouse.name}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-muted-foreground w-32">Destino:</span>
+                            <span className="w-32 text-muted-foreground">Destino:</span>
                             <span className="font-medium">{transfer.destination_warehouse.name}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-muted-foreground w-32">Solicitado por:</span>
+                            <span className="w-32 text-muted-foreground">Solicitado por:</span>
                             <span>{transfer.requested_by.name}</span>
                         </div>
                         {transfer.received_by && (
                             <div className="flex items-center gap-2">
-                                <span className="text-muted-foreground w-32">Recibido por:</span>
+                                <span className="w-32 text-muted-foreground">Recibido por:</span>
                                 <span>{transfer.received_by.name}</span>
                             </div>
                         )}
                         {transfer.notes && (
                             <div className="flex items-start gap-2">
-                                <span className="text-muted-foreground w-32">Notas:</span>
+                                <span className="w-32 text-muted-foreground">Notas:</span>
                                 <span>{transfer.notes}</span>
                             </div>
                         )}
@@ -121,16 +125,16 @@ export default function Show({ transfer }: Props) {
                 </Card>
 
                 <Card>
-                    <CardHeader><CardTitle className="text-base">Ítems</CardTitle></CardHeader>
+                    <CardHeader>
+                        <CardTitle className="text-base">Ítems</CardTitle>
+                    </CardHeader>
                     <CardContent>
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50">
                                 <tr>
-                                    <th className="text-left px-3 py-2">Producto</th>
-                                    <th className="text-center px-3 py-2 w-28">Cantidad</th>
-                                    {transfer.status === 'received' && (
-                                        <th className="text-center px-3 py-2 w-28">Recibido</th>
-                                    )}
+                                    <th className="px-3 py-2 text-left">Producto</th>
+                                    <th className="w-28 px-3 py-2 text-center">Cantidad</th>
+                                    {transfer.status === 'received' && <th className="w-28 px-3 py-2 text-center">Recibido</th>}
                                 </tr>
                             </thead>
                             <tbody className="divide-y">
@@ -139,13 +143,11 @@ export default function Show({ transfer }: Props) {
                                         <td className="px-3 py-2">
                                             <span className="font-medium">{item.product.name}</span>
                                             {item.product.code && (
-                                                <span className="ml-2 text-xs text-muted-foreground font-mono">{item.product.code}</span>
+                                                <span className="ml-2 font-mono text-xs text-muted-foreground">{item.product.code}</span>
                                             )}
                                         </td>
-                                        <td className="text-center px-3 py-2">{item.quantity}</td>
-                                        {transfer.status === 'received' && (
-                                            <td className="text-center px-3 py-2">{item.received_quantity ?? '-'}</td>
-                                        )}
+                                        <td className="px-3 py-2 text-center">{item.quantity}</td>
+                                        {transfer.status === 'received' && <td className="px-3 py-2 text-center">{item.received_quantity ?? '-'}</td>}
                                     </tr>
                                 ))}
                             </tbody>
@@ -157,25 +159,27 @@ export default function Show({ transfer }: Props) {
                 <div className="flex gap-2">
                     {transfer.status === 'draft' && can('transferencias.dispatch') && (
                         <Button onClick={handleDispatch}>
-                            <Truck className="size-4 mr-1" /> Despachar
+                            <Truck className="mr-1 size-4" /> Despachar
                         </Button>
                     )}
                     {transfer.status === 'draft' && can('transferencias.cancel') && (
                         <Button variant="destructive" onClick={handleCancel}>
-                            <X className="size-4 mr-1" /> Cancelar
+                            <X className="mr-1 size-4" /> Cancelar
                         </Button>
                     )}
                     {transfer.status === 'in_transit' && can('transferencias.receive') && (
                         <Button onClick={handleReceive}>
-                            <PackageCheck className="size-4 mr-1" /> Confirmar Recepción
+                            <PackageCheck className="mr-1 size-4" /> Confirmar Recepción
                         </Button>
                     )}
                     {transfer.status === 'in_transit' && can('transferencias.cancel') && (
                         <Button variant="destructive" onClick={handleCancel}>
-                            <X className="size-4 mr-1" /> Cancelar
+                            <X className="mr-1 size-4" /> Cancelar
                         </Button>
                     )}
-                    <Button variant="outline" onClick={() => window.history.back()}>Volver</Button>
+                    <Button variant="outline" onClick={() => window.history.back()}>
+                        Volver
+                    </Button>
                 </div>
             </div>
         </AppLayout>
