@@ -99,9 +99,9 @@ Pasos en detalle (`CheckoutController@createPayment`), casos `TIE-03`, `TIE-07`,
 2. **Stock** (`TIE-09`): antes de crear la venta ni cobrar, se verifica que el almacén de la tienda tenga lo que
    pide cada línea del carrito. Si alguna no alcanza, vuelve al carrito con un aviso que nombra el artículo, sin
    crear la venta ni cobrar.
-3. **Cliente:** `Customer::firstOrCreate` por el **email del usuario**; si es nuevo, se crea con el nombre del
-   usuario y condición "Consumidor Final". Es el vínculo entre usuario y cliente: "Mis compras" y el portal
-   buscan al cliente por ese mismo email.
+3. **Cliente:** el que el usuario tiene vinculado (`customers.user_id`). Si no tiene, se vincula el del local con
+   su email o se crea uno con el nombre del usuario y condición "Consumidor Final" (`CLI-11`). "Mis compras" y
+   el portal buscan al cliente por ese vínculo, no por el email.
 4. **Venta:** `SaleService::create()` con `sale_type = ecommerce`, el punto de venta y el almacén
    configurados para la tienda (`default_ecommerce_point_of_sale_id`, `default_ecommerce_warehouse_id`) y el
    precio online de cada artículo. Nace `Pending`, con una entrega `pending` por artículo con fecha estimada
@@ -126,7 +126,7 @@ Si falla la creación de la venta (por ejemplo, un precio por debajo del costo),
 
 ## Flujo 4: Mis compras y portal del cliente
 
-- **Mis compras** (`/my-purchases`): las ventas del cliente cuyo email coincide con el del usuario, con
+- **Mis compras** (`/my-purchases`): las ventas del cliente vinculado al usuario, con
   artículos y pagos, de la más nueva a la más vieja. Si el usuario no tiene un cliente asociado, la lista
   queda vacía.
 - **Portal** (`client.dashboard`): las compras con su estado real (una cancelada figura como Cancelada), con

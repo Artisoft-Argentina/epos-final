@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Customer;
 use App\Models\Sale;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,9 +11,9 @@ class ClientDashboardController extends Controller
     public function index()
     {
         $user = auth()->user();
-        $cliente = Customer::where('email', $user->email)->first();
+        $cliente = $user->customer;
 
-        if (!$cliente) {
+        if (! $cliente) {
             return Inertia::render('Client/Dashboard', [
                 'compras' => [],
                 'cliente' => null,
@@ -35,7 +34,7 @@ class ClientDashboardController extends Controller
     public function profile()
     {
         $user = auth()->user();
-        $cliente = Customer::where('email', $user->email)->first();
+        $cliente = $user->customer;
 
         return Inertia::render('Client/Profile', [
             'user' => $user,
@@ -46,11 +45,11 @@ class ClientDashboardController extends Controller
     public function updateProfile(Request $request)
     {
         $user = auth()->user();
-        $cliente = Customer::where('email', $user->email)->first();
+        $cliente = $user->customer;
 
         $request->validate([
-            'name'    => 'required|string|max:255',
-            'phone'   => 'nullable|string|max:50',
+            'name' => 'required|string|max:255',
+            'phone' => 'nullable|string|max:50',
             'address' => 'nullable|string|max:255',
         ]);
 
@@ -59,8 +58,8 @@ class ClientDashboardController extends Controller
         if ($cliente) {
             $cliente->update([
                 'business_name' => $request->name,
-                'phone'         => $request->phone,
-                'address'       => $request->address,
+                'phone' => $request->phone,
+                'address' => $request->address,
             ]);
         }
 

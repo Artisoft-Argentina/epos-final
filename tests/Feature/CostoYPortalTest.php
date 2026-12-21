@@ -51,8 +51,8 @@ it('ART-03 no toca los precios si el costo no cambia', function () {
 /** Un cliente con su usuario del portal y una venta de $1.500 a su nombre. */
 function portalCustomer(string $email, string $name): array
 {
-    $customer = test()->createCustomer(['business_name' => $name, 'email' => $email, 'dni' => (string) random_int(10000000, 99999999)]);
     $user = User::factory()->create(['email' => $email])->assignRole('cliente');
+    $customer = test()->createCustomer(['business_name' => $name, 'email' => $email, 'user_id' => $user->id, 'dni' => (string) random_int(10000000, 99999999)]);
     $sale = test()->createSale(test()->seller, $customer, Product::query()->first(), 1, ['auto_delivery' => false]);
 
     return [$user, $sale];

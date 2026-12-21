@@ -85,7 +85,7 @@ it('CLI-06 un cliente no puede exportar estados de cuenta', function () {
 
 it('CLI-08 el cliente cambia sus datos y se actualizan en su usuario y su ficha', function () {
     $user = $this->signIn('cliente');
-    $mine = $this->createCustomer(['email' => $user->email, 'business_name' => 'Antes']);
+    $mine = $this->createCustomer(['email' => $user->email, 'user_id' => $user->id, 'business_name' => 'Antes']);
     $other = $this->createCustomer(['email' => 'otro@example.com', 'business_name' => 'Otro Cliente', 'tax_id' => '30711111119']);
 
     $this->put(route('client.profile.update'), ['name' => 'Después', 'phone' => '351555', 'address' => 'Calle 2'])
@@ -106,7 +106,7 @@ it('CLI-08 sin ficha de cliente solo cambia el usuario', function () {
 
 it('CLI-08 exige un nombre y no cambia nada si falta', function () {
     $user = $this->signIn('cliente');
-    $mine = $this->createCustomer(['email' => $user->email, 'business_name' => 'Antes']);
+    $mine = $this->createCustomer(['email' => $user->email, 'user_id' => $user->id, 'business_name' => 'Antes']);
     $name = $user->name;
 
     $this->put(route('client.profile.update'), ['name' => '', 'phone' => '1'])->assertSessionHasErrors('name');
@@ -116,7 +116,7 @@ it('CLI-08 exige un nombre y no cambia nada si falta', function () {
 
 it('CLI-08 la pantalla muestra solo la ficha del propio cliente', function () {
     $user = $this->signIn('cliente');
-    $this->createCustomer(['email' => $user->email, 'business_name' => 'Mi ficha']);
+    $this->createCustomer(['email' => $user->email, 'user_id' => $user->id, 'business_name' => 'Mi ficha']);
     $this->createCustomer(['email' => 'otro@example.com', 'business_name' => 'Ajena', 'tax_id' => '30711111119']);
 
     $props = AssertableInertia::fromTestResponse($this->get(route('client.profile')))->toArray()['props'];

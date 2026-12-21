@@ -3,15 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Customer extends Model
 {
-    use SoftDeletes, HasUuids;
+    use HasUuids, SoftDeletes;
 
     protected $fillable = [
+        'user_id',
         'business_name',
         'fantasy_name',
         'person_type',
@@ -33,13 +33,13 @@ class Customer extends Model
     ];
 
     protected $casts = [
-        'tax_id'  => 'string',
-        'dni'     => 'string',
-        'credit'  => 'decimal:2',
-        'active'  => 'boolean',
+        'tax_id' => 'string',
+        'dni' => 'string',
+        'credit' => 'decimal:2',
+        'active' => 'boolean',
     ];
 
-public function city()
+    public function city()
     {
         return $this->belongsTo(City::class);
     }
@@ -47,6 +47,11 @@ public function city()
     public function state()
     {
         return $this->belongsTo(State::class);
+    }
+
+    public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function sales()

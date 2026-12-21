@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Customer;
 use App\Models\Sale;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,7 +11,7 @@ class UserPurchaseController extends Controller
 {
     public function index(Request $request): Response
     {
-        $customer = Customer::where('email', $request->user()->email)->first();
+        $customer = $request->user()->customer;
 
         $sales = $customer
             ? Sale::where('customer_id', $customer->id)

@@ -58,8 +58,8 @@ Si el usuario venía de una pantalla protegida (por ejemplo, el checkout), vuelv
 
 1. Valida nombre, email único en minúsculas y contraseña confirmada.
 2. Crea el usuario con el rol **`cliente`**.
-3. **Vincula la cuenta con un cliente por email**: usa el que ya exista con ese email o crea uno nuevo
-   ("Consumidor Final"). Así el portal y "Mis compras" encuentran sus ventas ([clientes.md](clientes.md)).
+3. **Vincula la cuenta con un cliente** (`customers.user_id`): usa el del local que tenga ese email y todavía
+   no tenga usuario, o crea uno nuevo ("Consumidor Final"). Así el portal y "Mis compras" encuentran sus ventas ([clientes.md](clientes.md)).
 4. Manda el email de confirmación. Si el correo falla, la cuenta queda creada y puede pedirlo de nuevo.
 5. Inicia sesión.
 
@@ -91,7 +91,7 @@ panel) no están disponibles (`ACC-04`). Los usuarios que crea un administrador 
 
 | Qué | Detalle |
 |---|---|
-| **Vincular cliente y usuario solo por email** | Un cliente cargado por un administrador queda ligado a quien se registre con ese email (protegido solo por la confirmación del email) |
+| **El vínculo se crea al registrarse** | Un cliente cargado por un administrador queda ligado a quien se registre con su email, sin esperar a que lo verifique (las pantallas del portal sí exigen verificación) |
 | **El vendedor no tiene Telegram ni asistente de compras** | Sus permisos no los incluyen. Ver [ia-y-telegram.md](ia-y-telegram.md) |
 | **Restablecer permisos pisa los cambios hechos en pantalla** | Correr `app:create-roles-and-permissions` vuelve a dejar solo lo de `config/custom/permissions.php` |
 | **Algunos nombres de rutas de permisos siguen en español** | Quedan por la migración pendiente |
