@@ -177,6 +177,7 @@ después del bloqueo), pero **sin ninguna verificación**.
 | PRE-1.6 | Crítica | Vendedor | Convertir dos veces el mismo presupuesto | Convertir un presupuesto y volver a convertirlo | Se crea una sola venta; el segundo intento se rechaza con un aviso y la deuda del cliente no se duplica. En la lista el presupuesto queda marcado como convertido | Feature |
 | PRE-1.7 | Crítica | Vendedor | Numeración y datos de la venta convertida | Convertir un presupuesto | La venta toma el número siguiente del contador de su punto de venta y letra, lleva punto de venta y almacén, y deja las entregas pendientes de los artículos | Feature |
 | PRE-1.8 | Alta | Vendedor | Convertir un presupuesto con un precio por debajo del costo | Convertir un presupuesto cuyo precio es menor al costo del artículo | Se rechaza con el mismo aviso que una venta común; no se crea la venta y el presupuesto sigue sin convertir | Feature |
+| PRE-1.9 | Alta | Vendedor | Numeración de los presupuestos | Crear varios presupuestos, eliminar el último y crear otro, y crear uno desde un punto de venta distinto | Cada presupuesto toma el número siguiente sin repetir, ni siquiera el de uno eliminado; lleva el punto de venta del vendedor (el principal si no tiene) | Feature |
 
 ---
 

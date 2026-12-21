@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\PointOfSale;
 use App\Models\Product;
 use App\Models\Quote;
 use App\Services\QuoteService;
@@ -42,11 +43,12 @@ class QuoteController extends Controller
         DB::transaction(function () use ($request) {
             $customer = Customer::find($request->customer_id);
             $subtotal = 0;
+            $posNumber = $this->lockQuoteCounter();
 
             $quote = Quote::create([
-                'pos_number' => 1,
+                'pos_number' => $posNumber,
                 'voucher_letter' => 'P',
-                'quote_number' => Quote::max('quote_number') + 1,
+                'quote_number' => Quote::withTrashed()->max('quote_number') + 1,
                 'tax_id' => $customer->tax_id ?? $customer->dni,
                 'date' => now(),
                 'discount' => 0,
@@ -82,6 +84,19 @@ class QuoteController extends Controller
         });
 
         return redirect()->route('quotes.index')->with('success', 'Presupuesto creado exitosamente');
+    }
+
+    /**
+     * Los presupuestos comparten un solo contador: se bloquea siempre el punto de venta principal
+     * hasta cerrar la transacción, para que dos altas simultáneas se turnen. Devuelve el número
+     * del punto de venta del vendedor (o el principal) para dejarlo en el presupuesto.
+     */
+    private function lockQuoteCounter(): int
+    {
+        $default = PointOfSale::query()->lockForUpdate()->where('is_default', true)->first();
+        $own = auth()->user()->pointOfSale ?? $default;
+
+        return $own?->pos_number ?? 1;
     }
 
     public function show(Quote $quote)

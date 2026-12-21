@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Customer;
+use App\Models\PointOfSale;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Quote;
@@ -185,4 +186,50 @@ it('PRE-1.3 no hay edición: la ruta no existe en lugar de dar error', function 
 
     $this->get("/quotes/{$quote->id}/edit")->assertNotFound();
     $this->put("/quotes/{$quote->id}", ['articulos' => []])->assertStatus(405);
+});
+
+/** Crea un presupuesto desde el formulario y devuelve el último guardado. */
+function createQuoteFromForm(): Quote
+{
+    test()->post(route('quotes.store'), [
+        'customer_id' => Customer::query()->value('id'),
+        'articulos' => [['articulo_id' => Product::query()->value('id'), 'cantidad' => 1, 'precio' => 1500]],
+    ])->assertRedirect(route('quotes.index'));
+
+    return Quote::query()->latest('quote_number')->first();
+}
+
+it('PRE-1.9 numera los presupuestos de a uno sin repetir', function () {
+    $this->createCustomer();
+    $this->createProduct();
+
+    $numbers = collect(range(1, 3))->map(fn () => createQuoteFromForm()->quote_number);
+
+    expect($numbers->all())->toBe([1, 2, 3]);
+});
+
+it('PRE-1.9 no reutiliza el número de un presupuesto eliminado', function () {
+    $this->createCustomer();
+    $this->createProduct();
+    createQuoteFromForm();
+    $last = createQuoteFromForm();
+
+    $this->delete(route('quotes.destroy', $last))->assertRedirect();
+
+    expect(createQuoteFromForm()->quote_number)->toBe(3);
+});
+
+it('PRE-1.9 lleva el punto de venta del vendedor', function () {
+    $this->createCustomer();
+    $this->createProduct();
+    $branch = PointOfSale::getDefault()->replicate()->fill(['name' => 'Sucursal', 'pos_number' => 99, 'is_default' => false]);
+    $branch->save();
+    $this->seller->update(['point_of_sale_id' => $branch->id]);
+
+    expect(createQuoteFromForm()->pos_number)->toBe(99);
+
+    $this->seller->update(['point_of_sale_id' => null]);
+    $this->seller->unsetRelation('pointOfSale');
+
+    expect(createQuoteFromForm()->pos_number)->toBe(PointOfSale::getDefault()->pos_number);
 });
