@@ -102,8 +102,8 @@ pantalla.
 | VEN-4.1 | Alta | Vendedor | Detalle de una venta cancelada | Abrir el detalle | No muestra saldo a cobrar y aclara lo acreditado | Navegador |
 | VEN-4.2 | Crítica | Administrador | Estado de cuenta: tarjetas | Abrir el estado de cuenta del cliente | Total de ventas y saldo excluyen la cancelada; el crédito muestra lo acreditado | Navegador |
 | VEN-4.3 | Crítica | Administrador | Estado de cuenta: movimientos | Recorrer los movimientos | Débito por venta, crédito por pago y anulación que compensa; el saldo de la última fila es igual al de la tarjeta | Navegador |
-| VEN-4.4 | Media | Administrador | PDF del estado de cuenta | Descargar el PDF | Mismos importes que la pantalla | Manual |
-| VEN-4.5 | Media | Administrador | Excel del estado de cuenta | Descargar el Excel | Mismos importes que la pantalla | Manual |
+| VEN-4.4 | Media | Administrador | PDF del estado de cuenta | Descargar el PDF | Mismos importes que la pantalla | Feature |
+| VEN-4.5 | Media | Administrador | Excel del estado de cuenta | Descargar el Excel | Mismos importes que la pantalla | Feature |
 | VEN-4.6 | Alta | Cliente | Portal del cliente | Entrar como cliente | Lista sus compras con el estado real; la cancelada figura como Cancelada | Navegador |
 | VEN-4.6b | Media | Vendedor | Inicio del vendedor que también es cliente | Entrar con un vendedor cuyo email es el de un cliente | El resumen excluye las canceladas y muestra el crédito | Feature |
 | VEN-4.7 | Alta | Administrador | Dashboard | Abrir el dashboard | Total de ventas, tendencia, ranking de vendedores y de productos excluyen la cancelada | Navegador |
