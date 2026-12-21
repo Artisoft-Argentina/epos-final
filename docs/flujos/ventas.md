@@ -243,5 +243,5 @@ Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../
 | **`delivery_mode` por línea se ignora** | `StoreSaleRequest` acepta `items.*.delivery_mode`, pero `SaleService` solo mira el `auto_delivery` de toda la venta |
 | **El crédito a favor es informativo** | Queda en el cliente y se ve en el estado de cuenta, pero no se descuenta solo en una venta futura |
 | **El cliente no ve su saldo** | El portal lista sus compras y estados, sin saldo ni crédito |
-| **Concurrencia sin verificación automática** | Doble envío de pagos y entregas, y dos cajas vendiendo lo último, están cubiertos por `lockForUpdate`, pero `VEN-6.*` son manuales |
+| **Carreras simultáneas sin verificación automática** | `VEN-6.*` prueban que repetir una operación se rechaza con el estado ya guardado. Que dos pedidos al mismo instante no se pisen depende de `lockForUpdate` y no se puede simular en un test de un solo proceso |
 | **Sin notas de crédito** | Una factura autorizada no se puede cancelar ni corregir |

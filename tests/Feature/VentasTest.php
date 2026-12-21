@@ -577,3 +577,55 @@ it('VEN-4.6b muestra en el inicio del vendedor que también es cliente el resume
         ->where('resumen.credito', 1500)
         ->has('facturas', 2));
 });
+
+// 6. Repetir la misma operación (el servidor decide con el estado ya guardado)
+
+it('VEN-6.1 no registra dos veces el mismo pago si el segundo lo sobrepasaría', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 1, ['payment_amount' => 0, 'auto_payment' => false]);
+
+    pay($sale, 1500)->assertSessionMissing('error');
+    pay($sale, 1500)->assertSessionHasErrors('amount');
+
+    expect($sale->payments()->count())->toBe(1)
+        ->and(balanceOf($sale))->toBe(0.0)
+        ->and($sale->fresh()->payment_status)->toBe(PaymentStatus::Paid);
+});
+
+it('VEN-6.2 rechaza el segundo de dos pagos que juntos superan el saldo', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 1, ['payment_amount' => 500]);
+
+    pay($sale, 600)->assertSessionMissing('error');
+    pay($sale, 600)->assertSessionHasErrors('amount');
+
+    expect((float) $sale->payments()->sum('amount'))->toBe(1100.0)
+        ->and(balanceOf($sale))->toBe(400.0);
+});
+
+it('VEN-6.3 descuenta una sola vez si se registra dos veces la misma entrega', function () {
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+
+    deliver($sale, 3)->assertSessionMissing('error');
+    deliver($sale, 3)->assertSessionHas('error');
+
+    expect($this->stockOf($this->product))->toBe(7)
+        ->and(deliveredExits())->toBe(1);
+});
+
+it('VEN-6.4 vende la última unidad una sola vez', function () {
+    $last = $this->createProduct(stock: 1, attributes: ['sku' => 'ULT-1']);
+    $data = posSale(['items' => [['product_id' => $last->id, 'quantity' => 1, 'price' => 1500]]]);
+
+    $this->post(route('sales.store'), $data)->assertSessionMissing('error');
+    $this->post(route('sales.store'), $data)->assertSessionHas('error');
+
+    expect(Sale::query()->count())->toBe(1)
+        ->and($this->stockOf($last))->toBe(0)
+        ->and(deliveredExits())->toBe(1);
+});
+
+it('VEN-6.5 no repite el número de comprobante entre ventas del mismo punto de venta', function () {
+    $numbers = collect(range(1, 5))->map(fn () => $this->createSale($this->seller, $this->customer, $this->product)->invoice_number);
+
+    expect($numbers->unique())->toHaveCount(5)
+        ->and($numbers->sort()->values()->all())->toBe(range($numbers->min(), $numbers->min() + 4));
+});
