@@ -170,3 +170,82 @@ it('STK-07 no se elimina el almacén principal ni uno con stock, pero sí uno va
 it('STK-07 abrir un almacén lleva a su edición', function () {
     $this->get(route('almacenes.show', $this->branch))->assertRedirect(route('almacenes.edit', $this->branch));
 });
+
+function driftStock(int $quantity): Stock
+{
+    $stock = mainStock();
+    $stock->update(['quantity' => $quantity]);
+
+    return $stock->refresh();
+}
+
+it('STK-05 concilia una cantidad menor que la de los movimientos con un ingreso por la diferencia', function () {
+    $stock = driftStock(7);
+
+    $this->post(route('inventarios.reconcile', $stock))->assertSessionHas('success');
+
+    $movement = $stock->movements()->where('type', StockMovement::TYPE_RECONCILIATION_ENTRY)->sole();
+    expect($stock->refresh()->quantity)->toBe(10)
+        ->and($movement->quantity)->toBe(3)
+        ->and($stock->calculatedQuantity())->toBe(10);
+});
+
+it('STK-05 concilia una cantidad mayor que la de los movimientos con un egreso por la diferencia', function () {
+    $stock = driftStock(14);
+
+    $this->post(route('inventarios.reconcile', $stock))->assertSessionHas('success');
+
+    expect($stock->refresh()->quantity)->toBe(10)
+        ->and($stock->movements()->where('type', StockMovement::TYPE_RECONCILIATION_EXIT)->sole()->quantity)->toBe(4);
+});
+
+it('STK-05 si ya coincide avisa y no registra nada, también al repetirlo', function () {
+    $stock = driftStock(8);
+    $this->post(route('inventarios.reconcile', $stock))->assertSessionHas('success');
+    $count = $stock->movements()->count();
+
+    $this->post(route('inventarios.reconcile', $stock))->assertSessionHas('info');
+
+    expect($stock->movements()->count())->toBe($count)->and($stock->refresh()->quantity)->toBe(10);
+});
+
+it('STK-05 conciliar todo arregla solo las filas que lo necesitan y dice cuántas', function () {
+    driftStock(3);
+    $second = $this->createProduct(5, 1500, ['sku' => 'SER-1', 'name' => 'Serrucho']);
+    $third = $this->createProduct(5, 1500, ['sku' => 'LIM-1', 'name' => 'Lima']);
+    Stock::query()->where('product_id', $second->id)->update(['quantity' => 9]);
+
+    $this->post(route('inventarios.reconcile-all'))->assertSessionHas('success', 'Se conciliaron 2 inventario(s) exitosamente.');
+
+    expect(Stock::query()->where('product_id', $this->product->id)->value('quantity'))->toBe(10)
+        ->and(Stock::query()->where('product_id', $second->id)->value('quantity'))->toBe(5)
+        ->and(StockMovement::query()->whereIn('type', [StockMovement::TYPE_RECONCILIATION_ENTRY, StockMovement::TYPE_RECONCILIATION_EXIT])->count())->toBe(2)
+        ->and(Stock::query()->where('product_id', $third->id)->first()->movements()->count())->toBe(1);
+
+    $this->post(route('inventarios.reconcile-all'))->assertSessionHas('success', 'Se conciliaron 0 inventario(s) exitosamente.');
+});
+
+it('STK-05 no deja el stock en negativo si los movimientos suman menos que cero', function () {
+    $stock = mainStock();
+    StockMovement::query()->create([
+        'stock_id' => $stock->id, 'user_id' => $this->admin->id, 'type' => StockMovement::TYPE_DELIVERY_EXIT,
+        'quantity' => 15, 'date' => now()->toDateString(),
+    ]);
+    $stock->update(['quantity' => 3]);
+
+    $this->post(route('inventarios.reconcile', $stock))->assertSessionHas('error');
+    $this->post(route('inventarios.reconcile-all'))->assertSessionHas('error');
+
+    expect($stock->refresh()->quantity)->toBe(3)
+        ->and($stock->movements()->whereIn('type', [StockMovement::TYPE_RECONCILIATION_ENTRY, StockMovement::TYPE_RECONCILIATION_EXIT])->count())->toBe(0);
+});
+
+it('STK-05 el vendedor no concilia', function () {
+    $stock = driftStock(7);
+    $this->signIn('vendedor');
+
+    $this->post(route('inventarios.reconcile', $stock))->assertForbidden();
+    $this->post(route('inventarios.reconcile-all'))->assertForbidden();
+
+    expect($stock->refresh()->quantity)->toBe(7);
+});
