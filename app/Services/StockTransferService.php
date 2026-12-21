@@ -115,7 +115,7 @@ class StockTransferService
                         $qty,
                         $transfer,
                         auth()->id(),
-                        "Transferencia #{$transfer->transfer_number} - Recepción"
+                        "Transferencia #{$transfer->transfer_number} - Recepción".($qty < $item->quantity ? " (recibió {$qty} de {$item->quantity})" : '')
                     );
                 }
             }

@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class StockTransfer extends Model
 {
-    use SoftDeletes, HasUuids;
+    use HasUuids, SoftDeletes;
 
     protected $fillable = [
         'transfer_number',
@@ -51,6 +50,16 @@ class StockTransfer extends Model
     public function items(): HasMany
     {
         return $this->hasMany(StockTransferItem::class);
+    }
+
+    /** Unidades despachadas que no llegaron: lo despachado menos lo recibido (0 si no se recibió todavía). */
+    public function missingUnits(): int
+    {
+        if ($this->status !== 'received') {
+            return 0;
+        }
+
+        return (int) $this->items->sum(fn (StockTransferItem $item) => $item->quantity - ($item->received_quantity ?? $item->quantity));
     }
 
     public static function nextTransferNumber(): int
