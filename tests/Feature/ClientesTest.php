@@ -129,3 +129,38 @@ it('CLI-05 no se puede hacer un presupuesto a un cliente inactivo', function () 
         'articulos' => [['articulo_id' => $this->product->id, 'cantidad' => 1, 'precio' => 1500]],
     ])->assertSessionHasErrors('customer_id');
 });
+
+it('CLI-09 no da de alta un cliente con un DNI o CUIT que ya tiene otro', function (array $existing, array $new, string $field) {
+    $this->signIn('vendedor');
+    $this->createCustomer($existing);
+
+    $this->post(route('customers.store'), customerData($new))->assertSessionHasErrors($field);
+
+    expect(Customer::query()->count())->toBe(1);
+})->with([
+    'mismo DNI' => [['dni' => '28111222'], ['dni' => '28111222'], 'dni'],
+    'mismo CUIT' => [['person_type' => 'juridica', 'dni' => null, 'tax_id' => '30711222334'], ['person_type' => 'juridica', 'dni' => null, 'tax_id' => '30711222334'], 'tax_id'],
+]);
+
+it('CLI-09 deja guardar un cliente sin cambiar su propio DNI y no lo deja pisar el de otro', function () {
+    $this->signIn('vendedor');
+    $first = $this->createCustomer(['dni' => '28111222']);
+    $second = $this->createCustomer(['business_name' => 'Otro', 'dni' => '30999888']);
+
+    $this->put(route('customers.update', $first), customerData(['business_name' => 'Renombrado']))->assertRedirect(route('customers.index'));
+    $this->put(route('customers.update', $second), customerData(['business_name' => 'Otro', 'dni' => '28111222']))->assertSessionHasErrors('dni');
+
+    expect($first->fresh()->business_name)->toBe('Renombrado')
+        ->and($second->fresh()->dni)->toBe('30999888');
+});
+
+it('CLI-09 permite reutilizar el DNI de un cliente eliminado y no exige DNI o CUIT vacíos distintos', function () {
+    $this->signIn('vendedor');
+    $this->createCustomer(['dni' => '28111222'])->delete();
+    $this->createCustomer(['business_name' => 'Sin CUIT', 'dni' => '11111111']);
+
+    $this->post(route('customers.store'), customerData())->assertSessionHasNoErrors();
+    $this->post(route('customers.store'), customerData(['business_name' => 'Jurídica', 'person_type' => 'juridica', 'dni' => null, 'tax_id' => '30711222334']))->assertSessionHasNoErrors();
+
+    expect(Customer::query()->count())->toBe(3);
+});

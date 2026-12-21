@@ -9,6 +9,7 @@ use App\Services\AfipService;
 use App\Traits\HasToastNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class CustomerController extends Controller
@@ -60,7 +61,7 @@ class CustomerController extends Controller
 
     public function store(Request $request)
     {
-        Customer::create($request->validate($this->rules($request)));
+        Customer::create($request->validate($this->rules($request), $this->messages()));
 
         return redirect()->route('customers.index')
             ->with('success', 'Cliente creado correctamente.');
@@ -77,7 +78,7 @@ class CustomerController extends Controller
 
     public function update(Request $request, Customer $customer)
     {
-        $customer->update($request->validate($this->rules($request)));
+        $customer->update($request->validate($this->rules($request, $customer), $this->messages()));
 
         return redirect()->route('customers.index')
             ->with('success', 'Cliente actualizado correctamente.');
@@ -265,13 +266,13 @@ class CustomerController extends Controller
         ]);
     }
 
-    private function rules(Request $request): array
+    private function rules(Request $request, ?Customer $customer = null): array
     {
         return [
             'business_name' => 'required|string|max:255',
             'person_type' => 'required|in:fisica,juridica',
-            'tax_id' => $request->person_type === 'juridica' ? 'required|string|max:13' : 'nullable|string|max:13',
-            'dni' => $request->person_type === 'fisica' ? 'required|string|max:8' : 'nullable|string|max:8',
+            'tax_id' => [$request->person_type === 'juridica' ? 'required' : 'nullable', 'string', 'max:13', $this->uniqueAmongCustomers('tax_id', $customer)],
+            'dni' => [$request->person_type === 'fisica' ? 'required' : 'nullable', 'string', 'max:8', $this->uniqueAmongCustomers('dni', $customer)],
             'tax_status' => 'required|string|max:50',
             'fantasy_name' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:50',
@@ -283,6 +284,21 @@ class CustomerController extends Controller
             'state_id' => 'nullable|exists:states,id',
             'notes' => 'nullable|string',
             'active' => 'boolean',
+        ];
+    }
+
+    /** El DNI o CUIT no puede repetirse entre clientes (los eliminados no cuentan). */
+    private function uniqueAmongCustomers(string $column, ?Customer $customer): \Illuminate\Validation\Rules\Unique
+    {
+        return Rule::unique('customers', $column)->ignore($customer?->id)->whereNull('deleted_at');
+    }
+
+    /** @return array<string, string> */
+    private function messages(): array
+    {
+        return [
+            'dni.unique' => 'Ya hay un cliente con ese DNI.',
+            'tax_id.unique' => 'Ya hay un cliente con ese CUIT.',
         ];
     }
 }

@@ -10,3 +10,4 @@
 | CLI-06 | Media | Vendedor | Exportar el estado de cuenta | El PDF y el Excel dicen lo mismo que la pantalla | customers.export-pdf, customers.export-excel | Feature |
 | CLI-07 | Crítica | Cliente | Ver su cuenta | Ve solo sus compras, con el estado real de cada una | client.dashboard, user.purchases | Feature |
 | CLI-08 | Media | Cliente | Editar sus datos | Los guarda sin cambiar los de otro cliente | client.profile, client.profile.update | Feature |
+| CLI-09 | Alta | Vendedor | Dar de alta o editar un cliente con un DNI o CUIT que ya tiene otro | Marca el campo con "Ya hay un cliente con ese DNI/CUIT" y no guarda; un cliente puede guardarse sin cambiar su propio documento | customers.store, customers.update | Feature |
