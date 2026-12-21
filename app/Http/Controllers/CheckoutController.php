@@ -5,13 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\SaleCondition;
 use App\Enums\SaleType;
 use App\Models\Cart;
-use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\Setting;
 use App\Models\Stock;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\CustomerLinkService;
 use App\Services\SaleService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +28,7 @@ class CheckoutController extends Controller
     /** Estados de MercadoPago en los que seguro no se cobró. */
     private const REJECTED_STATUSES = ['rejected', 'cancelled'];
 
-    public function __construct(private readonly SaleService $saleService) {}
+    public function __construct(private readonly SaleService $saleService, private readonly CustomerLinkService $customerLinks) {}
 
     public function index()
     {
@@ -90,13 +90,7 @@ class CheckoutController extends Controller
 
             $user = auth()->user();
 
-            $customer = Customer::firstOrCreate(
-                ['email' => $user->email],
-                [
-                    'business_name' => $user->name,
-                    'tax_status' => 'Consumidor Final',
-                ]
-            );
+            $customer = $this->customerLinks->linkOrCreateFor($user);
 
             $sale = $this->saleService->create([
                 'customer_id' => $customer->id,

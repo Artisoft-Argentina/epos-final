@@ -564,7 +564,7 @@ it('VEN-2.9 no toca el stock al cancelar, eliminar o cambiar de almacén una ent
 
 it('VEN-4.6b muestra en el inicio del vendedor que también es cliente el resumen sin la cancelada y con el crédito', function () {
     config(['inertia.ssr.enabled' => false]);
-    $own = $this->createCustomer(['email' => $this->seller->email]);
+    $own = $this->createCustomer(['email' => $this->seller->email, 'user_id' => $this->seller->id]);
     $this->createSale($this->seller, $own, $this->product, 1, ['payment_amount' => 500]);
     $cancelled = $this->createSale($this->seller, $own, $this->product, 1, ['payment_amount' => 1500]);
     $this->patch(route('sales.cancel', $cancelled))->assertRedirect(route('sales.index'));

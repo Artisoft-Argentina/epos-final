@@ -11,6 +11,7 @@ class Customer extends Model
     use HasUuids, SoftDeletes;
 
     protected $fillable = [
+        'user_id',
         'business_name',
         'fantasy_name',
         'person_type',
@@ -46,6 +47,11 @@ class Customer extends Model
     public function state()
     {
         return $this->belongsTo(State::class);
+    }
+
+    public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function sales()

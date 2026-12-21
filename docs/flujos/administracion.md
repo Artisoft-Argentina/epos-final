@@ -111,7 +111,7 @@ La condición IVA de la empresa decide si factura `C` (monotributo o exento) o `
 
 ## Flujo 6: Inicio del vendedor
 
-`GET /user/dashboard`: muestra el resumen de compras del **cliente cuyo email coincide con el del usuario**
+`GET /user/dashboard`: muestra el resumen de compras del **cliente vinculado al usuario**
 (compras, pagado, saldo, entregas pendientes y facturas). Si no hay un cliente vinculado, avisa "No hay un
 cliente vinculado a tu cuenta. Contacta al administrador."
 

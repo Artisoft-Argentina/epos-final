@@ -27,6 +27,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->roles->first()?->id;
     }
 
+    public function customer(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Customer::class);
+    }
+
     public function primaryRole()
     {
         return $this->roles->first();

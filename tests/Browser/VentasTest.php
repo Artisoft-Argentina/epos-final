@@ -225,7 +225,7 @@ it('VEN-4.3 el saldo de la última fila del estado de cuenta coincide con la tar
 it('VEN-4.6 el portal del cliente muestra la cancelada como Cancelada', function () {
     openAndCancelledSales();
     $client = $this->signIn('cliente');
-    $this->customer->update(['email' => $client->email]);
+    $this->customer->update(['email' => $client->email, 'user_id' => $client->id]);
 
     visit('/client/dashboard')
         ->assertSee('Mis Compras')

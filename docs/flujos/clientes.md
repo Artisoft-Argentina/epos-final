@@ -83,16 +83,18 @@ flowchart LR
 
 ## Flujo 3: Portal del cliente
 
-El **cliente se vincula con su usuario por el email**: no hay una clave entre ambas tablas. Un usuario con rol
-`cliente` ve:
+El **cliente se vincula con su usuario por una clave explícita** (`customers.user_id`, única): cambiar el email de
+uno u otro no rompe el vínculo (`CLI-10`). Al registrarse se crea el cliente vinculado, o se vincula el del local
+con ese email si todavía no tenía usuario, sin duplicarlo ni sacárselo a otro usuario (`CLI-11`). La migración
+vinculó los que ya coincidían por email sin ambigüedad (`CLI-12`). Un usuario con rol `cliente` ve:
 
 - **Inicio** (`client.dashboard`, `CLI-07`): sus compras con productos, pagos y entregas, de la más nueva a la
   más vieja, 10 por página, con el estado real (una cancelada figura como Cancelada).
 - **Mis compras** (`/my-purchases`): la misma información en una lista completa.
 - **Perfil** (`client.profile`, `CLI-08`): cambia nombre, teléfono y dirección. El nombre se actualiza en el
-  usuario y en el cliente; solo toca al cliente de su propio email.
+  usuario y en el cliente; solo toca al cliente vinculado a su usuario.
 
-Si el email del usuario no coincide con ningún cliente, las pantallas aparecen vacías. Los clientes de la
+Si el usuario no tiene un cliente vinculado, las pantallas aparecen vacías. Los clientes de la
 tienda online se crean solos al comprar ([ecommerce.md](ecommerce.md)).
 
 ## Reglas
@@ -108,5 +110,5 @@ tienda online se crean solos al comprar ([ecommerce.md](ecommerce.md)).
 |---|---|
 | **La condición IVA es un texto libre** | `tax_status` acepta cualquier cadena de hasta 50 caracteres; el cálculo de la letra reconoce los textos del formulario y los códigos `RI/MO/EX/CF` |
 | **El crédito es informativo** y **el cliente no ve su saldo** | Ver [ventas.md](ventas.md#gaps-conocidos) |
-| **Sin vínculo entre cliente y usuario** | Se hace solo por email; si el cliente cambia de email queda desvinculado. Ver SCRUM-32 (unificar cliente y usuario) |
+| **El vínculo se crea al registrarse, sin esperar la verificación** | Quien se registra con el email de un cliente del local queda vinculado de inmediato; las pantallas del portal exigen email verificado, pero el vínculo ya existe. Falta crear el vínculo recién al verificar y un botón para que el administrador vincule a mano (clientes sin email o duplicados) |
 | **Doble clic en el alta** | Reportado en SCRUM-30 |

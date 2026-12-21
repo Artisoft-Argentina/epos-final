@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\Customer;
 use App\Models\User;
+use App\Services\CustomerLinkService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,14 +44,7 @@ class RegisteredUserController extends Controller
         ]);
         $user->assignRole('cliente');
 
-        // Vincula la cuenta con su cliente (por email), sin duplicarlo si ya existía.
-        Customer::firstOrCreate(
-            ['email' => $request->email],
-            [
-                'business_name' => $request->name,
-                'tax_status' => 'Consumidor Final',
-            ]
-        );
+        app(CustomerLinkService::class)->linkOrCreateFor($user);
 
         // Envía el email de confirmación. Si el correo falla, la cuenta ya existe y puede pedirlo de nuevo.
         rescue(fn () => event(new Registered($user)));

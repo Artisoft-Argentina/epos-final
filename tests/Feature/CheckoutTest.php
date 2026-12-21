@@ -266,3 +266,13 @@ it('TIE-10 no cobra un artículo que se desactivó o se despublicó con el carri
 
     expect(Sale::count())->toBe(0)->and(Cart::count())->toBe(1);
 })->with(['desactivado' => [['active' => false]], 'despublicado' => [['published' => false]]]);
+
+it('CLI-11 cobra a nombre del cliente vinculado al usuario aunque tenga otro email', function () {
+    fakeMercadoPago('approved');
+    $customer = Customer::create(['business_name' => 'Vinculado', 'email' => 'otro@example.com', 'tax_status' => 'CF', 'user_id' => $this->user->id]);
+    fillCart();
+
+    $this->post('/checkout/payment', $this->payload);
+
+    expect(Customer::count())->toBe(1)->and(Sale::sole()->customer_id)->toBe($customer->id);
+});

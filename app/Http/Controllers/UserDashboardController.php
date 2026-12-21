@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Customer;
 use App\Models\Sale;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,7 +11,7 @@ class UserDashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $customer = Customer::where('email', $user->email)->first();
+        $customer = $user->customer;
 
         if (! $customer) {
             return Inertia::render('user-dashboard', [
