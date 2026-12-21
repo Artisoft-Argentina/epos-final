@@ -206,7 +206,8 @@ El diálogo de cancelación nombra comprobante, cliente e importe y avisa que no
 Un presupuesto es una cotización: **no toca stock, pagos ni entregas** (`PRE-1.1`).
 
 - **Crear** (`POST /quotes`): cliente y artículos con cantidad y precio. Letra fija `P`, número correlativo
-  (`quote_number`), subtotal = total. **Hoy la pantalla de alta no puede guardar**: ver el primer hueco abajo.
+  (`quote_number`) que no se repite ni reutiliza el de uno eliminado, y el punto de venta del vendedor (`PRE-1.9`);
+  subtotal = total. **Hoy la pantalla de alta no puede guardar**: ver el primer hueco abajo.
 - **Ver** y **eliminar** (soft delete) desde la lista.
 - **Convertir en venta** (`POST /quotes/{quote}/convert-to-sale`): crea una venta `pos`, `Pending`, a crédito,
   con los mismos artículos e importes, y la letra según el cliente (`PRE-1.2`). Pasa por el mismo `SaleService`
@@ -238,7 +239,7 @@ Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../
 | Qué | Detalle |
 |---|---|
 | **Presupuestos: no se editan** | No hay pantalla ni ruta de edición: para corregir un presupuesto se elimina y se crea otro (`PRE-1.3`). Las rutas `quotes.edit` y `quotes.update` se quitaron porque daban error |
-| **Presupuestos: punto de venta fijo** | `pos_number` se guarda siempre en `1` y `quote_number` sale de `max() + 1`, sin bloqueo |
+| **Presupuestos: numeración compartida** | El número sale de `max() + 1` entre todos los presupuestos (con los eliminados), con el punto de venta principal bloqueado; `settings.next_quote_number` no se usa (ver la "Doble numeración" de [administracion.md](administracion.md)) |
 | **Entregas: campos en español** | El payload de `deliveries.store` usa `entregas`, `articulo_id`, `cantidad`, `fecha_entrega` y `observaciones`. Pendiente de la migración a inglés (ver [convenciones](../desarrollo/convenciones.md#migración-a-inglés-módulo-por-módulo)) |
 | **`delivery_mode` por línea se ignora** | `StoreSaleRequest` acepta `items.*.delivery_mode`, pero `SaleService` solo mira el `auto_delivery` de toda la venta |
 | **El crédito a favor es informativo** | Queda en el cliente y se ve en el estado de cuenta, pero no se descuenta solo en una venta futura |
