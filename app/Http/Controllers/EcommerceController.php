@@ -83,7 +83,8 @@ class EcommerceController extends Controller
             })
             ->whereHas('product')
             ->get()
-            ->each->resolveProductPrice();
+            ->each->resolveProductPrice()
+            ->each(fn (Cart $item) => $item->setAttribute('available', $item->product->active && $item->product->published));
 
         return Inertia::render('ecommerce/cart', compact('cartItems'));
     }
