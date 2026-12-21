@@ -14,7 +14,7 @@ class ClientDashboardController extends Controller
         $user = auth()->user();
         $cliente = Customer::where('email', $user->email)->first();
 
-        if (!$cliente) {
+        if (! $cliente) {
             return Inertia::render('Client/Dashboard', [
                 'compras' => [],
                 'cliente' => null,
@@ -49,8 +49,8 @@ class ClientDashboardController extends Controller
         $cliente = Customer::where('email', $user->email)->first();
 
         $request->validate([
-            'name'    => 'required|string|max:255',
-            'phone'   => 'nullable|string|max:50',
+            'name' => 'required|string|max:255',
+            'phone' => 'nullable|string|max:50',
             'address' => 'nullable|string|max:255',
         ]);
 
@@ -59,8 +59,8 @@ class ClientDashboardController extends Controller
         if ($cliente) {
             $cliente->update([
                 'business_name' => $request->name,
-                'phone'         => $request->phone,
-                'address'       => $request->address,
+                'phone' => $request->phone,
+                'address' => $request->address,
             ]);
         }
 
