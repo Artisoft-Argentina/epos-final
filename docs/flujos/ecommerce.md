@@ -53,6 +53,7 @@ da 404 (`TIE-02`, `TIE-10`). Si un artículo se despublica o se da de baja con e
 - Agregar un producto que ya está en el carrito **suma la cantidad**. Cambiar la cantidad exige un entero ≥ 1.
 - Un artículo ajeno no se puede tocar: modificar o quitar un ítem que no es del usuario o de la sesión da 403.
 - Los productos dados de baja desaparecen del carrito y del conteo (`whereHas('product')`).
+- Si un artículo del carrito se desactiva o se despublica, la pantalla del carrito lo marca como "ya no está a la venta" y no deja pasar al pago hasta quitarlo (`TIE-11`); el checkout lo rechaza igual por si se llega por otro camino (`TIE-10`).
 
 Casos: `TIE-01`, `TIE-06`.
 

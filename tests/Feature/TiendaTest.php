@@ -108,3 +108,20 @@ it('TIE-06 vacía el carrito propio y no toca el de otro', function () {
 
     expect(Cart::query()->where('user_id', $me->id)->count())->toBe(0)->and(Cart::query()->whereKey($theirs->id)->count())->toBe(1);
 });
+
+it('TIE-11 el carrito marca los artículos que ya no están a la venta', function (array $change, bool $available) {
+    config(['inertia.ssr.enabled' => false]);
+    $this->signIn('cliente');
+    $kept = cartItemOf();
+    $changed = cartItemOf();
+    $changed->product->update($change);
+
+    $this->get(route('cart.index'))->assertInertia(fn (AssertableInertia $page) => $page
+        ->has('cartItems', 2)
+        ->where('cartItems.0.available', true)
+        ->where('cartItems.1.available', $available));
+})->with([
+    'desactivado' => [['active' => false], false],
+    'despublicado' => [['published' => false], false],
+    'sigue a la venta' => [['name' => 'Otro nombre'], true],
+]);

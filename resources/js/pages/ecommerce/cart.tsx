@@ -7,6 +7,7 @@ import { ArrowRight, Minus, Plus, Shield, ShoppingBag, ShoppingCart, Sparkles, T
 interface CartItem {
     id: string;
     quantity: number;
+    available: boolean;
     product: {
         id: string;
         name: string;
@@ -25,6 +26,7 @@ interface Props {
 
 export default function EcommerceCart({ cartItems }: Props) {
     const total = cartItems.reduce((sum, cartItem) => sum + Number(cartItem.product.price) * cartItem.quantity, 0);
+    const hasUnavailable = cartItems.some((cartItem) => !cartItem.available);
 
     const cartCount = cartItems.reduce((sum, cartItem) => sum + cartItem.quantity, 0);
 
@@ -141,6 +143,11 @@ export default function EcommerceCart({ cartItems }: Props) {
                                                 <p className="mb-3 text-sm text-gray-500">
                                                     ${Number(cartItem.product.price).toLocaleString('es-AR', { minimumFractionDigits: 2 })} c/u
                                                 </p>
+                                                {!cartItem.available && (
+                                                    <p className="mb-3 text-sm font-medium text-red-600">
+                                                        Este artículo ya no está a la venta. Quitalo para poder pagar.
+                                                    </p>
+                                                )}
 
                                                 {/* Mobile: Price and Actions */}
                                                 <div className="flex items-center justify-between sm:hidden">
@@ -246,10 +253,19 @@ export default function EcommerceCart({ cartItems }: Props) {
                                     </div>
 
                                     <div className="space-y-3">
-                                        <Link href="/checkout" className="block">
+                                        {hasUnavailable && (
+                                            <p className="text-sm text-red-600">Quitá los artículos que ya no están a la venta para continuar.</p>
+                                        )}
+                                        <Link
+                                            href="/checkout"
+                                            className={hasUnavailable ? 'pointer-events-none block' : 'block'}
+                                            aria-disabled={hasUnavailable}
+                                            tabIndex={hasUnavailable ? -1 : undefined}
+                                        >
                                             <Button
                                                 className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 py-6 text-lg font-semibold shadow-lg shadow-violet-200 hover:from-violet-700 hover:to-indigo-700"
                                                 size="lg"
+                                                disabled={hasUnavailable}
                                             >
                                                 Proceder al pago
                                                 <ArrowRight className="ml-2 h-5 w-5" />
