@@ -138,11 +138,11 @@ después del bloqueo), pero **sin ninguna verificación**.
 
 | Código | Prioridad | Quién | Caso | Pasos | Resultado esperado | Prueba |
 |---|---|---|---|---|---|---|
-| VEN-6.1 | Crítica | Vendedor | Doble envío del pago | Enviar dos veces el formulario de pago | Un solo pago; nunca sobrepago | Manual |
-| VEN-6.2 | Crítica | Vendedor | Dos pagos a la vez que juntos superan el saldo | Enviar los dos al mismo tiempo | El segundo se rechaza | Manual |
-| VEN-6.3 | Crítica | Vendedor | Doble envío de una entrega | Enviar dos veces Registrar entrega | Descuenta una sola vez | Manual |
-| VEN-6.4 | Crítica | Vendedor | Dos ventas a la vez del último artículo | Vender la última unidad desde dos cajas | Solo una prospera | Manual |
-| VEN-6.5 | Crítica | Vendedor | Dos ventas a la vez en el mismo punto de venta | Vender desde dos cajas | Números distintos, sin duplicados | Manual |
+| VEN-6.1 | Crítica | Vendedor | Doble envío del pago | Enviar dos veces el formulario de pago | Un solo pago; nunca sobrepago | Feature |
+| VEN-6.2 | Crítica | Vendedor | Dos pagos a la vez que juntos superan el saldo | Enviar los dos al mismo tiempo | El segundo se rechaza | Feature |
+| VEN-6.3 | Crítica | Vendedor | Doble envío de una entrega | Enviar dos veces Registrar entrega | Descuenta una sola vez | Feature |
+| VEN-6.4 | Crítica | Vendedor | Dos ventas a la vez del último artículo | Vender la última unidad desde dos cajas | Solo una prospera | Feature |
+| VEN-6.5 | Crítica | Vendedor | Dos ventas a la vez en el mismo punto de venta | Vender desde dos cajas | Números distintos, sin duplicados | Feature |
 
 ## 7. En el mostrador
 
