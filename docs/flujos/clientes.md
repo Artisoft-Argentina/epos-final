@@ -34,8 +34,8 @@ No hay baja: un cliente se **desactiva**, nunca se elimina.
 |---|---|
 | `business_name` | Obligatorio (razón social o nombre) |
 | `person_type` | Obligatorio: `fisica` o `juridica` |
-| `tax_id` (CUIT) | **Obligatorio si es persona jurídica**; hasta 13 caracteres |
-| `dni` | **Obligatorio si es persona física**; hasta 8 caracteres |
+| `tax_id` (CUIT) | **Obligatorio si es persona jurídica**; hasta 13 caracteres; no puede repetirse entre clientes |
+| `dni` | **Obligatorio si es persona física**; hasta 8 caracteres; no puede repetirse entre clientes (los eliminados no cuentan; `CLI-09`) |
 | `tax_status` | Obligatorio: Responsable Inscripto, Monotributo, Exento o Consumidor Final. Define la letra de la factura |
 | `fantasy_name`, `phone`, `cellphone`, `email`, `address`, `zip_code`, `state_id`, `city_id`, `notes` | Opcionales |
 | `credit` | Crédito a favor. **No se edita en el formulario**: lo suma el sistema al cancelar una venta con pagos |
@@ -106,7 +106,6 @@ tienda online se crean solos al comprar ([ecommerce.md](ecommerce.md)).
 
 | Qué | Detalle |
 |---|---|
-| **El CUIT no es único** | La validación no revisa duplicados: se pueden crear dos clientes con el mismo CUIT o DNI. Ver SCRUM-31 |
 | **La condición IVA es un texto libre** | `tax_status` acepta cualquier cadena de hasta 50 caracteres; el cálculo de la letra reconoce los textos del formulario y los códigos `RI/MO/EX/CF` |
 | **El crédito es informativo** y **el cliente no ve su saldo** | Ver [ventas.md](ventas.md#gaps-conocidos) |
 | **Sin vínculo entre cliente y usuario** | Se hace solo por email; si el cliente cambia de email queda desvinculado. Ver SCRUM-32 (unificar cliente y usuario) |
