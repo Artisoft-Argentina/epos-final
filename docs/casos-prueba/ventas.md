@@ -62,7 +62,7 @@ Probar siempre con dos.
 | VEN-2.6 | Crítica | Vendedor | Venta con stock insuficiente | Vender 50 de un artículo con 10 | Avisa que falta stock y no queda nada: ni venta, ni entregas, ni movimientos | Navegador |
 | VEN-2.7 | Crítica | Vendedor | Salida que dejaría el stock negativo | Registrar una salida mayor al stock | Se rechaza y no se registra el movimiento | Feature |
 | VEN-2.8 | Alta | Vendedor | Entregar una parte de la venta | En una venta de 3 pendientes, entregar 2 | Baja 2 del stock y queda 1 por entregar | Feature |
-| VEN-2.9 | Media | Vendedor | Cancelar, eliminar o cambiar de almacén una entrega pendiente | Desde Entregas, usar cada acción sobre una pendiente | El stock no cambia | Navegador |
+| VEN-2.9 | Media | Vendedor | Cancelar, eliminar o cambiar de almacén una entrega pendiente | Desde Entregas, usar cada acción sobre una pendiente | El stock no cambia | Feature |
 | VEN-2.10 | Crítica | Vendedor | Marcar entregada una pendiente que ya salió en parte | En una venta de 3 con 2 ya entregadas, marcar entregada una pendiente de 3 | Se rechaza, dice cuánto falta y el stock no cambia: nunca sale más de lo vendido | Feature |
 | VEN-2.11 | Crítica | Vendedor | Revertir una entrega hecha | En una venta de 3 con 2 entregadas, revertir esa entrega desde la venta | Vuelven 2 al stock y quedan 3 por entregar | Feature |
 | VEN-2.12 | Alta | Vendedor | Confirmar una pendiente que cambió mientras tanto | Abrir una pendiente de 3, registrar otra entrega de 2 y confirmar la primera | Se rechaza, avisa que ahora es de 1 y el stock no cambia | Feature |
@@ -105,7 +105,7 @@ pantalla.
 | VEN-4.4 | Media | Administrador | PDF del estado de cuenta | Descargar el PDF | Mismos importes que la pantalla | Manual |
 | VEN-4.5 | Media | Administrador | Excel del estado de cuenta | Descargar el Excel | Mismos importes que la pantalla | Manual |
 | VEN-4.6 | Alta | Cliente | Portal del cliente | Entrar como cliente | Lista sus compras con el estado real; la cancelada figura como Cancelada | Navegador |
-| VEN-4.6b | Media | Vendedor | Inicio del vendedor que también es cliente | Entrar con un vendedor cuyo email es el de un cliente | El resumen excluye las canceladas y muestra el crédito | Navegador |
+| VEN-4.6b | Media | Vendedor | Inicio del vendedor que también es cliente | Entrar con un vendedor cuyo email es el de un cliente | El resumen excluye las canceladas y muestra el crédito | Feature |
 | VEN-4.7 | Alta | Administrador | Dashboard | Abrir el dashboard | Total de ventas, tendencia, ranking de vendedores y de productos excluyen la cancelada | Navegador |
 | VEN-4.8 | Alta | Administrador | Dashboard: saldo de impagas | Abrir el dashboard | Suma solo las ventas Pendientes y Parciales | Navegador |
 | VEN-4.9 | Alta | Administrador | Lista de ventas | Mirar la fila de una venta cancelada | No ofrece editar, pagar, entregar, ARCA ni cancelar | Navegador |

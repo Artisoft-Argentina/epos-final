@@ -540,3 +540,40 @@ it('VEN-5.7 numera con el punto de venta que el administrador eligió', function
     expect(Sale::query()->sole())->point_of_sale_id->toBe($other->id)->pos_number->toBe(7)->invoice_number->toBe(40)
         ->and($other->fresh()->next_invoice_number_b)->toBe(41);
 });
+
+it('VEN-2.9 no toca el stock al cancelar, eliminar o cambiar de almacén una entrega pendiente', function (string $action) {
+    $other = Warehouse::query()->create(['name' => 'Sucursal', 'code' => 'SUC', 'active' => true]);
+    $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
+    $delivery = $sale->deliveries()->sole();
+
+    match ($action) {
+        'cancelar' => $this->post(route('deliveries.cancel', $delivery))->assertSessionHas('success'),
+        'eliminar' => $this->delete(route('deliveries.destroy', $delivery))->assertSessionHas('success'),
+        'cambiar de almacén' => $this->patch(route('deliveries.update-warehouse', $delivery), ['warehouse_id' => $other->id])->assertSessionHas('success'),
+    };
+
+    expect($this->stockOf($this->product))->toBe(10)
+        ->and(deliveredExits())->toBe(0);
+
+    match ($action) {
+        'cancelar' => expect($delivery->fresh()->status)->toBe(Delivery::STATUS_CANCELLED),
+        'eliminar' => expect(Delivery::find($delivery->id))->toBeNull(),
+        'cambiar de almacén' => expect($delivery->fresh()->only('status', 'warehouse_id'))->toBe(['status' => Delivery::STATUS_PENDING, 'warehouse_id' => $other->id]),
+    };
+})->with(['cancelar', 'eliminar', 'cambiar de almacén']);
+
+it('VEN-4.6b muestra en el inicio del vendedor que también es cliente el resumen sin la cancelada y con el crédito', function () {
+    config(['inertia.ssr.enabled' => false]);
+    $own = $this->createCustomer(['email' => $this->seller->email]);
+    $this->createSale($this->seller, $own, $this->product, 1, ['payment_amount' => 500]);
+    $cancelled = $this->createSale($this->seller, $own, $this->product, 1, ['payment_amount' => 1500]);
+    $this->patch(route('sales.cancel', $cancelled))->assertRedirect(route('sales.index'));
+
+    $this->get(route('user.dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('resumen.total_facturas', 1)
+        ->where('resumen.total_compras', 1500)
+        ->where('resumen.total_pagado', 500)
+        ->where('resumen.saldo_pendiente', 1000)
+        ->where('resumen.credito', 1500)
+        ->has('facturas', 2));
+});
