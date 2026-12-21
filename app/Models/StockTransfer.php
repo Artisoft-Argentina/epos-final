@@ -52,6 +52,16 @@ class StockTransfer extends Model
         return $this->hasMany(StockTransferItem::class);
     }
 
+    /** Unidades despachadas que no llegaron: lo despachado menos lo recibido (0 si no se recibió todavía). */
+    public function missingUnits(): int
+    {
+        if ($this->status !== 'received') {
+            return 0;
+        }
+
+        return (int) $this->items->sum(fn (StockTransferItem $item) => $item->quantity - ($item->received_quantity ?? $item->quantity));
+    }
+
     public static function nextTransferNumber(): int
     {
         return (int) static::withTrashed()->max('transfer_number') + 1;

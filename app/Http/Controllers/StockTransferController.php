@@ -118,7 +118,17 @@ class StockTransferController extends Controller
             $receivedQuantities = $request->input('received_quantities');
         }
 
-        return $this->attempt(fn () => $this->service->receive($transferencia, $receivedQuantities), 'Transferencia recibida exitosamente.');
+        try {
+            $received = $this->service->receive($transferencia, $receivedQuantities)->load('items');
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $missing = $received->missingUnits();
+
+        return back()->with('success', $missing > 0
+            ? "Transferencia recibida con diferencias: faltan {$missing} unidades de las despachadas."
+            : 'Transferencia recibida exitosamente.');
     }
 
     public function cancel(StockTransfer $transferencia)

@@ -147,7 +147,16 @@ export default function Show({ transfer }: Props) {
                                             )}
                                         </td>
                                         <td className="px-3 py-2 text-center">{item.quantity}</td>
-                                        {transfer.status === 'received' && <td className="px-3 py-2 text-center">{item.received_quantity ?? '-'}</td>}
+                                        {transfer.status === 'received' && (
+                                            <td className="px-3 py-2 text-center">
+                                                {item.received_quantity ?? '-'}
+                                                {item.received_quantity !== null && item.received_quantity < item.quantity && (
+                                                    <span className="ml-2 text-xs font-medium text-red-600">
+                                                        Faltan {item.quantity - item.received_quantity}
+                                                    </span>
+                                                )}
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>

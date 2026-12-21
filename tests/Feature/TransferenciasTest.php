@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\StockMovement;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,7 +25,7 @@ function requestTransfer(int $quantity): StockTransfer
         'items' => [['product_id' => test()->product->id, 'quantity' => $quantity]],
     ])->assertSessionHasNoErrors();
 
-    return StockTransfer::query()->latest('created_at')->firstOrFail();
+    return StockTransfer::query()->latest('transfer_number')->firstOrFail();
 }
 
 function stockAt(Warehouse $warehouse): int
@@ -103,4 +104,40 @@ it('STK-10 elimina una transferencia que no movió stock y rechaza una que sí',
     $this->delete(route('transferencias.destroy', $dispatched))->assertSessionHas('success');
     expect(StockTransfer::query()->whereKey($dispatched->id)->exists())->toBeFalse()
         ->and(stockAt($this->main))->toBe(10);
+});
+
+it('STK-11 recibir menos de lo despachado deja el faltante a la vista', function () {
+    $transfer = requestTransfer(5);
+    $this->post(route('transferencias.dispatch', $transfer));
+    $item = $transfer->items()->sole();
+
+    $this->post(route('transferencias.receive', $transfer), ['received_quantities' => [$item->id => 3]])
+        ->assertSessionHas('success', fn (string $message) => str_contains($message, 'faltan 2'));
+
+    $receipt = StockMovement::query()->where('type', StockMovement::TYPE_TRANSFER_IN)->sole();
+    expect(stockAt($this->main))->toBe(5)
+        ->and(stockAt($this->branch))->toBe(3)
+        ->and($item->fresh()->received_quantity)->toBe(3)
+        ->and($transfer->fresh()->missingUnits())->toBe(2)
+        ->and($receipt->reason)->toContain('recibió 3 de 5');
+});
+
+it('STK-11 recibir todo o no recibir nada de un artículo no deja movimientos de más', function () {
+    $transfer = requestTransfer(4);
+    $this->post(route('transferencias.dispatch', $transfer));
+    $item = $transfer->items()->sole();
+
+    $this->post(route('transferencias.receive', $transfer), ['received_quantities' => [$item->id => 0]])
+        ->assertSessionHas('success', fn (string $message) => str_contains($message, 'faltan 4'));
+
+    expect(StockMovement::query()->where('type', StockMovement::TYPE_TRANSFER_IN)->count())->toBe(0)
+        ->and(stockAt($this->branch))->toBe(0)
+        ->and($transfer->fresh()->missingUnits())->toBe(4);
+
+    $complete = requestTransfer(2);
+    $this->post(route('transferencias.dispatch', $complete));
+    $this->post(route('transferencias.receive', $complete))
+        ->assertSessionHas('success', 'Transferencia recibida exitosamente.');
+
+    expect($complete->fresh()->missingUnits())->toBe(0);
 });
