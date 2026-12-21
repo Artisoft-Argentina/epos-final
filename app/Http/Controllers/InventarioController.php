@@ -8,7 +8,9 @@ use App\Models\StockMovement;
 use App\Models\Warehouse;
 use App\Services\MovimientoService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use RuntimeException;
 
 class InventarioController extends Controller
 {
@@ -148,24 +150,14 @@ class InventarioController extends Controller
 
     public function reconcile(Stock $inventario)
     {
-        $diff = $inventario->reconciliationDiff();
+        try {
+            $diff = $this->reconcileStock($inventario, 'Conciliación');
+        } catch (RuntimeException) {
+            return back()->with('error', "No se pudo conciliar '{$inventario->product->name}': los movimientos suman un stock negativo. Revisá sus movimientos.");
+        }
 
         if ($diff === 0) {
             return back()->with('info', 'El inventario ya está conciliado.');
-        }
-
-        if ($diff > 0) {
-            // Faltan unidades en la columna materializada
-            $this->movimientoService->registrar(
-                $inventario, StockMovement::TYPE_RECONCILIATION_ENTRY,
-                $diff, null, null, 'Conciliación: ajuste positivo de '.$diff.' unidades'
-            );
-        } else {
-            // Sobran unidades en la columna materializada
-            $this->movimientoService->registrar(
-                $inventario, StockMovement::TYPE_RECONCILIATION_EXIT,
-                abs($diff), null, null, 'Conciliación: ajuste negativo de '.abs($diff).' unidades'
-            );
         }
 
         return back()->with('success', "Inventario de '{$inventario->product->name}' conciliado exitosamente.");
@@ -173,31 +165,56 @@ class InventarioController extends Controller
 
     public function reconcileAll()
     {
-        $stocks = Stock::with(['product', 'movements'])->get();
-        $conciliados = 0;
+        $reconciled = 0;
+        $failed = 0;
 
-        foreach ($stocks as $stock) {
-            if (! $stock->needsReconciliation()) {
-                continue;
+        foreach (Stock::with('product')->get() as $stock) {
+            try {
+                if ($this->reconcileStock($stock, 'Conciliación masiva') !== 0) {
+                    $reconciled++;
+                }
+            } catch (RuntimeException) {
+                $failed++;
             }
-
-            $diff = $stock->reconciliationDiff();
-
-            if ($diff > 0) {
-                $this->movimientoService->registrar(
-                    $stock, StockMovement::TYPE_RECONCILIATION_ENTRY,
-                    $diff, null, null, 'Conciliación masiva: ajuste positivo de '.$diff.' unidades'
-                );
-            } else {
-                $this->movimientoService->registrar(
-                    $stock, StockMovement::TYPE_RECONCILIATION_EXIT,
-                    abs($diff), null, null, 'Conciliación masiva: ajuste negativo de '.abs($diff).' unidades'
-                );
-            }
-
-            $conciliados++;
         }
 
-        return back()->with('success', "Se conciliaron {$conciliados} inventario(s) exitosamente.");
+        $message = "Se conciliaron {$reconciled} inventario(s) exitosamente.";
+
+        if ($failed > 0) {
+            return back()->with('error', "{$message} {$failed} no se pudo conciliar porque sus movimientos suman un stock negativo.");
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Iguala la cantidad materializada con el stock calculado por los movimientos,
+     * con una fila bloqueada para que dos conciliaciones no se pisen.
+     *
+     * @return int la diferencia que se corrigió (0 si ya coincidía)
+     *
+     * @throws RuntimeException si la corrección dejaría el stock en negativo
+     */
+    private function reconcileStock(Stock $stock, string $label): int
+    {
+        return DB::transaction(function () use ($stock, $label): int {
+            $locked = Stock::query()->whereKey($stock->id)->lockForUpdate()->firstOrFail();
+            $diff = $locked->reconciliationDiff();
+
+            if ($diff === 0) {
+                return 0;
+            }
+
+            $this->movimientoService->registrar(
+                $locked,
+                $diff > 0 ? StockMovement::TYPE_RECONCILIATION_ENTRY : StockMovement::TYPE_RECONCILIATION_EXIT,
+                abs($diff),
+                null,
+                null,
+                $label.': ajuste '.($diff > 0 ? 'positivo' : 'negativo').' de '.abs($diff).' unidades'
+            );
+
+            return $diff;
+        });
     }
 }

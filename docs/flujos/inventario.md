@@ -71,8 +71,9 @@ mensaje "Stock insuficiente". Queda el movimiento con quién, cuándo y por qué
 - **Stock calculado** = Σ ingresos de negocio − Σ egresos de negocio (compras, asistente, ajustes, devoluciones,
   transferencias y entregas; **no cuenta las conciliaciones**, para no entrar en bucle).
 - **Conciliar** (`STK-05`): si la cantidad materializada difiere del stock calculado, registra un movimiento de
-  conciliación por la diferencia y las iguala. Si ya coinciden, avisa y no hace nada. "Conciliar todo" lo
-  hace con cada fila que lo necesite y dice cuántas arregló.
+  conciliación por la diferencia y las iguala, con la fila bloqueada. Si ya coinciden, avisa y no hace nada. Si
+  los movimientos suman menos que cero (la corrección dejaría stock negativo), no la toca y lo avisa. "Conciliar
+  todo" lo hace con cada fila que lo necesite, dice cuántas arregló y cuántas no pudo.
 
 ## Flujo 4: Almacenes
 
