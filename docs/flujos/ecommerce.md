@@ -16,7 +16,7 @@ MercadoPago y el portal "Mis compras". Cada compra crea una venta del mismo tipo
 | `cliente` | Lo anterior, más pagar, ver "Mis compras" y su portal (`client.dashboard`, `client.profile`) |
 | `admin`, `superadmin` | Configurar MercadoPago, el almacén y el punto de venta de la tienda, y la lista de precios online |
 
-El checkout exige sesión y el permiso `checkout.*`. El catálogo y el carrito no llevan permiso: son públicos.
+El checkout exige sesión, el email verificado (`CLI-15`) y el permiso `checkout.*`. El catálogo y el carrito no llevan permiso: son públicos.
 
 ## Pantallas y rutas
 

@@ -162,6 +162,8 @@ return [
         'customers.edit',
         'customers.update',
         'customers.toggle-active',
+        'customers.link-user',
+        'customers.unlink-user',
         'customers.export-excel',
         'customers.export-pdf',
         'scanner.index',

@@ -5,12 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\City;
 use App\Models\Customer;
 use App\Models\State;
+use App\Models\User;
 use App\Services\AfipService;
+use App\Services\CustomerLinkService;
 use App\Traits\HasToastNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use InvalidArgumentException;
 
 class CustomerController extends Controller
 {
@@ -61,7 +64,8 @@ class CustomerController extends Controller
 
     public function store(Request $request)
     {
-        Customer::create($request->validate($this->rules($request), $this->messages()));
+        $customer = Customer::create($request->validate($this->rules($request), $this->messages()));
+        app(CustomerLinkService::class)->linkVerifiedUserTo($customer);
 
         return redirect()->route('customers.index')
             ->with('success', 'Cliente creado correctamente.');
@@ -79,6 +83,7 @@ class CustomerController extends Controller
     public function update(Request $request, Customer $customer)
     {
         $customer->update($request->validate($this->rules($request, $customer), $this->messages()));
+        app(CustomerLinkService::class)->linkVerifiedUserTo($customer);
 
         return redirect()->route('customers.index')
             ->with('success', 'Cliente actualizado correctamente.');
@@ -98,10 +103,33 @@ class CustomerController extends Controller
 
         return Inertia::render('Customers/Show', [
             'customer' => $customer->load(['city', 'state']),
+            'linked_user' => $customer->user?->only(['id', 'name', 'email']),
             'movements' => $this->accountMovements($sales)
                 ->map(fn (array $movement) => [...$movement, 'can_open' => $visibleSales->has($movement['sale_id'])]),
             'summary' => $summary,
         ]);
+    }
+
+    public function linkUser(Request $request, Customer $customer, CustomerLinkService $links)
+    {
+        $data = $request->validate(['email' => 'required|email|exists:users,email'], [
+            'email.exists' => 'No hay un usuario con ese email.',
+        ]);
+
+        try {
+            $links->link($customer, User::query()->where('email', $data['email'])->firstOrFail());
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Cliente vinculado al usuario.');
+    }
+
+    public function unlinkUser(Customer $customer, CustomerLinkService $links)
+    {
+        $links->unlink($customer);
+
+        return back()->with('success', 'Cliente desvinculado del usuario.');
     }
 
     public function exportExcel(Customer $customer)
