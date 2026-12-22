@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
@@ -119,10 +120,10 @@ it('STK-11 recibir menos de lo despachado deja el faltante a la vista', function
         ->and(stockAt($this->branch))->toBe(3)
         ->and($item->fresh()->received_quantity)->toBe(3)
         ->and($transfer->fresh()->missingUnits())->toBe(2)
-        ->and($receipt->reason)->toContain('recibió 3 de 5');
+        ->and($receipt->reason)->toContain('llegaron 3 de 5');
 });
 
-it('STK-11 recibir todo o no recibir nada de un artículo no deja movimientos de más', function () {
+it('STK-11 recibir todo o no recibir nada de un artículo deja el stock del destino en lo recibido', function () {
     $transfer = requestTransfer(4);
     $this->post(route('transferencias.dispatch', $transfer));
     $item = $transfer->items()->sole();
@@ -130,8 +131,7 @@ it('STK-11 recibir todo o no recibir nada de un artículo no deja movimientos de
     $this->post(route('transferencias.receive', $transfer), ['received_quantities' => [$item->id => 0]])
         ->assertSessionHas('success', fn (string $message) => str_contains($message, 'faltan 4'));
 
-    expect(StockMovement::query()->where('type', StockMovement::TYPE_TRANSFER_IN)->count())->toBe(0)
-        ->and(stockAt($this->branch))->toBe(0)
+    expect(stockAt($this->branch))->toBe(0)
         ->and($transfer->fresh()->missingUnits())->toBe(4);
 
     $complete = requestTransfer(2);
@@ -140,4 +140,43 @@ it('STK-11 recibir todo o no recibir nada de un artículo no deja movimientos de
         ->assertSessionHas('success', 'Transferencia recibida exitosamente.');
 
     expect($complete->fresh()->missingUnits())->toBe(0);
+});
+
+it('STK-12 el faltante de una recepción queda registrado como merma en el destino', function () {
+    $transfer = requestTransfer(5);
+    $this->post(route('transferencias.dispatch', $transfer));
+    $item = $transfer->items()->sole();
+
+    $this->post(route('transferencias.receive', $transfer), ['received_quantities' => [$item->id => 3]]);
+
+    $loss = StockMovement::query()->where('type', StockMovement::TYPE_ADJUSTMENT_EXIT)->sole();
+    $destination = Stock::query()->where('warehouse_id', $this->branch->id)->sole();
+    expect($loss->quantity)->toBe(2)
+        ->and($loss->stock_id)->toBe($destination->id)
+        ->and($loss->referenceable_id)->toBe($transfer->id)
+        ->and($loss->reason)->toContain('Faltante (merma)')->toContain('se despacharon 5 y llegaron 3')
+        ->and(stockAt($this->branch))->toBe(3)
+        ->and(stockAt($this->main))->toBe(5)
+        ->and($destination->fresh()->calculatedQuantity())->toBe(3);
+});
+
+it('STK-12 recibir todo lo despachado no registra merma', function () {
+    $transfer = requestTransfer(4);
+    $this->post(route('transferencias.dispatch', $transfer));
+
+    $this->post(route('transferencias.receive', $transfer));
+
+    expect(StockMovement::query()->where('type', StockMovement::TYPE_ADJUSTMENT_EXIT)->count())->toBe(0)
+        ->and(stockAt($this->branch))->toBe(4);
+});
+
+it('STK-12 no recibir nada de un artículo registra todo como merma', function () {
+    $transfer = requestTransfer(4);
+    $this->post(route('transferencias.dispatch', $transfer));
+    $item = $transfer->items()->sole();
+
+    $this->post(route('transferencias.receive', $transfer), ['received_quantities' => [$item->id => 0]]);
+
+    expect(StockMovement::query()->where('type', StockMovement::TYPE_ADJUSTMENT_EXIT)->sole()->quantity)->toBe(4)
+        ->and(stockAt($this->branch))->toBe(0);
 });
