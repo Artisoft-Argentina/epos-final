@@ -276,3 +276,39 @@ it('CLI-11 cobra a nombre del cliente vinculado al usuario aunque tenga otro ema
 
     expect(Customer::count())->toBe(1)->and(Sale::sole()->customer_id)->toBe($customer->id);
 });
+
+it('TIE-12 no vende lo que ya está reservado por una compra con la entrega pendiente', function () {
+    fakeMercadoPago('approved');
+    stockUp(2);
+    fillCart(quantity: 2);
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
+    expect(Delivery::sole()->status)->toBe(Delivery::STATUS_PENDING);
+
+    $other = User::factory()->create()->assignRole('cliente');
+    $this->actingAs($other);
+    Cart::create(['user_id' => $other->id, 'product_id' => $this->product->id, 'quantity' => 1]);
+
+    $this->post('/checkout/payment', $this->payload)
+        ->assertRedirect(route('cart.index'))
+        ->assertSessionHas('error', fn (string $message) => str_contains($message, 'Martillo'));
+
+    expect(Sale::count())->toBe(1)
+        ->and(Cart::where('user_id', $other->id)->count())->toBe(1);
+});
+
+it('TIE-12 libera lo reservado cuando la compra se anula o se entrega', function () {
+    fakeMercadoPago('approved');
+    stockUp(2);
+    fillCart(quantity: 2);
+    $this->post('/checkout/payment', $this->payload);
+    $sale = Sale::sole();
+
+    app(\App\Services\SaleService::class)->cancel($sale);
+
+    $other = User::factory()->create()->assignRole('cliente');
+    $this->actingAs($other);
+    Cart::create(['user_id' => $other->id, 'product_id' => $this->product->id, 'quantity' => 2]);
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
+
+    expect(Sale::count())->toBe(2);
+});

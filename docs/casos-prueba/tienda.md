@@ -15,3 +15,4 @@ El formulario de tarjeta es de MercadoPago y no se abre en los tests. Los result
 | TIE-09 | Crítica | Cliente | Comprar un artículo sin stock | Lo impide antes de cobrar: vuelve al carrito con un aviso que nombra el artículo, no crea la venta ni cobra | checkout.payment | Feature |
 | TIE-10 | Alta | Cliente | Comprar un artículo desactivado o despublicado | La tienda no lo muestra ni lo agrega al carrito; si ya estaba en el carrito, el checkout lo rechaza antes de cobrar | shop.show, cart.add, checkout.payment | Feature |
 | TIE-11 | Alta | Cliente | Ver el carrito con un artículo que dejó de estar a la venta | Lo marca como no disponible y no deja pasar al pago hasta quitarlo | cart.index | Feature |
+| TIE-12 | Crítica | Cliente | Comprar lo último que queda cuando otra compra ya lo reservó | No se vende lo que otra compra con entrega pendiente ya reservó; se libera si esa compra se anula | checkout.payment | Feature |

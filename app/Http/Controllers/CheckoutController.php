@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\SaleCondition;
 use App\Enums\SaleType;
 use App\Models\Cart;
+use App\Models\Delivery;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\Setting;
@@ -175,10 +176,16 @@ class CheckoutController extends Controller
     {
         $warehouseId ??= Warehouse::isDefault()->value('id');
 
-        return $cartItems->first(fn (Cart $item) => (int) Stock::query()
-            ->where('product_id', $item->product_id)
-            ->where('warehouse_id', $warehouseId)
-            ->value('quantity') < $item->quantity);
+        return $cartItems->first(fn (Cart $item) => $this->availableUnits($item->product_id, $warehouseId) < $item->quantity);
+    }
+
+    /** Lo que hay en el almacén menos lo que ya reservan las entregas pendientes. */
+    private function availableUnits(string $productId, string $warehouseId): int
+    {
+        $onHand = (int) Stock::query()->where('product_id', $productId)->where('warehouse_id', $warehouseId)->value('quantity');
+        $reserved = (int) Delivery::query()->pending()->where('product_id', $productId)->where('warehouse_id', $warehouseId)->sum('quantity');
+
+        return $onHand - $reserved;
     }
 
     /** No hubo cobro: se anula la venta y el carrito queda para reintentar. */
