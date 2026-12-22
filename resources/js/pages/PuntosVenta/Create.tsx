@@ -22,7 +22,6 @@ export default function Create({ warehouses }: Props) {
         name: '',
         pos_number: '',
         warehouse_id: '',
-        voucher_letter_default: 'B',
         next_invoice_number_a: '1',
         next_invoice_number_b: '1',
         next_invoice_number_c: '1',
@@ -77,18 +76,6 @@ export default function Create({ warehouses }: Props) {
                                                 {w.name}
                                             </SelectItem>
                                         ))}
-                                    </SelectContent>
-                                </Select>
-                            </FormField>
-                            <FormField label="Letra por defecto" htmlFor="voucher_letter_default" error={errors.voucher_letter_default} required>
-                                <Select value={data.voucher_letter_default} onValueChange={(v) => setData('voucher_letter_default', v)}>
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="A">A</SelectItem>
-                                        <SelectItem value="B">B</SelectItem>
-                                        <SelectItem value="C">C</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </FormField>

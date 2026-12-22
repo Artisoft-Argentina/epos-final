@@ -18,7 +18,6 @@ interface PuntoVenta {
     name: string;
     pos_number: number;
     warehouse_id: string;
-    voucher_letter_default: string;
     next_invoice_number_a: number;
     next_invoice_number_b: number;
     next_invoice_number_c: number;
@@ -36,7 +35,6 @@ export default function Edit({ puntoVenta, warehouses }: Props) {
         name: puntoVenta.name,
         pos_number: String(puntoVenta.pos_number),
         warehouse_id: String(puntoVenta.warehouse_id),
-        voucher_letter_default: puntoVenta.voucher_letter_default,
         next_invoice_number_a: String(puntoVenta.next_invoice_number_a),
         next_invoice_number_b: String(puntoVenta.next_invoice_number_b),
         next_invoice_number_c: String(puntoVenta.next_invoice_number_c),
@@ -84,18 +82,6 @@ export default function Edit({ puntoVenta, warehouses }: Props) {
                                                 {w.name}
                                             </SelectItem>
                                         ))}
-                                    </SelectContent>
-                                </Select>
-                            </FormField>
-                            <FormField label="Letra por defecto" htmlFor="voucher_letter_default" error={errors.voucher_letter_default} required>
-                                <Select value={data.voucher_letter_default} onValueChange={(v) => setData('voucher_letter_default', v)}>
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="A">A</SelectItem>
-                                        <SelectItem value="B">B</SelectItem>
-                                        <SelectItem value="C">C</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </FormField>

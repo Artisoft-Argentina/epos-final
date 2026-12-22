@@ -22,7 +22,6 @@ interface PuntoVenta {
     pos_number: number;
     warehouse_id: string;
     warehouse: Warehouse;
-    voucher_letter_default: string;
     next_invoice_number_a: number;
     next_invoice_number_b: number;
     next_invoice_number_c: number;
@@ -58,11 +57,6 @@ export default function Index({ puntosVenta }: Props) {
             key: 'warehouse',
             header: 'Almacén',
             render: (row) => row.warehouse?.name ?? '-',
-        },
-        {
-            key: 'voucher_letter_default',
-            header: 'Letra',
-            render: (row) => <Badge variant="outline">{row.voucher_letter_default}</Badge>,
         },
         {
             key: 'next_numbers',

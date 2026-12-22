@@ -21,7 +21,7 @@ function posData(array $overrides = []): array
 {
     return [
         'name' => 'Caja 2', 'pos_number' => 7, 'warehouse_id' => Warehouse::isDefault()->value('id'),
-        'voucher_letter_default' => 'B', 'is_default' => false, 'active' => true, ...$overrides,
+        'is_default' => false, 'active' => true, ...$overrides,
     ];
 }
 
@@ -228,4 +228,15 @@ it('ADM-05 no deja cambiar por la empresa los contadores de numeración: la nume
 
     expect(Setting::first()->only(array_keys($counters)))->toBe($counters)
         ->and($pos->fresh()->only(array_keys($before)))->toBe($before);
+});
+
+it('ADM-06 el punto de venta no pide ni guarda una letra por defecto: la letra sale de la condición IVA', function () {
+    $this->signIn('admin');
+
+    $this->post(route('puntos-venta.store'), posData(['voucher_letter_default' => 'C']))->assertSessionHasNoErrors();
+    $pos = PointOfSale::where('pos_number', 7)->first();
+    expect($pos->voucher_letter_default)->toBe('B');
+
+    $this->put(route('puntos-venta.update', $pos), posData(['voucher_letter_default' => 'A']))->assertSessionHasNoErrors();
+    expect($pos->fresh()->voucher_letter_default)->toBe('B');
 });
