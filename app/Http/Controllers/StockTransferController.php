@@ -127,7 +127,7 @@ class StockTransferController extends Controller
         $missing = $received->missingUnits();
 
         return back()->with('success', $missing > 0
-            ? "Transferencia recibida con diferencias: faltan {$missing} unidades de las despachadas."
+            ? "Transferencia recibida con diferencias: faltan {$missing} unidades de las despachadas, que se registraron como merma."
             : 'Transferencia recibida exitosamente.');
     }
 

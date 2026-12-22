@@ -102,20 +102,30 @@ class StockTransferService
             }
 
             foreach ($transfer->items as $item) {
-                $qty = $receivedQuantities[$item->id] ?? $item->quantity;
+                $qty = (int) ($receivedQuantities[$item->id] ?? $item->quantity);
                 $item->update(['received_quantity' => $qty]);
 
-                if ($qty > 0) {
-                    $stock = Stock::forProductInWarehouse($item->product_id, $transfer->destination_warehouse_id);
-                    $stock = Stock::lockForUpdate()->find($stock->id);
+                $missing = $item->quantity - $qty;
+                $stock = Stock::forProductInWarehouse($item->product_id, $transfer->destination_warehouse_id);
+                $stock = Stock::lockForUpdate()->find($stock->id);
 
+                $this->movimientoService->registrar(
+                    $stock,
+                    StockMovement::TYPE_TRANSFER_IN,
+                    $item->quantity,
+                    $transfer,
+                    auth()->id(),
+                    "Transferencia #{$transfer->transfer_number} - Recepción".($missing > 0 ? " (llegaron {$qty} de {$item->quantity})" : '')
+                );
+
+                if ($missing > 0) {
                     $this->movimientoService->registrar(
                         $stock,
-                        StockMovement::TYPE_TRANSFER_IN,
-                        $qty,
+                        StockMovement::TYPE_ADJUSTMENT_EXIT,
+                        $missing,
                         $transfer,
                         auth()->id(),
-                        "Transferencia #{$transfer->transfer_number} - Recepción".($qty < $item->quantity ? " (recibió {$qty} de {$item->quantity})" : '')
+                        "Transferencia #{$transfer->transfer_number} - Faltante (merma): se despacharon {$item->quantity} y llegaron {$qty}"
                     );
                 }
             }

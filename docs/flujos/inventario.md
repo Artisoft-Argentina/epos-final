@@ -102,10 +102,10 @@ stateDiagram-v2
    transferencia. Registra un `transfer_out` y pasa a `in_transit`.
 3. **Recibir:** por cada artículo suma al destino un `transfer_in`. Se puede informar la **cantidad realmente
    recibida** por ítem (por defecto, la despachada) y queda guardada en `received_quantity`. Pasa a `received`.
-   Si se recibe menos, el aviso dice cuántas unidades faltan, el movimiento queda anotado "recibió X de Y" y el
-   detalle marca "Faltan N" (`STK-11`).
-   El faltante **no vuelve solo al origen**: queda como pérdida en tránsito, y si la mercadería reaparece se
-   repone con un ajuste.
+   Si se recibe menos, el aviso dice cuántas unidades faltan, el detalle marca "Faltan N" (`STK-11`).
+   El faltante **no vuelve al origen**: el destino registra el ingreso de todo lo despachado y una salida por
+   ajuste (`adjustment_exit`) por lo que no llegó, con el motivo "Faltante (merma)". El stock queda en lo
+   realmente recibido y la pérdida es trazable (`STK-12`). Si la mercadería reaparece se repone con un ajuste.
 4. **Cancelar:** en `draft` solo cambia el estado; en `in_transit` registra un `return` por cada artículo y el
    stock **vuelve al origen**.
 5. **Eliminar** (`STK-10`): solo una transferencia en `draft` o `cancelled`, que no movió stock. Una despachada
@@ -128,6 +128,5 @@ no crea stock (`STK-09`).
 
 | Qué | Detalle |
 |---|---|
-| **El faltante de una recepción es una pérdida en tránsito** | Lo despachado y no recibido no vuelve al origen ni genera un movimiento de merma: queda visible (aviso, nota del movimiento y detalle) pero hay que ajustarlo a mano si la mercadería reaparece |
 | **Cambiar de almacén solo en entregas pendientes** | Para sacar stock de otro almacén después de entregar, hay que revertir la entrega |
 | **Nombres en español** | `InventarioController`, `MovimientoController`, `WarehouseController` (`almacenes`) y `StockTransferController` (`transferencias`) todavía no se migraron a inglés |
