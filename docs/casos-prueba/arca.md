@@ -12,3 +12,4 @@ Los tests usan un ARCA simulado. Los reintentos, los cortes de conexión y el c�
 | ARC-06 | Alta | Administrador | Cargar a mano certificado y clave | Rechaza los que no corresponden entre sí | afip.upload | Feature |
 | ARC-07 | Alta | Administrador | Ver el estado de los servicios | Distingue qué servicio está conectado y cuál falta habilitar | afip.health | Feature |
 | ARC-08 | Alta | Vendedor | Buscar los datos de un cliente por CUIT | Completa el formulario; si no lo encuentra, avisa y deja cargar a mano | afip.consultar-cuit | Feature |
+| ARC-09 | Alta | Administrador | Subir certificado y clave desde la pantalla de la empresa | Se validan igual que en la carga manual: que correspondan entre sí, no estén vencidos y vengan los dos; si fallan no se guarda nada | empresa.store | Feature |
