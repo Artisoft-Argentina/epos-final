@@ -239,7 +239,7 @@ Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../
 | Qué | Detalle |
 |---|---|
 | **Presupuestos: no se editan** | No hay pantalla ni ruta de edición: para corregir un presupuesto se elimina y se crea otro (`PRE-1.3`). Las rutas `quotes.edit` y `quotes.update` se quitaron porque daban error |
-| **Presupuestos: numeración compartida** | El número sale de `max() + 1` entre todos los presupuestos (con los eliminados), con el punto de venta principal bloqueado; `settings.next_quote_number` no se usa (ver la "Doble numeración" de [administracion.md](administracion.md)) |
+| **Presupuestos: numeración compartida** | El número sale de `max() + 1` entre todos los presupuestos (con los eliminados), con el punto de venta principal bloqueado; `settings.next_quote_number` no se usa (ver "Contadores de `settings` sin uso" en [administracion.md](administracion.md)) |
 | **Entregas: campos en español** | El payload de `deliveries.store` usa `entregas`, `articulo_id`, `cantidad`, `fecha_entrega` y `observaciones`. Pendiente de la migración a inglés (ver [convenciones](../desarrollo/convenciones.md#migración-a-inglés-módulo-por-módulo)) |
 | **`delivery_mode` por línea se ignora** | `StoreSaleRequest` acepta `items.*.delivery_mode`, pero `SaleService` solo mira el `auto_delivery` de toda la venta |
 | **El crédito a favor es informativo** | Queda en el cliente y se ve en el estado de cuenta, pero no se descuenta solo en una venta futura |

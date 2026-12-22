@@ -132,7 +132,7 @@ cliente vinculado a tu cuenta. Contacta al administrador."
 |---|---|
 | **El registro de actividad solo cubre ventas** | Únicamente `Sale` usa `LogsActivity`: no queda rastro de cambios en usuarios, roles, precios, stock ni clientes. Ver SCRUM-58 |
 | **No se puede cambiar la contraseña de otro usuario** | La edición de usuarios no incluye la contraseña |
-| **Doble numeración** | `settings` conserva `next_invoice_number`, `next_order_number`, `next_quote_number`, etc., pero la numeración real de ventas vive en el punto de venta; los de la empresa no se usan para facturar |
+| **Contadores de `settings` sin uso** | `settings` conserva las columnas `next_invoice_number`, `next_order_number`, `next_quote_number`, `next_payment_number` y `next_receipt_number`, pero ya no se editan desde "Empresa" ni se usan: la numeración real vive en el punto de venta. Falta quitar las columnas con una migración |
 | **Subir certificados desde "Empresa" evita la validación** | `empresa.store` todavía acepta `cert_file` y `key_file` y los copia tal cual, sin las validaciones del asistente de [facturacion-arca.md](facturacion-arca.md) |
 | **`voucher_letter_default` del punto de venta no se usa** | Se guarda y se muestra, pero la letra se calcula siempre desde la condición IVA de empresa y cliente |
 | **El inicio del vendedor no muestra sus ventas** | Muestra compras como cliente, no lo que vendió |

@@ -43,11 +43,6 @@ class EmpresaController extends Controller
             'logo' => 'nullable|image|max:2048',
             'cert_file' => 'nullable|file|mimes:pem,crt,cert,txt|max:2048',
             'key_file' => 'nullable|file|mimes:pem,key,txt|max:2048',
-            'next_invoice_number' => 'nullable|integer',
-            'next_order_number' => 'nullable|integer',
-            'next_quote_number' => 'nullable|integer',
-            'next_payment_number' => 'nullable|integer',
-            'next_receipt_number' => 'nullable|integer',
             'default_ecommerce_warehouse_id' => 'nullable|exists:warehouses,id',
             'default_ecommerce_point_of_sale_id' => 'nullable|exists:points_of_sale,id',
         ]);
