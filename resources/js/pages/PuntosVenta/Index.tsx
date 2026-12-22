@@ -1,15 +1,15 @@
-import { Head, Link } from '@inertiajs/react';
-import { usePermission } from '@/hooks/use-permission';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { PageHeader } from '@/components/page-header';
+import { ActionButton } from '@/components/action-button';
 import { DataTable, type Column } from '@/components/data-table';
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog';
-import { ActionButton } from '@/components/action-button';
+import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
-import { Plus, Edit, Store } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { usePermission } from '@/hooks/use-permission';
+import AppLayout from '@/layouts/app-layout';
 import type { PaginationLink, PaginationMeta } from '@/types';
+import { Head, Link } from '@inertiajs/react';
+import { Edit, Plus, Store } from 'lucide-react';
 
 interface Warehouse {
     id: string;
@@ -22,7 +22,6 @@ interface PuntoVenta {
     pos_number: number;
     warehouse_id: string;
     warehouse: Warehouse;
-    voucher_letter_default: string;
     next_invoice_number_a: number;
     next_invoice_number_b: number;
     next_invoice_number_c: number;
@@ -60,11 +59,6 @@ export default function Index({ puntosVenta }: Props) {
             render: (row) => row.warehouse?.name ?? '-',
         },
         {
-            key: 'voucher_letter_default',
-            header: 'Letra',
-            render: (row) => <Badge variant="outline">{row.voucher_letter_default}</Badge>,
-        },
-        {
             key: 'next_numbers',
             header: 'Próx. Nº (A/B/C)',
             render: (row) => (
@@ -81,7 +75,9 @@ export default function Index({ puntosVenta }: Props) {
                 <div className="flex items-center justify-end gap-1">
                     {can('puntos-venta.edit') && (
                         <Link href={route('puntos-venta.edit', row.id)}>
-                            <ActionButton title="Editar"><Edit className="size-3.5" /></ActionButton>
+                            <ActionButton title="Editar">
+                                <Edit className="size-3.5" />
+                            </ActionButton>
                         </Link>
                     )}
                     {can('puntos-venta.destroy') && !row.is_default && (
@@ -106,7 +102,9 @@ export default function Index({ puntosVenta }: Props) {
                     actions={
                         can('puntos-venta.create') && (
                             <Link href={route('puntos-venta.create')}>
-                                <Button><Plus className="size-4" /> Nuevo Punto de Venta</Button>
+                                <Button>
+                                    <Plus className="size-4" /> Nuevo Punto de Venta
+                                </Button>
                             </Link>
                         )
                     }
