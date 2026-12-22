@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Customer extends Model
 {
+    /** Condiciones IVA válidas: definen la letra de la factura. Los códigos cortos son datos ya guardados. */
+    public const TAX_STATUSES = ['Responsable Inscripto', 'Monotributo', 'Exento', 'Consumidor Final', 'RI', 'MO', 'EX', 'CF'];
+
     use HasUuids, SoftDeletes;
 
     protected $fillable = [
