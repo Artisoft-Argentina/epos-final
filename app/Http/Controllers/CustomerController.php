@@ -301,7 +301,7 @@ class CustomerController extends Controller
             'person_type' => 'required|in:fisica,juridica',
             'tax_id' => [$request->person_type === 'juridica' ? 'required' : 'nullable', 'string', 'max:13', $this->uniqueAmongCustomers('tax_id', $customer)],
             'dni' => [$request->person_type === 'fisica' ? 'required' : 'nullable', 'string', 'max:8', $this->uniqueAmongCustomers('dni', $customer)],
-            'tax_status' => 'required|string|max:50',
+            'tax_status' => ['required', Rule::in(Customer::TAX_STATUSES)],
             'fantasy_name' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:50',
             'cellphone' => 'nullable|string|max:50',
@@ -325,6 +325,7 @@ class CustomerController extends Controller
     private function messages(): array
     {
         return [
+            'tax_status.in' => 'Elegí una condición frente al IVA de la lista.',
             'dni.unique' => 'Ya hay un cliente con ese DNI.',
             'tax_id.unique' => 'Ya hay un cliente con ese CUIT.',
         ];

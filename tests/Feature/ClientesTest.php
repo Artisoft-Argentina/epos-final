@@ -164,3 +164,22 @@ it('CLI-09 permite reutilizar el DNI de un cliente eliminado y no exige DNI o CU
 
     expect(Customer::query()->count())->toBe(3);
 });
+
+it('CLI-16 rechaza una condición IVA que no es una de las conocidas', function (string $status) {
+    $this->signIn('vendedor');
+    $customer = $this->createCustomer();
+
+    $this->post(route('customers.store'), customerData(['dni' => '29111222', 'tax_status' => $status]))->assertSessionHasErrors('tax_status');
+    $this->put(route('customers.update', $customer), customerData(['tax_status' => $status]))->assertSessionHasErrors('tax_status');
+
+    expect(Customer::query()->count())->toBe(1)
+        ->and($customer->fresh()->tax_status)->toBe('Consumidor Final');
+})->with(['Responsable inscripto mal escrito' => 'Resp Inscripto', 'texto libre' => 'cualquiera', 'letra de factura' => 'A']);
+
+it('CLI-16 acepta las cuatro condiciones IVA y los códigos cortos que ya hay guardados', function (string $status) {
+    $this->signIn('vendedor');
+
+    $this->post(route('customers.store'), customerData(['tax_status' => $status]))->assertSessionHasNoErrors();
+
+    expect(Customer::query()->where('tax_status', $status)->count())->toBe(1);
+})->with(['Responsable Inscripto', 'Monotributo', 'Exento', 'Consumidor Final', 'RI', 'MO', 'EX', 'CF']);

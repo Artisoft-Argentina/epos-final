@@ -36,7 +36,7 @@ No hay baja: un cliente se **desactiva**, nunca se elimina.
 | `person_type` | Obligatorio: `fisica` o `juridica` |
 | `tax_id` (CUIT) | **Obligatorio si es persona jurídica**; hasta 13 caracteres; no puede repetirse entre clientes |
 | `dni` | **Obligatorio si es persona física**; hasta 8 caracteres; no puede repetirse entre clientes (los eliminados no cuentan; `CLI-09`) |
-| `tax_status` | Obligatorio: Responsable Inscripto, Monotributo, Exento o Consumidor Final. Define la letra de la factura |
+| `tax_status` | Obligatorio y validado: Responsable Inscripto, Monotributo, Exento o Consumidor Final (se aceptan también los códigos cortos RI/MO/EX/CF ya guardados). Define la letra de la factura |
 | `fantasy_name`, `phone`, `cellphone`, `email`, `address`, `zip_code`, `state_id`, `city_id`, `notes` | Opcionales |
 | `credit` | Crédito a favor. **No se edita en el formulario**: lo suma el sistema al cancelar una venta con pagos |
 | `active` | Por defecto activo |
@@ -118,6 +118,5 @@ tienda online se crean solos al comprar ([ecommerce.md](ecommerce.md)).
 
 | Qué | Detalle |
 |---|---|
-| **La condición IVA es un texto libre** | `tax_status` acepta cualquier cadena de hasta 50 caracteres; el cálculo de la letra reconoce los textos del formulario y los códigos `RI/MO/EX/CF` |
 | **El crédito es informativo** y **el cliente no ve su saldo** | Ver [ventas.md](ventas.md#gaps-conocidos) |
 | **Doble clic en el alta** | Reportado en SCRUM-30 |

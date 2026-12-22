@@ -17,3 +17,4 @@
 | CLI-13 | Alta | Administrador | Crear o editar un cliente con el email de un usuario de la tienda | Se vincula solo si el usuario tiene el email verificado y todavía no tiene cliente | customers.store, customers.update | Feature |
 | CLI-14 | Alta | Administrador | Vincular o desvincular un cliente con un usuario a mano | Vincula por el email del usuario; rechaza usuario inexistente, usuario o cliente ya vinculados; el vendedor no puede | customers.link-user, customers.unlink-user | Feature |
 | CLI-15 | Alta | Cliente | Ir al checkout o pagar sin tener el email verificado | Redirige a verificar el email antes de mostrar o cobrar nada | checkout.index, checkout.payment | Feature |
+| CLI-16 | Alta | Vendedor | Cargar un cliente con una condición IVA inventada o mal escrita | Se rechaza: la condición define la letra de la factura y solo se aceptan las cuatro conocidas (y los códigos cortos ya guardados) | customers.store, customers.update | Feature |
