@@ -207,7 +207,11 @@ Un presupuesto es una cotización: **no toca stock, pagos ni entregas** (`PRE-1.
 
 - **Crear** (`POST /quotes`): cliente y artículos con cantidad y precio. Letra fija `P`, número correlativo
   (`quote_number`) que no se repite ni reutiliza el de uno eliminado, y el punto de venta del vendedor (`PRE-1.9`);
-  subtotal = total. **Hoy la pantalla de alta no puede guardar**: ver el primer hueco abajo.
+  subtotal = total.
+- **Editar** (`GET /quotes/{quote}/edit`, `PUT /quotes/{quote}`): cambia cliente y líneas con las mismas reglas que el alta y
+  conserva el número, la letra y el punto de venta (`PRE-1.10`, `PRE-1.11`). **Un presupuesto ya convertido en venta no
+  se edita** (403): lo acordado vive en la venta. El vendedor solo edita los suyos. Si se convierte mientras se edita,
+  el guardado se rechaza con un aviso.
 - **Ver** y **eliminar** (soft delete) desde la lista.
 - **Convertir en venta** (`POST /quotes/{quote}/convert-to-sale`): crea una venta `pos`, `Pending`, a crédito,
   con los mismos artículos e importes, y la letra según el cliente (`PRE-1.2`). Pasa por el mismo `SaleService`
@@ -238,7 +242,6 @@ Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../
 
 | Qué | Detalle |
 |---|---|
-| **Presupuestos: no se editan** | No hay pantalla ni ruta de edición: para corregir un presupuesto se elimina y se crea otro (`PRE-1.3`). Las rutas `quotes.edit` y `quotes.update` se quitaron porque daban error |
 | **Presupuestos: numeración compartida** | El número sale de `max() + 1` entre todos los presupuestos (con los eliminados), con el punto de venta principal bloqueado; `settings.next_quote_number` no se usa (ver "Contadores de `settings` sin uso" en [administracion.md](administracion.md)) |
 | **Entregas: campos en español** | El payload de `deliveries.store` usa `entregas`, `articulo_id`, `cantidad`, `fecha_entrega` y `observaciones`. Pendiente de la migración a inglés (ver [convenciones](../desarrollo/convenciones.md#migración-a-inglés-módulo-por-módulo)) |
 | **`delivery_mode` por línea se ignora** | `StoreSaleRequest` acepta `items.*.delivery_mode`, pero `SaleService` solo mira el `auto_delivery` de toda la venta |

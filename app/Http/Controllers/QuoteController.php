@@ -23,26 +23,74 @@ class QuoteController extends Controller
 
     public function create()
     {
-        return Inertia::render('Quotes/Create', [
+        return Inertia::render('Quotes/Create', $this->formProps());
+    }
+
+    /**
+     * Clientes y artículos (con el precio de la lista del mostrador) que usa el formulario de alta y de edición.
+     *
+     * @return array<string, mixed>
+     */
+    private function formProps(): array
+    {
+        return [
             'clientes' => Customer::all(),
             'articulos' => Product::with(['category', 'brand', 'priceLists'])->get()
                 ->each(fn (Product $product) => $product->setAttribute('price', $product->sale_price)),
-        ]);
+        ];
     }
 
-    public function store(Request $request)
+    /** @return array<string, mixed> */
+    private function rules(): array
     {
-        $request->validate([
+        return [
             'customer_id' => ['required', Rule::exists('customers', 'id')->where('active', true)->whereNull('deleted_at')],
             'articulos' => 'required|array|min:1',
             'articulos.*.articulo_id' => 'required|exists:products,id',
             'articulos.*.cantidad' => 'required|integer|min:1',
             'articulos.*.precio' => 'required|numeric|min:0',
-        ]);
+        ];
+    }
+
+    /**
+     * Guarda las líneas del presupuesto y deja el subtotal y el total en la suma de sus importes.
+     *
+     * @param  array<int, array{articulo_id: string, cantidad: int|string, precio: float|int|string}>  $items
+     */
+    private function syncLines(Quote $quote, array $items): void
+    {
+        $subtotal = 0;
+
+        foreach ($items as $item) {
+            $product = Product::find($item['articulo_id']);
+            $quantity = $item['cantidad'];
+            $price = $item['precio'];
+            $itemSubtotal = $quantity * $price;
+
+            $quote->products()->attach($product->id, [
+                'supplier_code' => $product->supplier_code,
+                'sku' => $product->sku,
+                'name' => $product->name,
+                'unit' => $product->unit,
+                'quantity' => $quantity,
+                'discount' => 0,
+                'tax_rate' => $product->tax_rate,
+                'unit_price' => $price,
+                'subtotal' => $itemSubtotal,
+            ]);
+
+            $subtotal += $itemSubtotal;
+        }
+
+        $quote->update(['subtotal' => $subtotal, 'total' => $subtotal]);
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate($this->rules());
 
         DB::transaction(function () use ($request) {
             $customer = Customer::find($request->customer_id);
-            $subtotal = 0;
             $posNumber = $this->lockQuoteCounter();
 
             $quote = Quote::create([
@@ -59,28 +107,7 @@ class QuoteController extends Controller
                 'user_id' => auth()->id(),
             ]);
 
-            foreach ($request->articulos as $item) {
-                $product = Product::find($item['articulo_id']);
-                $quantity = $item['cantidad'];
-                $price = $item['precio'];
-                $itemSubtotal = $quantity * $price;
-
-                $quote->products()->attach($product->id, [
-                    'supplier_code' => $product->supplier_code,
-                    'sku' => $product->sku,
-                    'name' => $product->name,
-                    'unit' => $product->unit,
-                    'quantity' => $quantity,
-                    'discount' => 0,
-                    'tax_rate' => $product->tax_rate,
-                    'unit_price' => $price,
-                    'subtotal' => $itemSubtotal,
-                ]);
-
-                $subtotal += $itemSubtotal;
-            }
-
-            $quote->update(['subtotal' => $subtotal, 'total' => $subtotal]);
+            $this->syncLines($quote, $request->articulos);
         });
 
         return redirect()->route('quotes.index')->with('success', 'Presupuesto creado exitosamente');
@@ -108,6 +135,43 @@ class QuoteController extends Controller
         ]);
     }
 
+    public function edit(Quote $quote)
+    {
+        $this->ensureEditable($quote);
+
+        return Inertia::render('Quotes/Edit', [
+            ...$this->formProps(),
+            'presupuesto' => $quote->load('products'),
+        ]);
+    }
+
+    public function update(Request $request, Quote $quote)
+    {
+        $this->ensureEditable($quote);
+        $request->validate($this->rules());
+
+        $edited = DB::transaction(function () use ($request, $quote) {
+            $quote = Quote::lockForUpdate()->findOrFail($quote->id);
+
+            if ($quote->sale_id) {
+                return false;
+            }
+
+            $customer = Customer::find($request->customer_id);
+            $quote->update(['customer_id' => $customer->id, 'tax_id' => $customer->tax_id ?? $customer->dni]);
+            $quote->products()->detach();
+            $this->syncLines($quote, $request->articulos);
+
+            return true;
+        });
+
+        if (! $edited) {
+            return redirect()->route('quotes.index')->with('error', 'El presupuesto ya se convirtió en venta y no se puede editar.');
+        }
+
+        return redirect()->route('quotes.index')->with('success', 'Presupuesto actualizado exitosamente');
+    }
+
     public function destroy(Quote $quote)
     {
         $this->ensureVisible($quote);
@@ -129,6 +193,14 @@ class QuoteController extends Controller
 
         return redirect()->route('sales.show', $sale->id)
             ->with('success', "Presupuesto #{$quote->quote_number} convertido a Factura #{$sale->invoice_number} exitosamente");
+    }
+
+    /** Un presupuesto convertido en venta ya no se edita: lo que se acordó vive en la venta. */
+    private function ensureEditable(Quote $quote): void
+    {
+        $this->ensureVisible($quote);
+
+        abort_if($quote->sale_id, 403, 'El presupuesto ya se convirtió en venta y no se puede editar.');
     }
 
     /** Un vendedor no opera los presupuestos de otro vendedor. */

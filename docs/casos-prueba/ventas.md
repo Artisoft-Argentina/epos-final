@@ -171,13 +171,15 @@ después del bloqueo), pero **sin ninguna verificación**.
 |---|---|---|---|---|---|---|
 | PRE-1.1 | Alta | Vendedor | Crear un presupuesto | Elegir cliente y artículo y guardar | Aparece en la lista con su total y el stock no cambia | Navegador |
 | PRE-1.2 | Alta | Vendedor | Convertir un presupuesto en venta | Desde la lista, Convertir a venta y aceptar | Crea la venta pendiente de pago, con los mismos artículos e importes | Navegador |
-| PRE-1.3 | Media | Vendedor | Ver y eliminar un presupuesto | Abrir el detalle y eliminar desde la lista | El detalle muestra cliente, líneas y total; al eliminarlo desaparece de la lista sin tocar el stock ni crear ventas. Para corregirlo se elimina y se crea otro: no hay edición | Feature |
+| PRE-1.3 | Media | Vendedor | Ver y eliminar un presupuesto | Abrir el detalle y eliminar desde la lista | El detalle muestra cliente, líneas y total; al eliminarlo desaparece de la lista sin tocar el stock ni crear ventas. Para corregirlo se edita (`PRE-1.10`) | Feature |
 | PRE-1.4 | Crítica | Vendedor | Ver la lista de presupuestos | Abrir Presupuestos con presupuestos propios y de otro vendedor | Ve solo los suyos. El administrador los ve todos | Feature |
 | PRE-1.5 | Crítica | Vendedor | Operar el presupuesto de otro vendedor | Abrir, eliminar o convertir en venta el presupuesto de otro vendedor | Se rechaza: el presupuesto sigue y no se crea ninguna venta. El administrador sí puede | Feature |
 | PRE-1.6 | Crítica | Vendedor | Convertir dos veces el mismo presupuesto | Convertir un presupuesto y volver a convertirlo | Se crea una sola venta; el segundo intento se rechaza con un aviso y la deuda del cliente no se duplica. En la lista el presupuesto queda marcado como convertido | Feature |
 | PRE-1.7 | Crítica | Vendedor | Numeración y datos de la venta convertida | Convertir un presupuesto | La venta toma el número siguiente del contador de su punto de venta y letra, lleva punto de venta y almacén, y deja las entregas pendientes de los artículos | Feature |
 | PRE-1.8 | Alta | Vendedor | Convertir un presupuesto con un precio por debajo del costo | Convertir un presupuesto cuyo precio es menor al costo del artículo | Se rechaza con el mismo aviso que una venta común; no se crea la venta y el presupuesto sigue sin convertir | Feature |
 | PRE-1.9 | Alta | Vendedor | Numeración de los presupuestos | Crear varios presupuestos, eliminar el último y crear otro, y crear uno desde un punto de venta distinto | Cada presupuesto toma el número siguiente sin repetir, ni siquiera el de uno eliminado; lleva el punto de venta del vendedor (el principal si no tiene) | Feature |
+| PRE-1.10 | Alta | Vendedor | Editar un presupuesto | Abrir Editar en un presupuesto sin convertir, cambiar cliente, artículos o cantidades y guardar | Se actualizan cliente, líneas y total, y el presupuesto conserva su número. Un presupuesto ya convertido en venta no se edita, ni el de otro vendedor (el administrador sí); no toca stock ni crea ventas | Feature |
+| PRE-1.11 | Media | Vendedor | Editar un presupuesto desde la lista | En la lista, Editar, cambiar la cantidad y guardar | Vuelve a la lista con el total actualizado y el stock sin cambios | Navegador |
 
 ---
 

@@ -1,12 +1,14 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { usePermission } from '@/hooks/use-permission';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
 
 interface Presupuesto {
     id: string;
     quote_number: number;
+    sale_id?: string | null;
     total: number;
     subtotal: number;
     date: string;
@@ -34,6 +36,8 @@ interface Props {
 }
 
 export default function Show({ presupuesto }: Props) {
+    const { can } = usePermission();
+
     return (
         <AppLayout>
             <Head title={`Presupuesto #${presupuesto.quote_number}`} />
@@ -45,6 +49,14 @@ export default function Show({ presupuesto }: Props) {
                         <p className="text-gray-600">Detalles del presupuesto</p>
                     </div>
                     <div className="flex gap-2">
+                        {can('presupuestos.edit') && !presupuesto.sale_id && (
+                            <Link href={route('quotes.edit', presupuesto.id)}>
+                                <Button variant="outline">
+                                    <Pencil className="mr-2 h-4 w-4" />
+                                    Editar
+                                </Button>
+                            </Link>
+                        )}
                         <Link href={route('quotes.index')}>
                             <Button variant="outline">
                                 <ArrowLeft className="mr-2 h-4 w-4" />

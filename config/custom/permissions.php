@@ -153,6 +153,8 @@ return [
         'presupuestos.create',
         'presupuestos.store',
         'presupuestos.show',
+        'presupuestos.edit',
+        'presupuestos.update',
         'presupuestos.destroy',
         'presupuestos.convertir-venta',
         'customers.index',
@@ -223,6 +225,8 @@ return [
         'presupuestos.create',
         'presupuestos.store',
         'presupuestos.show',
+        'presupuestos.edit',
+        'presupuestos.update',
         'presupuestos.destroy',
         'presupuestos.convertir-venta',
 
