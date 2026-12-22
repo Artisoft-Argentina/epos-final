@@ -71,7 +71,7 @@ interface Product {
     category: { name: string } | null;
     brand: { name: string } | null;
     supplier: { business_name: string } | null;
-    stock: { quantity: number } | null;
+    stock_total: number | null;
     images: ProductImage[];
     price_lists: PriceListItem[];
 }
@@ -110,7 +110,7 @@ function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default function Show({ product, movements }: Props) {
     const { can } = usePermission();
-    const qty = product.stock?.quantity ?? null;
+    const qty = product.stock_total === null ? null : Number(product.stock_total);
     const min = product.min_stock;
 
     // Precio de venta de referencia: el de la lista default POS (fallback a la primera lista).

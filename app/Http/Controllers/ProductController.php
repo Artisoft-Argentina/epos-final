@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Stock;
+use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Services\ProductService;
@@ -24,7 +25,7 @@ class ProductController extends Controller
 
     public function index(Request $request): Response
     {
-        $query = Product::with(['category', 'brand', 'supplier', 'primaryImage', 'stock']);
+        $query = Product::withStockTotal()->with(['category', 'brand', 'supplier', 'primaryImage']);
 
         if ($request->filled('search')) {
             $query->search($request->search);
@@ -48,8 +49,8 @@ class ProductController extends Controller
 
         if ($request->filled('stock_status')) {
             match ($request->stock_status) {
-                'low' => $query->whereHas('stock', fn ($q) => $q->whereColumn('quantity', '<=', 'products.min_stock')->where('quantity', '>', 0)),
-                'none' => $query->where(fn ($q) => $q->whereHas('stock', fn ($s) => $s->where('quantity', 0))->orWhereDoesntHave('stock')),
+                'low' => $query->lowStock(),
+                'none' => $query->outOfStock(),
                 default => null,
             };
         }
@@ -63,8 +64,8 @@ class ProductController extends Controller
             'kpis' => [
                 'total' => Product::count(),
                 'active' => Product::where('active', true)->count(),
-                'low_stock' => Product::whereHas('stock', fn ($q) => $q->whereColumn('quantity', '<=', 'products.min_stock')->where('quantity', '>', 0))->count(),
-                'no_stock' => Product::where(fn ($q) => $q->whereHas('stock', fn ($s) => $s->where('quantity', 0))->orWhereDoesntHave('stock'))->count(),
+                'low_stock' => Product::lowStock()->count(),
+                'no_stock' => Product::outOfStock()->count(),
             ],
         ]);
     }
@@ -95,13 +96,12 @@ class ProductController extends Controller
 
     public function show(Product $product): Response
     {
-        $product->load(['category', 'brand', 'supplier', 'images', 'stock.movements' => function ($q) {
-            $q->with('user')->orderBy('created_at', 'desc')->limit(20);
-        }, 'priceLists']);
+        $product->loadSum('stocks as stock_total', 'quantity');
+        $product->load(['category', 'brand', 'supplier', 'images', 'priceLists']);
 
         return Inertia::render('Products/Show', [
             'product' => $product,
-            'movements' => $product->stock?->movements ?? [],
+            'movements' => StockMovement::query()->whereIn('stock_id', $product->stocks()->select('id'))->with('user')->latest()->limit(20)->get(),
         ]);
     }
 

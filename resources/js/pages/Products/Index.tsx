@@ -45,7 +45,7 @@ interface Product {
     category: { name: string } | null;
     brand: { name: string } | null;
     primary_image: PrimaryImage | null;
-    stock: { quantity: number } | null;
+    stock_total: number | null;
 }
 
 interface Props {
@@ -159,8 +159,7 @@ export default function Index({ products, filters, categories, brands, kpis }: P
             key: 'stock',
             header: 'Stock',
             render: (row) => {
-                if (!row.stock) return <span className="text-muted-foreground">Sin stock</span>;
-                const qty = row.stock.quantity;
+                const qty = Number(row.stock_total);
                 const min = row.min_stock;
                 const variant = qty === 0 ? 'destructive' : qty <= min ? 'warning' : 'success';
                 const showAlert = qty > 0 && qty <= min;

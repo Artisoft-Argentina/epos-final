@@ -106,6 +106,5 @@ formularios las que están activas.
 
 | Qué | Detalle |
 |---|---|
-| **El stock en la lista usa un solo almacén** | `Product::stock` es una relación de uno solo; con stock en varios almacenes, los indicadores "stock bajo" y "sin stock" de la lista y el detalle no suman todos |
 | **La tienda ignora `active`** | Solo filtra por `published`. Ver [ecommerce.md](ecommerce.md#gaps-conocidos) |
 | **Códigos en español** | `CodigoController` y `CodigoService` conservan nombres en español (`generarCodigos`, `buscarPorCodigo`, el payload `articulos` y `articulo`). Pendiente de la migración a inglés |
