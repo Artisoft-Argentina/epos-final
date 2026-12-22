@@ -255,7 +255,9 @@ export default function Index({ empresa }: Props) {
                                     accept=".pem,.crt,.cert,.txt"
                                     onChange={(e) => setData('cert_file', e.target.files?.[0] || null)}
                                 />
-                                <p className="mt-1 text-xs text-gray-500">Sube tu certificado AFIP para autorizar facturas</p>
+                                <p className="mt-1 text-xs text-gray-500">
+                                    Subí el certificado y la clave juntos: se verifica que correspondan y que no estén vencidos
+                                </p>
                             </div>
                             <div>
                                 <Label htmlFor="key_file">Clave Privada AFIP (.pem, .key, .txt)</Label>

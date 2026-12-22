@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\PointOfSale;
 use App\Models\Setting;
 use App\Models\Warehouse;
+use App\Services\Afip\CertificateService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use RuntimeException;
 
 class EmpresaController extends Controller
 {
@@ -21,7 +24,7 @@ class EmpresaController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, CertificateService $certificates)
     {
         $validated = $request->validate([
             'tax_id' => 'nullable|integer',
@@ -41,8 +44,8 @@ class EmpresaController extends Controller
             'commercial_address' => 'nullable|string|max:255',
             'tagline' => 'nullable|string|max:255',
             'logo' => 'nullable|image|max:2048',
-            'cert_file' => 'nullable|file|mimes:pem,crt,cert,txt|max:2048',
-            'key_file' => 'nullable|file|mimes:pem,key,txt|max:2048',
+            'cert_file' => 'nullable|required_with:key_file|file|max:64',
+            'key_file' => 'nullable|required_with:cert_file|file|max:64',
             'default_ecommerce_warehouse_id' => 'nullable|exists:warehouses,id',
             'default_ecommerce_point_of_sale_id' => 'nullable|exists:points_of_sale,id',
         ]);
@@ -53,16 +56,11 @@ class EmpresaController extends Controller
             $data['logo'] = $request->file('logo')->store('logos', 'public');
         }
 
-        if ($request->hasFile('cert_file') || $request->hasFile('key_file')) {
-            $afipDir = storage_path('app/private/afip');
-            if (! is_dir($afipDir)) {
-                mkdir($afipDir, 0755, true);
-            }
-            if ($request->hasFile('cert_file')) {
-                $request->file('cert_file')->move($afipDir, 'cert.pem');
-            }
-            if ($request->hasFile('key_file')) {
-                $request->file('key_file')->move($afipDir, 'key.pem');
+        if ($request->hasFile('cert_file')) {
+            try {
+                $certificates->installPair($request->file('cert_file')->get(), $request->file('key_file')->get());
+            } catch (RuntimeException $e) {
+                throw ValidationException::withMessages(['cert_file' => $e->getMessage()]);
             }
         }
 

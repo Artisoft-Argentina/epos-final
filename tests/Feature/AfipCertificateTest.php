@@ -298,3 +298,41 @@ it('verifica el CUIT', function (string $cuit, bool $valid) {
     ['3071095505', false],
     ['', false],
 ]);
+
+it('ARC-09 subir certificados desde Empresa exige que correspondan entre sí y no pisa los vigentes', function () {
+    $certificate = issueCertificate(requestCertificate());
+    $key = File::get(afipPath('pending_key.pem'));
+    openssl_pkey_export(openssl_pkey_new(['private_key_bits' => 2048]), $otherKey);
+
+    $save = fn (array $files, array $data = []) => $this->post(route('empresa.store'), ['business_name' => 'Norte SA', ...$data, ...$files]);
+    $files = fn (string $cert, string $keyContents) => [
+        'cert_file' => UploadedFile::fake()->createWithContent('cert.pem', $cert),
+        'key_file' => UploadedFile::fake()->createWithContent('key.pem', $keyContents),
+    ];
+
+    $save($files($certificate, $otherKey))->assertSessionHasErrors('cert_file');
+    expect(File::exists(afipPath('cert.pem')))->toBeFalse()
+        ->and(Setting::first()->business_name)->not->toBe('Norte SA');
+
+    $save($files($certificate, $key))->assertSessionHasNoErrors();
+    expect(File::exists(afipPath('cert.pem')))->toBeTrue()
+        ->and(Setting::first()->business_name)->toBe('Norte SA');
+});
+
+it('ARC-09 subir certificados desde Empresa rechaza el vencido, el que no es certificado y el par incompleto', function () {
+    $csr = requestCertificate();
+    $key = File::get(afipPath('pending_key.pem'));
+    $expired = issueCertificate($csr, 1);
+
+    $save = fn (array $files) => $this->post(route('empresa.store'), ['business_name' => 'Norte SA', ...$files]);
+    $upload = fn (string $name, string $contents) => UploadedFile::fake()->createWithContent($name, $contents);
+
+    $save(['cert_file' => $upload('cert.pem', $csr), 'key_file' => $upload('key.pem', $key)])->assertSessionHasErrors('cert_file');
+    $save(['cert_file' => $upload('cert.pem', issueCertificate($csr))])->assertSessionHasErrors('key_file');
+    $save(['key_file' => $upload('key.pem', $key)])->assertSessionHasErrors('cert_file');
+
+    $this->travel(3)->days();
+    $save(['cert_file' => $upload('cert.pem', $expired), 'key_file' => $upload('key.pem', $key)])->assertSessionHasErrors('cert_file');
+
+    expect(File::exists(afipPath('cert.pem')))->toBeFalse();
+});

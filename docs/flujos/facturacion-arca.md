@@ -61,6 +61,9 @@ sequenceDiagram
 **Alternativa manual** (`POST settings/afip/upload`, `ARC-06`): subir `cert.pem` y `key.pem` generados fuera de
 EPOS. Se validan igual (que coincidan entre sí y que no estén vencidos).
 
+La pantalla "Empresa" (`empresa.store`, `ARC-09`) también deja subir el par, y pasa por la misma validación: hacen falta
+los dos archivos, y si alguno falla no se guarda nada (ni los demás datos del formulario).
+
 ## Flujo 2: Estado de los servicios
 
 `GET settings/afip/health` (`ARC-07`) devuelve cuatro chequeos:
