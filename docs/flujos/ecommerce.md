@@ -99,6 +99,9 @@ Pasos en detalle (`CheckoutController@createPayment`), casos `TIE-03`, `TIE-07`,
 2. **Stock** (`TIE-09`): antes de crear la venta ni cobrar, se verifica que el almacén de la tienda tenga lo que
    pide cada línea del carrito. Si alguna no alcanza, vuelve al carrito con un aviso que nombra el artículo, sin
    crear la venta ni cobrar.
+   Lo que cuenta es lo que hay menos lo que ya reservan las entregas pendientes (de la tienda o del mostrador): dos
+   compras seguidas del último artículo no pueden quedar las dos esperando entrega (`TIE-12`). Se libera si esa
+   compra se anula o se entrega.
 3. **Cliente:** el que el usuario tiene vinculado (`customers.user_id`). Si no tiene, se vincula el del local con
    su email o se crea uno con el nombre del usuario y condición "Consumidor Final" (`CLI-11`). "Mis compras" y
    el portal buscan al cliente por ese vínculo, no por el email.
@@ -146,6 +149,7 @@ Si falla la creación de la venta (por ejemplo, un precio por debajo del costo),
 | Qué | Detalle |
 |---|---|
 | **No hay webhook de MercadoPago** | Un pago `pending` o `in_process` que se aprueba después **nunca actualiza la venta**: queda `Pending` para siempre. La pantalla `pending` solo consulta el estado a pedido. Ver SCRUM-47 y SCRUM-64 |
+| **Reserva sin bloqueo** | La verificación de stock se hace antes de crear la venta y fuera de una transacción: dos pagos que llegan en el mismo instante todavía podrían pasar los dos. Se cubre el caso de compras seguidas (`TIE-12`) |
 | **No se factura sola** | El pago aprobado deja la venta `Paid`, pero la factura en ARCA hay que autorizarla a mano desde ventas ([facturacion-arca.md](facturacion-arca.md)) |
 | **Sin notificación por email** | Ni al cliente ni a la empresa se les envía confirmación de la compra |
 | **Marca y colores** | La empresa carga su logo en la configuración, pero no hay campos para los colores de la tienda. Ver SCRUM-50 |
