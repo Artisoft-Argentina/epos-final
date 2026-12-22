@@ -214,3 +214,18 @@ it('ADM-08 el vendedor no ve ni cambia las claves de MercadoPago', function () {
     $this->post(route('mercadopago.update'), ['access_token' => 'APP_USR-1234567890', 'public_key' => 'APP_USR-public-1', 'ambiente' => 'sandbox'])
         ->assertForbidden();
 });
+
+it('ADM-05 no deja cambiar por la empresa los contadores de numeración: la numeración es del punto de venta', function () {
+    $this->signIn('admin');
+    $pos = PointOfSale::query()->first();
+    $before = $pos->only(['next_invoice_number_a', 'next_invoice_number_b', 'next_invoice_number_c']);
+    $counters = Setting::first()->only(['next_invoice_number', 'next_order_number', 'next_quote_number', 'next_payment_number', 'next_receipt_number']);
+
+    $this->post(route('empresa.store'), [
+        'business_name' => 'Norte SA', 'next_invoice_number' => 900, 'next_order_number' => 900, 'next_quote_number' => 900,
+        'next_payment_number' => 900, 'next_receipt_number' => 900,
+    ])->assertRedirect();
+
+    expect(Setting::first()->only(array_keys($counters)))->toBe($counters)
+        ->and($pos->fresh()->only(array_keys($before)))->toBe($before);
+});

@@ -25,11 +25,6 @@ interface Empresa {
     commercial_address?: string;
     tagline?: string;
     logo?: string;
-    next_invoice_number?: number;
-    next_order_number?: number;
-    next_quote_number?: number;
-    next_payment_number?: number;
-    next_receipt_number?: number;
 }
 
 interface Props {
@@ -55,11 +50,6 @@ export default function Index({ empresa }: Props) {
         commercial_address: empresa.commercial_address || '',
         tagline: empresa.tagline || '',
         logo: null as File | null,
-        next_invoice_number: empresa.next_invoice_number || '',
-        next_order_number: empresa.next_order_number || '',
-        next_quote_number: empresa.next_quote_number || '',
-        next_payment_number: empresa.next_payment_number || '',
-        next_receipt_number: empresa.next_receipt_number || '',
         cert_file: null as File | null,
         key_file: null as File | null,
     });
@@ -220,7 +210,7 @@ export default function Index({ empresa }: Props) {
 
                     <Card>
                         <CardHeader>
-                            <CardTitle>Numeración</CardTitle>
+                            <CardTitle>Punto de venta</CardTitle>
                         </CardHeader>
                         <CardContent className="grid grid-cols-2 gap-4 md:grid-cols-3">
                             <div>
@@ -231,26 +221,6 @@ export default function Index({ empresa }: Props) {
                                     value={data.pos_number}
                                     onChange={(e) => setData('pos_number', e.target.value)}
                                     error={errors.pos_number}
-                                />
-                            </div>
-                            <div>
-                                <Label htmlFor="next_invoice_number">Próxima Factura</Label>
-                                <Input
-                                    id="next_invoice_number"
-                                    type="number"
-                                    value={data.next_invoice_number}
-                                    onChange={(e) => setData('next_invoice_number', e.target.value)}
-                                    error={errors.next_invoice_number}
-                                />
-                            </div>
-                            <div>
-                                <Label htmlFor="next_order_number">Próxima Orden</Label>
-                                <Input
-                                    id="next_order_number"
-                                    type="number"
-                                    value={data.next_order_number}
-                                    onChange={(e) => setData('next_order_number', e.target.value)}
-                                    error={errors.next_order_number}
                                 />
                             </div>
                         </CardContent>
