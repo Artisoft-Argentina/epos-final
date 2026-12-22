@@ -11,8 +11,8 @@ use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Services\ProductService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Arr;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -48,23 +48,23 @@ class ProductController extends Controller
 
         if ($request->filled('stock_status')) {
             match ($request->stock_status) {
-                'low'  => $query->whereHas('stock', fn($q) => $q->whereColumn('quantity', '<=', 'products.min_stock')->where('quantity', '>', 0)),
-                'none' => $query->where(fn($q) => $q->whereHas('stock', fn($s) => $s->where('quantity', 0))->orWhereDoesntHave('stock')),
+                'low' => $query->whereHas('stock', fn ($q) => $q->whereColumn('quantity', '<=', 'products.min_stock')->where('quantity', '>', 0)),
+                'none' => $query->where(fn ($q) => $q->whereHas('stock', fn ($s) => $s->where('quantity', 0))->orWhereDoesntHave('stock')),
                 default => null,
             };
         }
 
         return Inertia::render('Products/Index', [
-            'products'   => $query->orderBy('name')->paginate(15)->withQueryString(),
-            'filters'    => $request->only(['search', 'active', 'category_id', 'brand_id', 'supplier_id', 'stock_status']),
+            'products' => $query->orderBy('name')->paginate(15)->withQueryString(),
+            'filters' => $request->only(['search', 'active', 'category_id', 'brand_id', 'supplier_id', 'stock_status']),
             'categories' => Category::active()->orderBy('name')->get(['id', 'name']),
-            'brands'     => Brand::active()->orderBy('name')->get(['id', 'name']),
-            'suppliers'  => Supplier::orderBy('business_name')->get(['id', 'business_name']),
-            'kpis'       => [
-                'total'     => Product::count(),
-                'active'    => Product::where('active', true)->count(),
-                'low_stock' => Product::whereHas('stock', fn($q) => $q->whereColumn('quantity', '<=', 'products.min_stock')->where('quantity', '>', 0))->count(),
-                'no_stock'  => Product::where(fn($q) => $q->whereHas('stock', fn($s) => $s->where('quantity', 0))->orWhereDoesntHave('stock'))->count(),
+            'brands' => Brand::active()->orderBy('name')->get(['id', 'name']),
+            'suppliers' => Supplier::orderBy('business_name')->get(['id', 'business_name']),
+            'kpis' => [
+                'total' => Product::count(),
+                'active' => Product::where('active', true)->count(),
+                'low_stock' => Product::whereHas('stock', fn ($q) => $q->whereColumn('quantity', '<=', 'products.min_stock')->where('quantity', '>', 0))->count(),
+                'no_stock' => Product::where(fn ($q) => $q->whereHas('stock', fn ($s) => $s->where('quantity', 0))->orWhereDoesntHave('stock'))->count(),
             ],
         ]);
     }
@@ -73,8 +73,8 @@ class ProductController extends Controller
     {
         return Inertia::render('Products/Create', [
             'categories' => Category::active()->orderBy('name')->get(['id', 'name']),
-            'brands'     => Brand::active()->orderBy('name')->get(['id', 'name']),
-            'suppliers'  => Supplier::orderBy('business_name')->get(['id', 'business_name']),
+            'brands' => Brand::active()->orderBy('name')->get(['id', 'name']),
+            'suppliers' => Supplier::orderBy('business_name')->get(['id', 'business_name']),
             'priceLists' => PriceList::where('active', true)->orderBy('name')->get(['id', 'name', 'percentage', 'pricing_strategy']),
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(['id', 'name', 'is_default']),
         ]);
@@ -100,18 +100,18 @@ class ProductController extends Controller
         }, 'priceLists']);
 
         return Inertia::render('Products/Show', [
-            'product'    => $product,
-            'movements'  => $product->stock?->movements ?? [],
+            'product' => $product,
+            'movements' => $product->stock?->movements ?? [],
         ]);
     }
 
     public function edit(Product $product): Response
     {
         return Inertia::render('Products/Edit', [
-            'product'    => $product->load(['images', 'supplier', 'priceLists']),
+            'product' => $product->load(['images', 'supplier', 'priceLists']),
             'categories' => Category::active()->orderBy('name')->get(['id', 'name']),
-            'brands'     => Brand::active()->orderBy('name')->get(['id', 'name']),
-            'suppliers'  => Supplier::orderBy('business_name')->get(['id', 'business_name']),
+            'brands' => Brand::active()->orderBy('name')->get(['id', 'name']),
+            'suppliers' => Supplier::orderBy('business_name')->get(['id', 'business_name']),
             'priceLists' => PriceList::where('active', true)->orderBy('name')->get(['id', 'name', 'percentage', 'pricing_strategy']),
         ]);
     }
@@ -167,9 +167,9 @@ class ProductController extends Controller
 
         return response()->json(
             $warehouses->map(fn ($w) => [
-                'warehouse_id'     => $w->id,
-                'warehouse_name'   => $w->name,
-                'quantity'         => (int) ($stocks[$w->id] ?? 0),
+                'warehouse_id' => $w->id,
+                'warehouse_name' => $w->name,
+                'quantity' => (int) ($stocks[$w->id] ?? 0),
                 'is_pos_warehouse' => $posWarehouseId === $w->id,
             ])->values()
         );
@@ -180,9 +180,9 @@ class ProductController extends Controller
     private function storeRules(): array
     {
         return array_merge($this->rules(), [
-            'track_stock'         => 'boolean',
-            'initial_stock'       => 'nullable|integer|min:0',
-            'warehouse_id'        => 'nullable|exists:warehouses,id',
+            'track_stock' => 'boolean',
+            'initial_stock' => 'nullable|integer|min:0',
+            'warehouse_id' => 'nullable|exists:warehouses,id',
             'primary_image_index' => 'nullable|integer|min:0',
         ]);
     }
@@ -190,23 +190,23 @@ class ProductController extends Controller
     private function rules(?string $productId = null): array
     {
         return [
-            'sku'           => 'nullable|string|max:100|unique:products,sku' . ($productId ? ",{$productId}" : ''),
-            'ean'           => 'nullable|string|max:14|unique:products,ean' . ($productId ? ",{$productId}" : ''),
-            'name'          => 'required|string|max:255',
-            'description'   => 'nullable|string',
-            'unit'          => 'required|string|max:50',
-            'cost'          => 'required|numeric|min:0',
-            'markup_percent'=> 'nullable|numeric|min:0|max:999.99',
-            'tax_rate'      => 'required|numeric|min:0',
-            'min_stock'     => 'required|integer|min:0',
-            'brand_id'      => 'nullable|exists:brands,id',
-            'category_id'   => 'required|exists:categories,id',
-            'supplier_id'   => 'nullable|exists:suppliers,id',
+            'sku' => 'nullable|string|max:100|unique:products,sku'.($productId ? ",{$productId}" : ''),
+            'ean' => 'nullable|string|max:14|unique:products,ean'.($productId ? ",{$productId}" : ''),
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'unit' => 'required|string|max:50',
+            'cost' => 'required|numeric|min:0',
+            'markup_percent' => 'nullable|numeric|min:0|max:999.99',
+            'tax_rate' => 'required|numeric|min:0',
+            'min_stock' => 'required|integer|min:0',
+            'brand_id' => 'nullable|exists:brands,id',
+            'category_id' => 'required|exists:categories,id',
+            'supplier_id' => 'nullable|exists:suppliers,id',
             'supplier_code' => 'nullable|string|max:100',
-            'active'        => 'boolean',
-            'published'     => 'boolean',
-            'images'        => 'nullable|array|max:5',
-            'images.*'      => 'image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+            'active' => 'boolean',
+            'published' => 'boolean',
+            'images' => 'nullable|array|max:5',
+            'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:5120',
         ];
     }
 }
