@@ -59,3 +59,19 @@ it('ARC-10 si ARCA no encuentra el número avisa y conserva los datos del client
         ->assertValue('business_name', 'Ferretería Sur')
         ->assertNoJavaScriptErrors();
 });
+
+it('CLI-18 vincula un cliente con el usuario de la tienda buscándolo por nombre', function () {
+    $this->signIn('admin');
+    $customer = $this->createCustomer();
+    $user = App\Models\User::factory()->create(['name' => 'Marta Gómez', 'email' => 'marta@example.com'])->assignRole('cliente');
+
+    visit("/customers/{$customer->id}")
+        ->fill('user-link-query', 'gómez')
+        ->waitForText('marta@example.com')
+        ->click('Vincular')
+        ->waitForText('Desvincular')
+        ->assertSee('marta@example.com')
+        ->assertNoJavaScriptErrors();
+
+    expect($customer->fresh()->user_id)->toBe($user->id);
+});

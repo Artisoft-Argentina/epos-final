@@ -1,13 +1,13 @@
+import { UserLinkSearch } from '@/components/customers/user-link-search';
 import { DataTable, type Column } from '@/components/data-table';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePermission } from '@/hooks/use-permission';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     Building2,
     ChevronRight,
@@ -100,7 +100,6 @@ function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label:
 
 export default function Show({ customer, linked_user: linkedUser, movements, summary }: Props) {
     const { can } = usePermission();
-    const linkForm = useForm({ email: '' });
 
     const address = [customer.address, customer.city?.name, customer.state?.name, customer.zip_code].filter(Boolean).join(', ');
 
@@ -297,30 +296,7 @@ export default function Show({ customer, linked_user: linkedUser, movements, sum
                                                     )}
                                                 </>
                                             ) : (
-                                                <form
-                                                    className="flex flex-col gap-2"
-                                                    onSubmit={(e) => {
-                                                        e.preventDefault();
-                                                        linkForm.post(route('customers.link-user', customer.id), {
-                                                            preserveScroll: true,
-                                                            onSuccess: () => linkForm.reset(),
-                                                        });
-                                                    }}
-                                                >
-                                                    <p className="text-sm text-muted-foreground">
-                                                        Sin usuario vinculado. Ingresá el email del usuario para vincularlo.
-                                                    </p>
-                                                    <Input
-                                                        type="email"
-                                                        value={linkForm.data.email}
-                                                        onChange={(e) => linkForm.setData('email', e.target.value)}
-                                                        placeholder="email@ejemplo.com"
-                                                        error={linkForm.errors.email}
-                                                    />
-                                                    <Button type="submit" size="sm" disabled={linkForm.processing}>
-                                                        <Link2 className="size-4" /> Vincular
-                                                    </Button>
-                                                </form>
+                                                <UserLinkSearch customerId={customer.id} />
                                             )}
                                         </CardContent>
                                     </Card>

@@ -125,6 +125,28 @@ class CustomerController extends Controller
         return back()->with('success', 'Cliente vinculado al usuario.');
     }
 
+    /**
+     * Usuarios de la tienda sin cliente cuyo nombre o email contienen el texto buscado.
+     */
+    public function searchUsers(Request $request): JsonResponse
+    {
+        $term = mb_strtolower(trim((string) $request->query('q')));
+
+        if (mb_strlen($term) < 2) {
+            return response()->json([]);
+        }
+
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        return response()->json(
+            User::query()->role('cliente')->whereDoesntHave('customer')
+                ->where(fn ($query) => $query->whereRaw('LOWER(name) LIKE ?', [$like])->orWhereRaw('LOWER(email) LIKE ?', [$like]))
+                ->orderBy('name')->limit(8)->get(['id', 'name', 'email'])
+                ->map(fn (User $user) => $user->only(['id', 'name', 'email']))
+                ->values()
+        );
+    }
+
     public function unlinkUser(Customer $customer, CustomerLinkService $links)
     {
         $links->unlink($customer);

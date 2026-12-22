@@ -173,6 +173,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('customers', [\App\Http\Controllers\CustomerController::class, 'index'])->name('customers.index')->middleware('can:customers.index');
     Route::get('customers/create', [\App\Http\Controllers\CustomerController::class, 'create'])->name('customers.create')->middleware('can:customers.create');
     Route::post('customers', [\App\Http\Controllers\CustomerController::class, 'store'])->name('customers.store')->middleware('can:customers.store');
+    Route::get('customers/search-users', [\App\Http\Controllers\CustomerController::class, 'searchUsers'])->name('customers.search-users')->middleware('can:customers.link-user');
     Route::get('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'show'])->name('customers.show')->middleware('can:customers.show');
     Route::get('customers/{customer}/edit', [\App\Http\Controllers\CustomerController::class, 'edit'])->name('customers.edit')->middleware('can:customers.edit');
     Route::put('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])->name('customers.update')->middleware('can:customers.update');
