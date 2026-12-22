@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Customer;
+use Illuminate\Support\Facades\Http;
 
 it('CLI-01 da de alta un cliente', function () {
     $this->signIn('vendedor');
@@ -25,5 +26,36 @@ it('CLI-02 muestra en la ficha del cliente lo que debe', function () {
     visit("/customers/{$customer->id}")
         ->assertSee('Ferretería Sur')
         ->assertSee('2.000,00')
+        ->assertNoJavaScriptErrors();
+});
+
+it('ARC-10 completa con lo de ARCA los datos de un cliente ya cargado, desde su edición', function () {
+    $this->signIn('vendedor');
+    $customer = $this->createCustomer(['business_name' => 'Nombre viejo', 'person_type' => 'juridica', 'tax_id' => '30710955057', 'dni' => null]);
+    Http::fake(['soa.afip.gob.ar/sr-padron/v2/persona/*' => Http::response(['datosGenerales' => [
+        'razonSocial' => 'FERRETERIA SUR SRL',
+        'domicilioFiscal' => ['direccion' => 'AV COLON 123', 'localidad' => 'Córdoba', 'descripcionProvincia' => 'Córdoba', 'idProvincia' => 4, 'codPostal' => '5000'],
+    ], 'datosRegimenGeneral' => ['impuesto' => [['idImpuesto' => 30, 'estado' => 'ACTIVO']]]])]);
+
+    visit("/customers/{$customer->id}/edit")
+        ->click('Buscar en ARCA')
+        ->wait(2)
+        ->assertValue('business_name', 'FERRETERIA SUR SRL')
+        ->assertValue('address', 'AV COLON 123')
+        ->assertNoJavaScriptErrors();
+
+    expect($customer->fresh()->business_name)->toBe('Nombre viejo');
+});
+
+it('ARC-10 si ARCA no encuentra el número avisa y conserva los datos del cliente', function () {
+    $this->signIn('vendedor');
+    $customer = $this->createCustomer(['person_type' => 'juridica', 'tax_id' => '30710955057', 'dni' => null]);
+    Http::fake(['soa.afip.gob.ar/sr-padron/v2/persona/*' => Http::response(['success' => false], 404)]);
+
+    visit("/customers/{$customer->id}/edit")
+        ->click('Buscar en ARCA')
+        ->wait(2)
+        ->assertPresent('[role="alert"]')
+        ->assertValue('business_name', 'Ferretería Sur')
         ->assertNoJavaScriptErrors();
 });

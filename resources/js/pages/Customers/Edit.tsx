@@ -1,3 +1,4 @@
+import { ArcaLookupButton } from '@/components/customers/arca-lookup-button';
 import { FormField } from '@/components/form-field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { useArcaLookup } from '@/hooks/use-arca-lookup';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -69,6 +71,8 @@ export default function Edit({ customer, states, cities }: Props) {
         active: customer.active,
     });
 
+    const { lookup, search, pendingCityId, clearPendingCityId } = useArcaLookup(data, setData);
+
     const [filteredCities, setFilteredCities] = useState<City[]>(() =>
         customer.state_id ? cities.filter((c) => c.state_id === customer.state_id) : [],
     );
@@ -85,6 +89,13 @@ export default function Edit({ customer, states, cities }: Props) {
             setData('city_id', '');
         }
     }, [data.state_id]);
+
+    useEffect(() => {
+        if (pendingCityId) {
+            setData('city_id', pendingCityId);
+            clearPendingCityId();
+        }
+    }, [pendingCityId]);
 
     const stateOptions = states.map((s) => ({ value: s.id.toString(), label: s.name }));
     const cityOptions = filteredCities.map((c) => ({ value: c.id.toString(), label: c.name }));
@@ -228,6 +239,8 @@ export default function Edit({ customer, states, cities }: Props) {
                                             </FormField>
                                         </>
                                     )}
+
+                                    <ArcaLookupButton lookup={lookup} onSearch={search} />
                                 </CardContent>
                             </Card>
 
