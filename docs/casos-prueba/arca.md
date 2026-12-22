@@ -13,3 +13,4 @@ Los tests usan un ARCA simulado. Los reintentos, los cortes de conexión y el c�
 | ARC-07 | Alta | Administrador | Ver el estado de los servicios | Distingue qué servicio está conectado y cuál falta habilitar | afip.health | Feature |
 | ARC-08 | Alta | Vendedor | Buscar los datos de un cliente por CUIT | Completa el formulario; si no lo encuentra, avisa y deja cargar a mano | afip.consultar-cuit | Feature |
 | ARC-09 | Alta | Administrador | Subir certificado y clave desde la pantalla de la empresa | Se validan igual que en la carga manual: que correspondan entre sí, no estén vencidos y vengan los dos; si fallan no se guarda nada | empresa.store | Feature |
+| ARC-10 | Media | Vendedor | Buscar los datos de un cliente ya cargado por su CUIT | La edición del cliente también tiene el botón; si ARCA no lo encuentra avisa y conserva los datos que había | customers.edit, afip.consultar-cuit | Navegador |
