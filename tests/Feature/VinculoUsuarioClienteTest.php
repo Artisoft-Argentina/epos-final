@@ -179,3 +179,43 @@ it('CLI-15 el checkout exige el email verificado', function (string $method, str
     'checkout' => ['get', 'checkout.index'],
     'pago' => ['post', 'checkout.payment'],
 ]);
+
+it('CLI-17 busca usuarios de la tienda sin cliente por nombre o email parcial', function () {
+    $this->signIn('admin');
+    User::factory()->create(['name' => 'Marta Gómez', 'email' => 'marta@example.com'])->assignRole('cliente');
+    User::factory()->create(['name' => 'Pedro Ruiz', 'email' => 'pedro.gomez@example.com'])->assignRole('cliente');
+    User::factory()->create(['name' => 'Luis Sosa', 'email' => 'luis@example.com'])->assignRole('cliente');
+
+    $emails = fn (string $term) => collect($this->getJson(route('customers.search-users', ['q' => $term]))->assertOk()->json())->pluck('email')->sort()->values()->all();
+
+    expect($emails('gómez'))->toBe(['marta@example.com'])
+        ->and($emails('gomez'))->toBe(['pedro.gomez@example.com'])
+        ->and($emails('LUIS'))->toBe(['luis@example.com'])
+        ->and($emails('example'))->toHaveCount(3)
+        ->and($emails('zzz'))->toBe([]);
+});
+
+it('CLI-17 la búsqueda deja afuera a los usuarios ya vinculados y al personal del local', function () {
+    $this->signIn('admin');
+    $linked = User::factory()->create(['name' => 'Ana Vinculada', 'email' => 'ana@example.com'])->assignRole('cliente');
+    $this->createCustomer(['user_id' => $linked->id]);
+    User::factory()->create(['name' => 'Ana Vendedora', 'email' => 'ana.v@example.com'])->assignRole('vendedor');
+    User::factory()->create(['name' => 'Ana Libre', 'email' => 'ana.libre@example.com'])->assignRole('cliente');
+
+    $found = $this->getJson(route('customers.search-users', ['q' => 'ana']))->assertOk()->json();
+
+    expect(collect($found)->pluck('email')->all())->toBe(['ana.libre@example.com'])
+        ->and(array_keys($found[0]))->toBe(['id', 'name', 'email']);
+});
+
+it('CLI-17 la búsqueda pide al menos dos letras, devuelve pocos resultados y es solo del administrador', function () {
+    $this->signIn('admin');
+    User::factory()->count(12)->create(['name' => 'Carlos Pérez'])->each->assignRole('cliente');
+
+    $this->getJson(route('customers.search-users', ['q' => 'c']))->assertOk()->assertExactJson([]);
+    $this->getJson(route('customers.search-users'))->assertOk()->assertExactJson([]);
+    expect($this->getJson(route('customers.search-users', ['q' => 'carlos']))->json())->toHaveCount(8);
+
+    $this->signIn('vendedor');
+    $this->getJson(route('customers.search-users', ['q' => 'carlos']))->assertForbidden();
+});
