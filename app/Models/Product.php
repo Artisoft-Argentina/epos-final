@@ -78,6 +78,26 @@ class Product extends Model
         return $this;
     }
 
+    /** Suma de las unidades del artículo en todos los almacenes (0 si no tiene registros). */
+    private const TOTAL_STOCK_SQL = '(select coalesce(sum(stocks.quantity), 0) from stocks where stocks.product_id = products.id)';
+
+    public function scopeWithStockTotal(Builder $query): Builder
+    {
+        return $query->select('products.*')->selectRaw(self::TOTAL_STOCK_SQL.' as stock_total');
+    }
+
+    /** Con unidades, pero en el mínimo o por debajo, sumando todos los almacenes. */
+    public function scopeLowStock(Builder $query): Builder
+    {
+        return $query->whereRaw(self::TOTAL_STOCK_SQL.' > 0')->whereRaw(self::TOTAL_STOCK_SQL.' <= products.min_stock');
+    }
+
+    /** Sin una sola unidad en ningún almacén. */
+    public function scopeOutOfStock(Builder $query): Builder
+    {
+        return $query->whereRaw(self::TOTAL_STOCK_SQL.' <= 0');
+    }
+
     public function scopeSearch(Builder $query, string $term): Builder
     {
         return $query->where(function (Builder $q) use ($term) {
@@ -139,6 +159,11 @@ class Product extends Model
     public function stock(): HasOne
     {
         return $this->hasOne(Stock::class);
+    }
+
+    public function stocks(): HasMany
+    {
+        return $this->hasMany(Stock::class);
     }
 
     // ─── Accessors ────────────────────────────────────────────────────────────

@@ -1,25 +1,37 @@
-import { Head, Link, router } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent } from '@/components/ui/card';
-import { PageHeader } from '@/components/page-header';
-import { DataTable, type Column } from '@/components/data-table';
 import { ActionButton } from '@/components/action-button';
+import { DataTable, type Column } from '@/components/data-table';
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog';
+import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
-import { Plus, Search, Printer, Eye, Edit, Power, Package, PackageCheck, AlertTriangle, PackageX } from 'lucide-react';
-import { useState, useRef } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePermission } from '@/hooks/use-permission';
+import AppLayout from '@/layouts/app-layout';
 import type { PaginationLink, PaginationMeta } from '@/types';
+import { Head, Link, router } from '@inertiajs/react';
+import { AlertTriangle, Edit, Eye, Package, PackageCheck, PackageX, Plus, Power, Printer, Search } from 'lucide-react';
+import { useRef, useState } from 'react';
 
-interface Category { id: string; name: string; }
-interface Brand { id: string; name: string; }
-interface Supplier { id: string; business_name: string; }
-interface PrimaryImage { url_thumb: string | null; url: string; }
+interface Category {
+    id: string;
+    name: string;
+}
+interface Brand {
+    id: string;
+    name: string;
+}
+interface Supplier {
+    id: string;
+    business_name: string;
+}
+interface PrimaryImage {
+    url_thumb: string | null;
+    url: string;
+}
 
 interface Product {
     id: string;
@@ -33,7 +45,7 @@ interface Product {
     category: { name: string } | null;
     brand: { name: string } | null;
     primary_image: PrimaryImage | null;
-    stock: { quantity: number } | null;
+    stock_total: number | null;
 }
 
 interface Props {
@@ -45,8 +57,7 @@ interface Props {
     kpis: { total: number; active: number; low_stock: number; no_stock: number };
 }
 
-const fmt = (n: string | number) =>
-    `$${Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
+const fmt = (n: string | number) => `$${Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 
 export default function Index({ products, filters, categories, brands, kpis }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
@@ -64,14 +75,11 @@ export default function Index({ products, filters, categories, brands, kpis }: P
         timeoutRef.current = setTimeout(() => applyFilter({ search: value }), 300);
     };
 
-    const toggleAll = (checked: boolean) =>
-        setSelectedIds(checked ? products.data.map((p) => p.id) : []);
+    const toggleAll = (checked: boolean) => setSelectedIds(checked ? products.data.map((p) => p.id) : []);
 
-    const toggleOne = (id: string) =>
-        setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+    const toggleOne = (id: string) => setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
-    const handleToggleActive = (product: Product) =>
-        router.patch(route('products.toggle-active', product.id));
+    const handleToggleActive = (product: Product) => router.patch(route('products.toggle-active', product.id));
 
     const handlePrintLabels = () => {
         const form = document.createElement('form');
@@ -104,25 +112,16 @@ export default function Index({ products, filters, categories, brands, kpis }: P
             key: 'select',
             header: '',
             className: 'w-10',
-            render: (row) => (
-                <Checkbox
-                    checked={selectedIds.includes(row.id)}
-                    onCheckedChange={() => toggleOne(row.id)}
-                />
-            ),
+            render: (row) => <Checkbox checked={selectedIds.includes(row.id)} onCheckedChange={() => toggleOne(row.id)} />,
         },
         {
             key: 'image',
             header: '',
             className: 'w-12',
             render: (row) => (
-                <div className="size-10 rounded-md border border-border bg-muted flex items-center justify-center overflow-hidden shrink-0">
+                <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted">
                     {row.primary_image ? (
-                        <img
-                            src={row.primary_image.url_thumb ?? row.primary_image.url}
-                            alt={row.name}
-                            className="size-full object-cover"
-                        />
+                        <img src={row.primary_image.url_thumb ?? row.primary_image.url} alt={row.name} className="size-full object-cover" />
                     ) : (
                         <Package className="size-4 text-muted-foreground" />
                     )}
@@ -135,38 +134,32 @@ export default function Index({ products, filters, categories, brands, kpis }: P
             render: (row) => (
                 <div>
                     <p className="font-medium text-foreground">{row.name}</p>
-                    <p className="text-xs text-muted-foreground font-mono">{row.sku}</p>
-                    {row.ean && <p className="text-xs text-muted-foreground font-mono">{row.ean}</p>}
+                    <p className="font-mono text-xs text-muted-foreground">{row.sku}</p>
+                    {row.ean && <p className="font-mono text-xs text-muted-foreground">{row.ean}</p>}
                 </div>
             ),
         },
         {
             key: 'cost',
             header: 'Costo',
-            render: (row) => (
-                <span className="font-medium tabular-nums text-foreground">{fmt(row.cost)}</span>
-            ),
+            render: (row) => <span className="font-medium text-foreground tabular-nums">{fmt(row.cost)}</span>,
         },
         {
             key: 'category',
             header: 'Categoría',
-            render: (row) => row.category
-                ? <Badge variant="secondary">{row.category.name}</Badge>
-                : <span className="text-muted-foreground">—</span>,
+            render: (row) =>
+                row.category ? <Badge variant="secondary">{row.category.name}</Badge> : <span className="text-muted-foreground">—</span>,
         },
         {
             key: 'brand',
             header: 'Marca',
-            render: (row) => (
-                <span className="text-sm text-muted-foreground">{row.brand?.name ?? '—'}</span>
-            ),
+            render: (row) => <span className="text-sm text-muted-foreground">{row.brand?.name ?? '—'}</span>,
         },
         {
             key: 'stock',
             header: 'Stock',
             render: (row) => {
-                if (!row.stock) return <span className="text-muted-foreground">Sin stock</span>;
-                const qty = row.stock.quantity;
+                const qty = Number(row.stock_total);
                 const min = row.min_stock;
                 const variant = qty === 0 ? 'destructive' : qty <= min ? 'warning' : 'success';
                 const showAlert = qty > 0 && qty <= min;
@@ -196,12 +189,16 @@ export default function Index({ products, filters, categories, brands, kpis }: P
                 <div className="flex items-center gap-1">
                     {can('products.show') && (
                         <Link href={route('products.show', row.id)}>
-                            <ActionButton title="Ver detalle"><Eye className="size-3.5" /></ActionButton>
+                            <ActionButton title="Ver detalle">
+                                <Eye className="size-3.5" />
+                            </ActionButton>
                         </Link>
                     )}
                     {can('products.edit') && (
                         <Link href={route('products.edit', row.id)}>
-                            <ActionButton title="Editar"><Edit className="size-3.5" /></ActionButton>
+                            <ActionButton title="Editar">
+                                <Edit className="size-3.5" />
+                            </ActionButton>
                         </Link>
                     )}
                     {can('products.toggle-active') && (
@@ -226,17 +223,37 @@ export default function Index({ products, filters, categories, brands, kpis }: P
     ];
 
     const kpiCards = [
-        { label: 'Total Productos', value: kpis.total,     icon: Package,      sub: 'en el catálogo',           iconBg: 'bg-primary/5',        iconColor: 'text-primary' },
-        { label: 'Activos',         value: kpis.active,    icon: PackageCheck, sub: 'disponibles para operar',  iconBg: 'bg-success-soft',     iconColor: 'text-success' },
-        { label: 'Stock bajo',      value: kpis.low_stock, icon: AlertTriangle, sub: 'iguales o por debajo del mínimo', iconBg: 'bg-warning-soft',  iconColor: 'text-warning' },
-        { label: 'Sin stock',       value: kpis.no_stock,  icon: PackageX,     sub: 'con 0 unidades disponibles',     iconBg: 'bg-destructive-soft', iconColor: 'text-destructive' },
+        { label: 'Total Productos', value: kpis.total, icon: Package, sub: 'en el catálogo', iconBg: 'bg-primary/5', iconColor: 'text-primary' },
+        {
+            label: 'Activos',
+            value: kpis.active,
+            icon: PackageCheck,
+            sub: 'disponibles para operar',
+            iconBg: 'bg-success-soft',
+            iconColor: 'text-success',
+        },
+        {
+            label: 'Stock bajo',
+            value: kpis.low_stock,
+            icon: AlertTriangle,
+            sub: 'iguales o por debajo del mínimo',
+            iconBg: 'bg-warning-soft',
+            iconColor: 'text-warning',
+        },
+        {
+            label: 'Sin stock',
+            value: kpis.no_stock,
+            icon: PackageX,
+            sub: 'con 0 unidades disponibles',
+            iconBg: 'bg-destructive-soft',
+            iconColor: 'text-destructive',
+        },
     ];
 
     return (
         <AppLayout>
             <Head title="Productos" />
             <div className="flex flex-col gap-6 p-6">
-
                 <PageHeader
                     title="Productos"
                     description="Gestioná el catálogo de productos"
@@ -250,7 +267,9 @@ export default function Index({ products, filters, categories, brands, kpis }: P
                             )}
                             {can('products.create') && (
                                 <Link href={route('products.create')}>
-                                    <Button><Plus className="size-4" /> Nuevo Producto</Button>
+                                    <Button>
+                                        <Plus className="size-4" /> Nuevo Producto
+                                    </Button>
                                 </Link>
                             )}
                         </>
@@ -258,10 +277,10 @@ export default function Index({ products, filters, categories, brands, kpis }: P
                 />
 
                 {/* KPIs */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                     {kpiCards.map((kpi) => (
                         <Card key={kpi.label} className="gap-0 py-0">
-                            <CardContent className="px-4 py-4 flex flex-col gap-3">
+                            <CardContent className="flex flex-col gap-3 px-4 py-4">
                                 <div className="flex items-center gap-2.5">
                                     <div className={`size-8 rounded-full ${kpi.iconBg} flex items-center justify-center`}>
                                         <kpi.icon className={`size-4 ${kpi.iconColor}`} />
@@ -270,7 +289,7 @@ export default function Index({ products, filters, categories, brands, kpis }: P
                                 </div>
                                 <div>
                                     <p className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{kpi.value}</p>
-                                    <p className="text-xs text-muted-foreground mt-0.5">{kpi.sub}</p>
+                                    <p className="mt-0.5 text-xs text-muted-foreground">{kpi.sub}</p>
                                 </div>
                             </CardContent>
                         </Card>
@@ -278,7 +297,7 @@ export default function Index({ products, filters, categories, brands, kpis }: P
                 </div>
 
                 {/* Filtros */}
-                <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
+                <div className="flex flex-col flex-wrap gap-3 sm:flex-row">
                     <div className="w-full sm:max-w-sm">
                         <Input
                             startIcon={<Search className="size-4" />}
@@ -287,10 +306,7 @@ export default function Index({ products, filters, categories, brands, kpis }: P
                             onChange={handleSearch}
                         />
                     </div>
-                    <Select
-                        value={filters.active ?? 'all'}
-                        onValueChange={(v) => applyFilter({ active: v === 'all' ? '' : v })}
-                    >
+                    <Select value={filters.active ?? 'all'} onValueChange={(v) => applyFilter({ active: v === 'all' ? '' : v })}>
                         <SelectTrigger className="w-full sm:w-40">
                             <SelectValue placeholder="Estado" />
                         </SelectTrigger>
@@ -300,10 +316,7 @@ export default function Index({ products, filters, categories, brands, kpis }: P
                             <SelectItem value="0">Inactivo</SelectItem>
                         </SelectContent>
                     </Select>
-                    <Select
-                        value={filters.stock_status ?? 'all'}
-                        onValueChange={(v) => applyFilter({ stock_status: v === 'all' ? '' : v })}
-                    >
+                    <Select value={filters.stock_status ?? 'all'} onValueChange={(v) => applyFilter({ stock_status: v === 'all' ? '' : v })}>
                         <SelectTrigger className="w-full sm:w-40">
                             <SelectValue placeholder="Stock" />
                         </SelectTrigger>
@@ -313,31 +326,29 @@ export default function Index({ products, filters, categories, brands, kpis }: P
                             <SelectItem value="none">Sin stock</SelectItem>
                         </SelectContent>
                     </Select>
-                    <Select
-                        value={filters.category_id ?? 'all'}
-                        onValueChange={(v) => applyFilter({ category_id: v === 'all' ? '' : v })}
-                    >
+                    <Select value={filters.category_id ?? 'all'} onValueChange={(v) => applyFilter({ category_id: v === 'all' ? '' : v })}>
                         <SelectTrigger className="w-full sm:w-48">
                             <SelectValue placeholder="Categoría" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">Todas las categorías</SelectItem>
                             {categories.map((c) => (
-                                <SelectItem key={c.id} value={c.id.toString()}>{c.name}</SelectItem>
+                                <SelectItem key={c.id} value={c.id.toString()}>
+                                    {c.name}
+                                </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-                    <Select
-                        value={filters.brand_id ?? 'all'}
-                        onValueChange={(v) => applyFilter({ brand_id: v === 'all' ? '' : v })}
-                    >
+                    <Select value={filters.brand_id ?? 'all'} onValueChange={(v) => applyFilter({ brand_id: v === 'all' ? '' : v })}>
                         <SelectTrigger className="w-full sm:w-44">
                             <SelectValue placeholder="Marca" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">Todas las marcas</SelectItem>
                             {brands.map((b) => (
-                                <SelectItem key={b.id} value={b.id.toString()}>{b.name}</SelectItem>
+                                <SelectItem key={b.id} value={b.id.toString()}>
+                                    {b.name}
+                                </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
@@ -351,19 +362,12 @@ export default function Index({ products, filters, categories, brands, kpis }: P
                     toolbar={
                         products.data.length > 0 ? (
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <Checkbox
-                                    checked={selectedIds.length === products.data.length}
-                                    onCheckedChange={(checked) => toggleAll(!!checked)}
-                                />
+                                <Checkbox checked={selectedIds.length === products.data.length} onCheckedChange={(checked) => toggleAll(!!checked)} />
                                 <span>Seleccionar todos</span>
                             </div>
                         ) : undefined
                     }
-                    footer={
-                        <p className="text-sm text-muted-foreground">
-                            {products.meta?.total ?? products.data.length} resultados
-                        </p>
-                    }
+                    footer={<p className="text-sm text-muted-foreground">{products.meta?.total ?? products.data.length} resultados</p>}
                 />
 
                 <Pagination links={products.links} />

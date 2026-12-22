@@ -12,3 +12,4 @@
 | ART-08 | Alta | Administrador | Desactivar o eliminar un artículo | Deja de venderse y las ventas anteriores no cambian | products.toggle-active, products.destroy | Feature |
 | ART-09 | Media | Administrador | Imprimir etiquetas con código | El código impreso (EAN o SKU) encuentra el artículo en el lector | products.barcode, products.qr, products.codes, products.print-labels, scanner.buscar | Feature |
 | ART-10 | Media | Administrador | Administrar categorías y marcas | Se pueden crear, editar y desactivar; no se elimina una con artículos | categories.*, brands.* | Feature |
+| ART-11 | Alta | Administrador | Ver el stock de un artículo repartido en varios almacenes | La lista, el detalle y los indicadores de stock bajo y sin stock suman todos los almacenes | products.index, products.show | Feature |

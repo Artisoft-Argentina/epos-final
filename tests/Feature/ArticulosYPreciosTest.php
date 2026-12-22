@@ -4,7 +4,12 @@ use App\Models\PriceHistory;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\Stock;
+use App\Models\StockMovement;
+use App\Models\Warehouse;
+use App\Services\MovimientoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\Support\BuildsBusiness;
 
 uses(RefreshDatabase::class, BuildsBusiness::class);
@@ -155,4 +160,52 @@ it('ART-08 el vendedor no desactiva ni elimina artículos', function () {
     $this->patch(route('products.toggle-active', $this->product))->assertForbidden();
     $this->delete(route('products.destroy', $this->product))->assertForbidden();
     expect($this->product->fresh()->active)->toBeTrue();
+});
+
+/** Un artículo con stock repartido en dos almacenes, para probar que se suman. */
+function productInTwoWarehouses(object $test, string $sku, int $minStock, int $inDefault, int $inOther): Product
+{
+    $product = $test->createProduct($inDefault, 1000, ['sku' => $sku, 'name' => $sku, 'min_stock' => $minStock]);
+    $other = Warehouse::query()->firstOrCreate(['code' => 'SEC'], ['name' => 'Depósito secundario', 'active' => true]);
+    if ($inOther > 0) {
+        app(MovimientoService::class)->registrar(Stock::forProductInWarehouse($product->id, $other->id), StockMovement::TYPE_PURCHASE_ENTRY, $inOther);
+    }
+
+    return $product;
+}
+
+/** @return array<string, mixed> */
+function productListProps($test, array $query = []): array
+{
+    $response = $test->get(route('products.index', $query))->assertOk();
+
+    return AssertableInertia::fromTestResponse($response)->toArray()['props'];
+}
+
+it('ART-11 suma el stock de todos los almacenes en la lista y en los indicadores', function () {
+    $this->signIn('admin');
+    $this->product->update(['sku' => 'BASE', 'name' => 'Base']);
+    $enough = productInTwoWarehouses($this, 'SUMA', 5, 3, 4);
+    $elsewhere = productInTwoWarehouses($this, 'OTRO', 5, 0, 8);
+    $low = productInTwoWarehouses($this, 'BAJO', 5, 2, 1);
+    $none = productInTwoWarehouses($this, 'NADA', 5, 0, 0);
+
+    $props = productListProps($this);
+    $totals = collect($props['products']['data'])->pluck('stock_total', 'sku');
+
+    expect($totals['SUMA'])->toEqual(7)->and($totals['OTRO'])->toEqual(8)->and($totals['BAJO'])->toEqual(3)->and($totals['NADA'])->toEqual(0)
+        ->and($props['kpis']['low_stock'])->toBe(1)
+        ->and($props['kpis']['no_stock'])->toBe(1);
+
+    $skus = fn (string $status) => collect(productListProps($this, ['stock_status' => $status])['products']['data'])->pluck('sku')->all();
+    expect($skus('low'))->toBe(['BAJO'])->and($skus('none'))->toBe(['NADA']);
+});
+
+it('ART-11 muestra en el detalle el stock total del artículo', function () {
+    $this->signIn('admin');
+    $product = productInTwoWarehouses($this, 'DET', 5, 3, 4);
+
+    $response = $this->get(route('products.show', $product))->assertOk();
+
+    expect(AssertableInertia::fromTestResponse($response)->toArray()['props']['product']['stock_total'])->toEqual(7);
 });
