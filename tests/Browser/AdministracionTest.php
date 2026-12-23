@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 
 it('ADM-01 crea un usuario y le asigna el rol', function () {
     $this->signIn('superadmin');
@@ -31,3 +32,17 @@ it('ADM-02 abre todas las pantallas del menú sin errores', function (string $pa
     '/asistente-compras', '/chat', '/users', '/roles', '/empresa', '/activity-log', '/settings/profile', '/settings/password',
     '/settings/appearance', '/settings/afip', '/settings/mercadopago', '/settings/telegram',
 ]);
+
+it('ADM-19 cambia la contraseña de un usuario desde su ficha de edición', function () {
+    $this->signIn('admin');
+    $target = User::factory()->create(['name' => 'Laura Pérez', 'password' => 'clave-anterior'])->assignRole('admin');
+
+    visit("/users/{$target->id}/edit")
+        ->fill('password', 'clave-nueva-1')
+        ->fill('password_confirmation', 'clave-nueva-1')
+        ->press('[type="submit"]')
+        ->assertPathIs('/users')
+        ->assertNoJavaScriptErrors();
+
+    expect(Hash::check('clave-nueva-1', $target->fresh()->password))->toBeTrue();
+});

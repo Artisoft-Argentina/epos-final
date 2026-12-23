@@ -3,6 +3,7 @@
 use App\Models\PointOfSale;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Support\BuildsBusiness;
@@ -181,4 +182,53 @@ it('ADM-16 no deja renombrar ni eliminar los roles de fábrica ni un rol con usu
     $this->put(route('roles.update', $empty), ['name' => 'auditoria', 'permissions' => []])->assertRedirect(route('roles.index'));
     $this->delete(route('roles.destroy', $empty->fresh()))->assertRedirect(route('roles.index'));
     expect(Role::query()->whereIn('name', ['auditor', 'auditoria'])->exists())->toBeFalse();
+});
+
+it('ADM-17 cambia la contraseña de otro usuario solo cuando se escribe una válida', function () {
+    $this->signIn('admin');
+    $target = userWith('admin');
+    $target->update(['password' => 'clave-anterior']);
+
+    $this->put(route('users.update', $target), [...userData($target, 'admin'), 'password' => '', 'password_confirmation' => ''])
+        ->assertRedirect(route('users.index'));
+    expect(Hash::check('clave-anterior', $target->fresh()->password))->toBeTrue();
+
+    foreach (['corta' => ['corta', 'corta'], 'distinta' => ['clave-nueva-1', 'clave-nueva-2']] as [$password, $confirmation]) {
+        $this->put(route('users.update', $target), [...userData($target, 'admin'), 'password' => $password, 'password_confirmation' => $confirmation])
+            ->assertSessionHasErrors('password');
+    }
+    expect(Hash::check('clave-anterior', $target->fresh()->password))->toBeTrue();
+
+    $this->put(route('users.update', $target), [...userData($target, 'admin'), 'password' => 'clave-nueva-1', 'password_confirmation' => 'clave-nueva-1'])
+        ->assertRedirect(route('users.index'));
+    expect(Hash::check('clave-nueva-1', $target->fresh()->password))->toBeTrue();
+
+    auth()->logout();
+    $this->post('/login', ['email' => $target->email, 'password' => 'clave-nueva-1'])->assertRedirect();
+    $this->assertAuthenticatedAs($target);
+});
+
+it('ADM-18 no cambia la contraseña propia ni la de un superadministrador siendo administrador', function () {
+    $admin = $this->signIn('admin');
+    $admin->update(['password' => 'clave-anterior']);
+
+    $this->put(route('users.update', $admin), [...userData($admin, 'admin'), 'password' => 'clave-nueva-1', 'password_confirmation' => 'clave-nueva-1'])
+        ->assertSessionHas('error');
+    expect(Hash::check('clave-anterior', $admin->fresh()->password))->toBeTrue();
+
+    $super = userWith('superadmin');
+    $super->update(['password' => 'clave-anterior']);
+    $this->put(route('users.update', $super), [...userData($super, 'superadmin'), 'password' => 'clave-nueva-1', 'password_confirmation' => 'clave-nueva-1'])
+        ->assertForbidden();
+    expect(Hash::check('clave-anterior', $super->fresh()->password))->toBeTrue();
+});
+
+it('ADM-18 al cambiar la contraseña se invalida la sesión recordada del usuario', function () {
+    $this->signIn('admin');
+    $target = userWith('admin');
+    $target->forceFill(['remember_token' => 'token-viejo'])->save();
+
+    $this->put(route('users.update', $target), [...userData($target, 'admin'), 'password' => 'clave-nueva-1', 'password_confirmation' => 'clave-nueva-1']);
+
+    expect($target->fresh()->remember_token)->not->toBe('token-viejo');
 });
