@@ -150,6 +150,24 @@ y la **clave secreta** se cargan en `settings/mercadopago` y en el panel de Merc
 
 El checkout y el webhook registran el pago por el mismo camino, así que un pago aprobado en el momento y avisado después no se duplica.
 
+## Flujo 3c: Después de un pago aprobado
+
+Cuando un pago queda registrado (en el checkout o por el aviso de MercadoPago, una sola vez por pago), EPOS encola el trabajo `FinishOnlinePurchase`. Ocurre **después** de confirmar el pago y nunca lo puede romper: si encolarlo o ejecutarlo falla, la compra ya está paga y confirmada (`TIE-18`, `TIE-20`).
+
+1. **Factura automática** (`TIE-17`, `TIE-18`): solo si la empresa activó "Facturar automáticamente las compras online" (apagado por defecto). Usa `AfipService::autorizarFactura`, o sea la misma numeración con lock y las mismas reglas que la factura manual: una venta cancelada o ya autorizada no se factura de nuevo. Si ARCA no responde o rechaza, la venta **queda pagada y sin CAE**, y se autoriza a mano desde ventas; el error queda en el log, sin datos del cliente.
+2. **Email de confirmación** (`TIE-19`, `TIE-20`): `PurchaseConfirmationMail`, en español y enviado desde el trabajo encolado, al email del cliente de la compra, con el detalle de lo comprado, el total, el estado de entrega y, si ya está facturada, el número y el CAE del comprobante. Se manda una sola vez por compra (`sales.confirmation_sent_at`); si el envío falla se reintenta y no afecta a la venta. No se manda si el cliente no tiene email.
+
+```mermaid
+flowchart LR
+    P[Pago aprobado registrado] --> J[Cola: FinishOnlinePurchase]
+    J --> F{Factura automática?}
+    F -- sí --> A[Autoriza en ARCA]
+    F -- no --> M
+    A -- falla --> L[Queda sin CAE y en el log]
+    A --> M[Email de confirmación]
+    L --> M
+```
+
 ## Flujo 4: Mis compras y portal del cliente
 
 - **Mis compras** (`/my-purchases`): las ventas del cliente vinculado al usuario, con
@@ -166,12 +184,14 @@ El checkout y el webhook registran el pago por el mismo camino, así que un pago
 | Credenciales de MercadoPago | `settings/mercadopago`: `access_token`, `public_key` y ambiente (`sandbox` o `production`). El token nunca vuelve completo al navegador, solo un resumen. Si la empresa no cargó credenciales, se usan las de `config('mercadopago')` |
 | Almacén y punto de venta de la tienda | Configuración de la empresa (`empresa`): `default_ecommerce_warehouse_id` y `default_ecommerce_point_of_sale_id` |
 | Lista de precios online | La lista marcada `default_ecommerce`; solo una a la vez |
+| Colores de la tienda | Configuración de la empresa (`empresa`): `shop_primary_color` y `shop_accent_color`, en formato `#RRGGBB` (`TIE-21`). Vacíos, la tienda se ve como siempre (violeta e índigo). Se aplican a los botones, vínculos y degradados de la tienda (`TIE-22`) |
+| Factura automática | Configuración de la empresa: `auto_invoice_online`, apagado por defecto (`TIE-17`) |
 
 ## Gaps conocidos
 
 | Qué | Detalle |
 |---|---|
 | **Reserva sin bloqueo** | La verificación de stock se hace antes de crear la venta y fuera de una transacción: dos pagos que llegan en el mismo instante todavía podrían pasar los dos. Se cubre el caso de compras seguidas (`TIE-12`) |
-| **No se factura sola** | El pago aprobado deja la venta `Paid`, pero la factura en ARCA hay que autorizarla a mano desde ventas ([facturacion-arca.md](facturacion-arca.md)) |
-| **Sin notificación por email** | Ni al cliente ni a la empresa se les envía confirmación de la compra |
-| **Marca y colores** | La empresa carga su logo en la configuración, pero no hay campos para los colores de la tienda. Ver SCRUM-50 |
+| **Solo la confirmación por email** | Al cliente se le avisa de la compra, pero ni la empresa recibe un aviso de venta nueva ni hay emails de cambio de estado de la entrega |
+| **Sin reintento automático de la factura** | Si ARCA falla en la factura automática, hay que autorizarla a mano desde ventas |
+| **Colores sin vista previa** | Los colores se eligen por código y la tienda se ve recién al guardar |

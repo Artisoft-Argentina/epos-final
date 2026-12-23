@@ -40,6 +40,9 @@ class Setting extends Model
         'mp_webhook_secret',
         'default_ecommerce_warehouse_id',
         'default_ecommerce_point_of_sale_id',
+        'shop_primary_color',
+        'shop_accent_color',
+        'auto_invoice_online',
         'active',
     ];
 
@@ -51,6 +54,7 @@ class Setting extends Model
         'zip_code' => 'string',
         'pos_number' => 'integer',
         'active' => 'boolean',
+        'auto_invoice_online' => 'boolean',
     ];
 
     /** Monotributistas y exentos emiten siempre comprobante C, sin discriminar IVA. */

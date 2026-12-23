@@ -48,6 +48,12 @@ class EmpresaController extends Controller
             'key_file' => 'nullable|required_with:cert_file|file|max:64',
             'default_ecommerce_warehouse_id' => 'nullable|exists:warehouses,id',
             'default_ecommerce_point_of_sale_id' => 'nullable|exists:points_of_sale,id',
+            'shop_primary_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'shop_accent_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'auto_invoice_online' => 'nullable|boolean',
+        ], [
+            'shop_primary_color.regex' => 'El color tiene que ser un código como #0B7D6E.',
+            'shop_accent_color.regex' => 'El color tiene que ser un código como #0B7D6E.',
         ]);
 
         $data = collect($validated)->except(['logo', 'cert_file', 'key_file'])->all();

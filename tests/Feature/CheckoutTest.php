@@ -19,6 +19,9 @@ use App\Services\MovimientoService;
 use Database\Seeders\InitSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SettingsSeeder;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use MercadoPago\Exceptions\MPApiException;
 use MercadoPago\MercadoPagoConfig;
@@ -518,3 +521,187 @@ it('TIE-13 un pago aprobado que no se puede aplicar a su venta se suma al crédi
         ->and($sale->payments()->count())->toBe(0)
         ->and($sale->payment_status)->toBe($case === 'venta cancelada' ? PaymentStatus::Cancelled : PaymentStatus::Pending);
 })->with(['venta cancelada', 'importe distinto']);
+
+/**
+ * ARCA simulado para la factura automática: numera, autoriza, rechaza (`reject`) o corta la conexión (`down`).
+ *
+ * @return object{sent: array<int, string>, mode: ?string}
+ */
+function fakeShopArca(?string $mode = null): object
+{
+    $arca = (object) ['sent' => [], 'mode' => $mode];
+    Cache::put('afip_auth_wsfe', ['token' => 'TOKEN', 'sign' => 'SIGN']);
+
+    Http::preventStrayRequests();
+    Http::fake(['wswhomo.afip.gov.ar/*' => function (Illuminate\Http\Client\Request $request) use ($arca) {
+        $method = trim(substr($request->header('SOAPAction')[0], strlen('"http://ar.gov.afip.dif.FEV1/')), '"');
+        $reply = fn (string $xml) => Http::response('<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>'
+            ."<{$method}Response xmlns=\"http://ar.gov.afip.dif.FEV1/\"><{$method}Result>{$xml}</{$method}Result></{$method}Response></soap:Body></soap:Envelope>");
+
+        if ($method === 'FECompUltimoAutorizado') {
+            return $reply('<CbteNro>'.count($arca->sent).'</CbteNro>');
+        }
+        if ($arca->mode === 'down') {
+            throw new Illuminate\Http\Client\ConnectionException('timeout');
+        }
+        if ($arca->mode === 'reject') {
+            return $reply('<FeCabResp><Resultado>R</Resultado></FeCabResp><FeDetResp><FECAEDetResponse><Resultado>R</Resultado><Observaciones><Obs><Code>10016</Code><Msg>Fecha fuera de rango</Msg></Obs></Observaciones><CAE></CAE></FECAEDetResponse></FeDetResp>');
+        }
+
+        $arca->sent[] = $request->body();
+        $number = count($arca->sent);
+
+        return $reply("<FeCabResp><Resultado>A</Resultado></FeCabResp><FeDetResp><FECAEDetResponse><CbteDesde>{$number}</CbteDesde><Resultado>A</Resultado><CAE>7600000000000{$number}</CAE><CAEFchVto>20261225</CAEFchVto></FECAEDetResponse></FeDetResp>");
+    }]);
+
+    return $arca;
+}
+
+/** Deja prendida la factura automática de las compras online. */
+function autoInvoiceOn(): void
+{
+    Setting::first()->update(['auto_invoice_online' => true]);
+}
+
+it('TIE-17 con la factura automática activada, el pago aprobado del checkout queda autorizado en ARCA', function () {
+    autoInvoiceOn();
+    $arca = fakeShopArca();
+    fakeMercadoPago('approved');
+    fillCart();
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
+
+    $sale = Sale::sole();
+    expect($arca->sent)->toHaveCount(1)
+        ->and($sale)->afip_authorized->toBeTrue()->cae->toBe('76000000000001')->payment_status->toBe(PaymentStatus::Paid);
+});
+
+it('TIE-17 con la opción apagada, que es como viene, no se factura', function () {
+    $arca = fakeShopArca();
+    fakeMercadoPago('approved');
+    fillCart();
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
+
+    expect(Setting::first()->auto_invoice_online)->toBeFalse()
+        ->and($arca->sent)->toBeEmpty()
+        ->and(Sale::sole()->cae)->toBeNull();
+});
+
+it('TIE-17 el aviso de MercadoPago que aprueba el pago también factura, y uno repetido no factura otra vez', function () {
+    $sale = pendingEcommerceSale();
+    autoInvoiceOn();
+    $arca = fakeShopArca();
+    webhookSecret();
+    fakeMercadoPagoLookup(mercadoPagoPayment($sale));
+
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'registered']);
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'duplicate']);
+
+    expect($arca->sent)->toHaveCount(1)->and($sale->fresh())->cae->toBe('76000000000001');
+});
+
+it('TIE-17 un pago que se acredita al cliente porque la venta estaba cancelada no factura', function () {
+    $sale = pendingEcommerceSale();
+    app(App\Services\SaleService::class)->cancel($sale);
+    autoInvoiceOn();
+    $arca = fakeShopArca();
+    webhookSecret();
+    fakeMercadoPagoLookup(mercadoPagoPayment($sale));
+
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'credited']);
+
+    expect($arca->sent)->toBeEmpty()->and($sale->fresh()->cae)->toBeNull();
+});
+
+it('TIE-18 si ARCA rechaza o no responde, la compra se confirma igual y la venta queda pagada y sin CAE', function (string $mode) {
+    Mail::fake();
+    autoInvoiceOn();
+    fakeShopArca($mode);
+    fakeMercadoPago('approved');
+    fillCart();
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
+
+    $sale = Sale::sole();
+    expect($sale)->payment_status->toBe(PaymentStatus::Paid)->cae->toBeNull()->afip_authorized->toBeFalse()
+        ->and($sale->payments)->toHaveCount(1)
+        ->and(Cart::query()->count())->toBe(0);
+    Mail::assertSent(App\Mail\PurchaseConfirmationMail::class);
+})->with(['reject', 'down']);
+
+it('TIE-19 al aprobarse el pago llega la confirmación con el detalle de lo comprado, una sola vez', function () {
+    Mail::fake();
+    fakeMercadoPago('approved');
+    fillCart();
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect();
+
+    $sale = Sale::sole();
+    Mail::assertSent(App\Mail\PurchaseConfirmationMail::class, 1);
+    Mail::assertSent(App\Mail\PurchaseConfirmationMail::class, function (App\Mail\PurchaseConfirmationMail $mail) {
+        $html = $mail->render();
+
+        return $mail->hasTo($this->user->email) && str_contains($html, 'Martillo') && str_contains($html, '360,00')
+            && str_contains($html, 'Recibimos tu compra');
+    });
+    expect($sale->fresh()->confirmation_sent_at)->not->toBeNull();
+
+    webhookSecret();
+    fakeMercadoPagoLookup(mercadoPagoPayment($sale));
+    mercadoPagoNotice()->assertOk();
+    Mail::assertSent(App\Mail\PurchaseConfirmationMail::class, 1);
+});
+
+it('TIE-19 el email menciona la factura si ya está autorizada y no incluye datos de otros clientes', function () {
+    Mail::fake();
+    autoInvoiceOn();
+    fakeShopArca();
+    $other = Customer::create(['business_name' => 'Cliente Ajeno SRL', 'dni' => '99999999', 'email' => 'ajeno@example.com', 'tax_status' => 'Consumidor Final']);
+    fakeMercadoPago('approved');
+    fillCart();
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect();
+
+    Mail::assertSent(App\Mail\PurchaseConfirmationMail::class, function (App\Mail\PurchaseConfirmationMail $mail) use ($other) {
+        $html = $mail->render();
+
+        return str_contains($html, '76000000000001') && ! str_contains($html, $other->business_name) && ! str_contains($html, '99999999');
+    });
+});
+
+it('TIE-19 no se manda el email si el cliente no tiene email', function () {
+    Mail::fake();
+    Customer::create(['user_id' => $this->user->id, 'business_name' => 'Sin Mail', 'dni' => '30111222', 'tax_status' => 'Consumidor Final']);
+    fakeMercadoPago('approved');
+    fillCart();
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
+
+    Mail::assertNothingSent();
+    expect(Sale::sole())->payment_status->toBe(PaymentStatus::Paid)->confirmation_sent_at->toBeNull();
+});
+
+it('TIE-20 si el envío del email falla, el checkout responde bien y el cobro queda registrado', function () {
+    Mail::shouldReceive('to')->andThrow(new RuntimeException('smtp caído'));
+    fakeMercadoPago('approved');
+    fillCart();
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
+
+    $sale = Sale::sole();
+    expect($sale)->payment_status->toBe(PaymentStatus::Paid)->confirmation_sent_at->toBeNull()
+        ->and($sale->payments)->toHaveCount(1)
+        ->and(Cart::query()->count())->toBe(0);
+});
+
+it('TIE-20 si el envío del email falla, el aviso de MercadoPago igual responde 200 y registra el cobro', function () {
+    $sale = pendingEcommerceSale();
+    Mail::shouldReceive('to')->andThrow(new RuntimeException('smtp caído'));
+    webhookSecret();
+    fakeMercadoPagoLookup(mercadoPagoPayment($sale));
+
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'registered']);
+
+    expect($sale->fresh())->payment_status->toBe(PaymentStatus::Paid)->confirmation_sent_at->toBeNull();
+});
