@@ -2,17 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\SaleCondition;
 use App\Enums\SaleType;
 use App\Models\Cart;
 use App\Models\Delivery;
 use App\Models\Sale;
-use App\Models\SalePayment;
 use App\Models\Setting;
 use App\Models\Stock;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CustomerLinkService;
+use App\Services\MercadoPagoPaymentService;
 use App\Services\SaleService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +28,7 @@ class CheckoutController extends Controller
     /** Estados de MercadoPago en los que seguro no se cobró. */
     private const REJECTED_STATUSES = ['rejected', 'cancelled'];
 
-    public function __construct(private readonly SaleService $saleService, private readonly CustomerLinkService $customerLinks) {}
+    public function __construct(private readonly SaleService $saleService, private readonly CustomerLinkService $customerLinks, private readonly MercadoPagoPaymentService $mercadoPago) {}
 
     public function index()
     {
@@ -133,17 +132,7 @@ class CheckoutController extends Controller
 
             if ($createdPayment->status === 'approved') {
                 DB::transaction(function () use ($sale, $total, $user, $createdPayment) {
-                    SalePayment::create([
-                        'sale_id' => $sale->id,
-                        'amount' => $total,
-                        'payment_method' => 'mercadopago',
-                        'payment_date' => now(),
-                        'notes' => 'Pago ecommerce - ID: '.$createdPayment->id,
-                        'user_id' => $user->id,
-                    ]);
-
-                    $sale->sale_condition = SaleCondition::Cash;
-                    $sale->recalcPaymentStatus();
+                    $this->mercadoPago->registerApprovedPayment($sale, $createdPayment->id, $total);
 
                     Cart::where('user_id', $user->id)->delete();
                 });
