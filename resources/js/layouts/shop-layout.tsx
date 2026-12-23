@@ -1,7 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
-import { ShoppingCart, User, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/contexts/CartContext';
+import { Head, Link } from '@inertiajs/react';
+import { Menu, ShoppingCart, User, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface ShopLayoutProps {
@@ -20,45 +20,42 @@ export default function ShopLayout({ title, children, cartCount = 0 }: ShopLayou
             <Head title={title} />
             <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
                 {/* Top Bar */}
-                <div className="bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-center py-2 text-sm font-medium">
+                <div className="bg-gradient-to-r from-violet-600 to-indigo-600 py-2 text-center text-sm font-medium text-white">
                     Envio gratis en compras mayores a $50.000
                 </div>
 
                 {/* Header */}
-                <header className="sticky top-0 bg-white/80 backdrop-blur-lg z-50 border-b border-gray-100 shadow-sm">
+                <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/80 shadow-sm backdrop-blur-lg">
                     <div className="container mx-auto px-4">
-                        <div className="flex items-center justify-between h-16 md:h-20">
+                        <div className="flex h-16 items-center justify-between md:h-20">
                             {/* Logo */}
-                            <Link href="/shop" className="flex items-center gap-2 group">
-                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-200 group-hover:shadow-violet-300 transition-shadow">
-                                    <span className="text-white font-bold text-lg">T</span>
+                            <Link href="/shop" className="group flex items-center gap-2">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 shadow-lg shadow-violet-200 transition-shadow group-hover:shadow-violet-300">
+                                    <span className="text-lg font-bold text-white">T</span>
                                 </div>
-                                <span className="text-xl font-bold bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent hidden sm:block">
+                                <span className="hidden bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-xl font-bold text-transparent sm:block">
                                     TIENDA
                                 </span>
                             </Link>
 
                             {/* Navigation Desktop */}
-                            <nav className="hidden md:flex items-center gap-8">
+                            <nav className="hidden items-center gap-8 md:flex">
                                 <Link
                                     href="/shop"
-                                    className="text-sm font-medium text-gray-600 hover:text-violet-600 transition-colors relative group"
+                                    className="group relative text-sm font-medium text-gray-600 transition-colors hover:text-violet-600"
                                 >
                                     Productos
-                                    <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-violet-600 group-hover:w-full transition-all duration-300"></span>
+                                    <span className="absolute -bottom-1 left-0 h-0.5 w-0 bg-violet-600 transition-all duration-300 group-hover:w-full"></span>
                                 </Link>
                             </nav>
 
                             {/* Actions */}
                             <div className="flex items-center gap-2 md:gap-4">
                                 {/* Cart */}
-                                <Link
-                                    href="/cart"
-                                    className="relative p-2 rounded-full hover:bg-gray-100 transition-colors group"
-                                >
-                                    <ShoppingCart className="h-5 w-5 md:h-6 md:w-6 text-gray-700 group-hover:text-violet-600 transition-colors" />
+                                <Link href="/cart" className="group relative rounded-full p-2 transition-colors hover:bg-gray-100">
+                                    <ShoppingCart className="h-5 w-5 text-gray-700 transition-colors group-hover:text-violet-600 md:h-6 md:w-6" />
                                     {displayCartCount > 0 && (
-                                        <span className="absolute -top-0.5 -right-0.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center shadow-lg animate-pulse">
+                                        <span className="absolute -top-0.5 -right-0.5 flex h-5 w-5 animate-pulse items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 text-[10px] font-bold text-white shadow-lg">
                                             {displayCartCount}
                                         </span>
                                     )}
@@ -66,42 +63,34 @@ export default function ShopLayout({ title, children, cartCount = 0 }: ShopLayou
 
                                 {/* User */}
                                 <Link href="/dashboard" className="hidden md:block">
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="rounded-full hover:bg-gray-100"
-                                    >
-                                        <User className="h-5 w-5 md:h-6 md:w-6 text-gray-700" />
+                                    <Button variant="ghost" size="icon" className="rounded-full hover:bg-gray-100">
+                                        <User className="h-5 w-5 text-gray-700 md:h-6 md:w-6" />
                                     </Button>
                                 </Link>
 
                                 {/* Mobile Menu Button */}
                                 <button
                                     onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                                    className="md:hidden p-2 rounded-full hover:bg-gray-100 transition-colors"
+                                    className="rounded-full p-2 transition-colors hover:bg-gray-100 md:hidden"
                                 >
-                                    {mobileMenuOpen ? (
-                                        <X className="h-6 w-6 text-gray-700" />
-                                    ) : (
-                                        <Menu className="h-6 w-6 text-gray-700" />
-                                    )}
+                                    {mobileMenuOpen ? <X className="h-6 w-6 text-gray-700" /> : <Menu className="h-6 w-6 text-gray-700" />}
                                 </button>
                             </div>
                         </div>
 
                         {/* Mobile Menu */}
                         {mobileMenuOpen && (
-                            <div className="md:hidden border-t border-gray-100 py-4 space-y-4 animate-in slide-in-from-top duration-200">
+                            <div className="space-y-4 border-t border-gray-100 py-4 duration-200 animate-in slide-in-from-top md:hidden">
                                 <Link
                                     href="/shop"
-                                    className="block text-sm font-medium text-gray-600 hover:text-violet-600 py-2"
+                                    className="block py-2 text-sm font-medium text-gray-600 hover:text-violet-600"
                                     onClick={() => setMobileMenuOpen(false)}
                                 >
                                     Productos
                                 </Link>
                                 <Link
                                     href="/dashboard"
-                                    className="block text-sm font-medium text-gray-600 hover:text-violet-600 py-2"
+                                    className="block py-2 text-sm font-medium text-gray-600 hover:text-violet-600"
                                     onClick={() => setMobileMenuOpen(false)}
                                 >
                                     Mi Cuenta
@@ -115,24 +104,20 @@ export default function ShopLayout({ title, children, cartCount = 0 }: ShopLayou
                 <main className="min-h-[60vh]">{children}</main>
 
                 {/* Footer */}
-                <footer className="bg-gradient-to-b from-gray-900 to-gray-950 text-white mt-20">
+                <footer className="mt-20 bg-gradient-to-b from-gray-900 to-gray-950 text-white">
                     {/* Newsletter Section */}
                     <div className="border-b border-gray-800">
                         <div className="container mx-auto px-4 py-12">
-                            <div className="max-w-2xl mx-auto text-center">
-                                <h3 className="text-2xl md:text-3xl font-bold mb-3">
-                                    Suscribite a nuestro newsletter
-                                </h3>
-                                <p className="text-gray-400 mb-6">
-                                    Recibe ofertas exclusivas y novedades directo en tu email
-                                </p>
-                                <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+                            <div className="mx-auto max-w-2xl text-center">
+                                <h3 className="mb-3 text-2xl font-bold md:text-3xl">Suscribite a nuestro newsletter</h3>
+                                <p className="mb-6 text-gray-400">Recibe ofertas exclusivas y novedades directo en tu email</p>
+                                <div className="mx-auto flex max-w-md flex-col gap-3 sm:flex-row">
                                     <input
                                         type="email"
                                         placeholder="tu@email.com"
-                                        className="flex-1 px-4 py-3 rounded-xl bg-gray-800 border border-gray-700 text-white placeholder-gray-500 focus:outline-none focus:border-violet-500 transition-colors"
+                                        className="flex-1 rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white placeholder-gray-500 transition-colors focus:border-violet-500 focus:outline-none"
                                     />
-                                    <Button className="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-xl px-6 py-3 font-medium shadow-lg shadow-violet-500/25">
+                                    <Button className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-3 font-medium text-white shadow-lg shadow-violet-500/25 hover:from-violet-700 hover:to-indigo-700">
                                         Suscribirse
                                     </Button>
                                 </div>
@@ -142,40 +127,40 @@ export default function ShopLayout({ title, children, cartCount = 0 }: ShopLayou
 
                     {/* Footer Content */}
                     <div className="container mx-auto px-4 py-12">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+                        <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
                             <div className="md:col-span-2">
-                                <div className="flex items-center gap-2 mb-4">
-                                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center">
-                                        <span className="text-white font-bold text-lg">T</span>
+                                <div className="mb-4 flex items-center gap-2">
+                                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600">
+                                        <span className="text-lg font-bold text-white">T</span>
                                     </div>
                                     <span className="text-xl font-bold">TIENDA</span>
                                 </div>
-                                <p className="text-gray-400 max-w-sm">
+                                <p className="max-w-sm text-gray-400">
                                     Tu tienda online de confianza. Calidad, variedad y los mejores precios para vos.
                                 </p>
                             </div>
                             <div>
-                                <h3 className="font-semibold text-lg mb-4">Enlaces</h3>
+                                <h3 className="mb-4 text-lg font-semibold">Enlaces</h3>
                                 <ul className="space-y-3 text-gray-400">
                                     <li>
-                                        <Link href="/shop" className="hover:text-violet-400 transition-colors">
+                                        <Link href="/shop" className="transition-colors hover:text-violet-400">
                                             Productos
                                         </Link>
                                     </li>
                                     <li>
-                                        <Link href="/cart" className="hover:text-violet-400 transition-colors">
+                                        <Link href="/cart" className="transition-colors hover:text-violet-400">
                                             Carrito
                                         </Link>
                                     </li>
                                     <li>
-                                        <Link href="/dashboard" className="hover:text-violet-400 transition-colors">
+                                        <Link href="/dashboard" className="transition-colors hover:text-violet-400">
                                             Mi Cuenta
                                         </Link>
                                     </li>
                                 </ul>
                             </div>
                             <div>
-                                <h3 className="font-semibold text-lg mb-4">Contacto</h3>
+                                <h3 className="mb-4 text-lg font-semibold">Contacto</h3>
                                 <ul className="space-y-3 text-gray-400">
                                     <li>info@tienda.com</li>
                                     <li>+54 11 1234-5678</li>
@@ -188,7 +173,7 @@ export default function ShopLayout({ title, children, cartCount = 0 }: ShopLayou
                     {/* Copyright */}
                     <div className="border-t border-gray-800">
                         <div className="container mx-auto px-4 py-6">
-                            <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+                            <div className="flex flex-col items-center justify-between gap-4 text-sm text-gray-500 md:flex-row">
                                 <p>&copy; {new Date().getFullYear()} TIENDA. Todos los derechos reservados.</p>
                                 <div className="flex items-center gap-4">
                                     <span>Pagos seguros con</span>
