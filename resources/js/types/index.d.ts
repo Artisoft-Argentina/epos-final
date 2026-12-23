@@ -61,6 +61,8 @@ export interface SharedData {
     flash?: Flash;
     /** Días hasta el vencimiento del certificado de ARCA; null si no hay o el usuario no lo administra. */
     afipCertificateDaysLeft?: number | null;
+    /** Colores de la tienda online; null deja los de siempre. */
+    shop?: { primary_color: string | null; accent_color: string | null };
     [key: string]: unknown;
 }
 

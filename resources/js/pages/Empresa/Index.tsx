@@ -25,6 +25,9 @@ interface Empresa {
     commercial_address?: string;
     tagline?: string;
     logo?: string;
+    shop_primary_color?: string | null;
+    shop_accent_color?: string | null;
+    auto_invoice_online?: boolean;
 }
 
 interface Props {
@@ -49,6 +52,9 @@ export default function Index({ empresa }: Props) {
         trade_name: empresa.trade_name || '',
         commercial_address: empresa.commercial_address || '',
         tagline: empresa.tagline || '',
+        shop_primary_color: empresa.shop_primary_color || '',
+        shop_accent_color: empresa.shop_accent_color || '',
+        auto_invoice_online: Boolean(empresa.auto_invoice_online),
         logo: null as File | null,
         cert_file: null as File | null,
         key_file: null as File | null,
@@ -268,6 +274,57 @@ export default function Index({ empresa }: Props) {
                                     onChange={(e) => setData('key_file', e.target.files?.[0] || null)}
                                 />
                                 <p className="mt-1 text-xs text-gray-500">Sube tu clave privada AFIP correspondiente al certificado</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Tienda online</CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            {(
+                                [
+                                    ['shop_primary_color', 'Color principal', '#7C3AED'],
+                                    ['shop_accent_color', 'Color de acento', '#4F46E5'],
+                                ] as const
+                            ).map(([field, label, fallback]) => (
+                                <div key={field}>
+                                    <Label htmlFor={field}>{label}</Label>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="color"
+                                            aria-label={label}
+                                            value={/^#[0-9A-Fa-f]{6}$/.test(data[field]) ? data[field] : fallback}
+                                            onChange={(e) => setData(field, e.target.value.toUpperCase())}
+                                            className="h-9 w-12 cursor-pointer rounded border"
+                                        />
+                                        <Input
+                                            id={field}
+                                            value={data[field]}
+                                            onChange={(e) => setData(field, e.target.value)}
+                                            placeholder={fallback}
+                                            maxLength={7}
+                                        />
+                                    </div>
+                                    {errors[field] && <p className="mt-1 text-sm text-red-600">{errors[field]}</p>}
+                                    <p className="mt-1 text-xs text-gray-500">Vacío deja el color de siempre.</p>
+                                </div>
+                            ))}
+                            <div className="md:col-span-2">
+                                <label htmlFor="auto_invoice_online" className="flex items-center gap-2 text-sm font-medium">
+                                    <input
+                                        id="auto_invoice_online"
+                                        type="checkbox"
+                                        checked={data.auto_invoice_online}
+                                        onChange={(e) => setData('auto_invoice_online', e.target.checked)}
+                                    />
+                                    Facturar automáticamente las compras online
+                                </label>
+                                {errors.auto_invoice_online && <p className="mt-1 text-sm text-red-600">{errors.auto_invoice_online}</p>}
+                                <p className="mt-1 text-xs text-gray-500">
+                                    Al cobrarse una compra se pide el CAE a ARCA. Si ARCA no responde, la compra queda pagada y se factura después.
+                                </p>
                             </div>
                         </CardContent>
                     </Card>

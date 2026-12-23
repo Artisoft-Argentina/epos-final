@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\PaymentStatus;
 use App\Enums\SaleCondition;
 use App\Enums\SaleType;
+use App\Jobs\FinishOnlinePurchase;
 use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\SalePayment;
@@ -99,10 +100,35 @@ class MercadoPagoPaymentService
         }
 
         return match ($payment->status) {
-            'approved' => $this->registerApprovedPayment($sale, $payment->id, (float) $payment->transaction_amount),
+            'approved' => $this->registerAndFollowUp($sale, $payment->id, (float) $payment->transaction_amount),
             'rejected', 'cancelled' => $this->cancelUnpaidSale($sale),
             default => self::IGNORED,
         };
+    }
+
+    /** Registra el cobro aprobado y, si era nuevo, encola lo que sigue (factura automática y email). */
+    private function registerAndFollowUp(Sale $sale, int|string $paymentId, float $amount): string
+    {
+        $outcome = $this->registerApprovedPayment($sale, $paymentId, $amount);
+
+        if ($outcome === self::REGISTERED) {
+            $this->queueFollowUp($sale);
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * Encola la factura automática y el email de confirmación de una compra ya cobrada. Se llama después de
+     * confirmar el pago y nunca lo rompe: si no se puede encolar, queda en el log.
+     */
+    public function queueFollowUp(Sale $sale): void
+    {
+        try {
+            FinishOnlinePurchase::dispatch($sale->id);
+        } catch (\Throwable $e) {
+            Log::error('No se pudo encolar el cierre de la compra online', ['sale_id' => $sale->id, 'message' => $e->getMessage()]);
+        }
     }
 
     /**

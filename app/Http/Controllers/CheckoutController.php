@@ -131,11 +131,17 @@ class CheckoutController extends Controller
             $createdPayment = (new PaymentClient)->create($payment);
 
             if ($createdPayment->status === 'approved') {
-                DB::transaction(function () use ($sale, $total, $user, $createdPayment) {
-                    $this->mercadoPago->registerApprovedPayment($sale, $createdPayment->id, $total);
+                $outcome = DB::transaction(function () use ($sale, $total, $user, $createdPayment) {
+                    $outcome = $this->mercadoPago->registerApprovedPayment($sale, $createdPayment->id, $total);
 
                     Cart::where('user_id', $user->id)->delete();
+
+                    return $outcome;
                 });
+
+                if ($outcome === MercadoPagoPaymentService::REGISTERED) {
+                    $this->mercadoPago->queueFollowUp($sale);
+                }
 
                 return redirect()->route('checkout.success', ['payment_id' => $createdPayment->id]);
             }

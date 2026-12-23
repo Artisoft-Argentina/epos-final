@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\PointOfSale;
+use App\Models\Setting;
 use App\Services\Afip\CertificateService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -59,6 +60,10 @@ class HandleInertiaRequests extends Middleware
             'ziggy' => fn (): array => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),
+            ],
+            'shop' => fn () => [
+                'primary_color' => Setting::query()->value('shop_primary_color'),
+                'accent_color' => Setting::query()->value('shop_accent_color'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'flash' => [
