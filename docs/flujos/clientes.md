@@ -11,6 +11,7 @@ ve sus compras. Las ventas que se les hacen están en [ventas.md](ventas.md).
 | Rol | Qué puede hacer |
 |---|---|
 | `admin`, `superadmin`, `vendedor` | Alta, edición, activar/desactivar, estado de cuenta y exportaciones (`customers.*`) |
+| `admin`, `superadmin` | Además, vincular o desvincular el usuario de la tienda y unir clientes duplicados (`customers.link-user`, `customers.merge`) |
 | `cliente` | Su propio portal: sus compras y su perfil (`client.dashboard`, `client.profile`, `user.purchases`) |
 
 El vendedor ve a **todos** los clientes; solo en las ventas se limita a las suyas.
@@ -107,12 +108,23 @@ Nunca se le saca a un usuario el cliente que ya tiene. Un usuario con rol `clien
 Si el usuario no tiene un cliente vinculado, las pantallas aparecen vacías. Los clientes de la
 tienda online se crean solos al comprar ([ecommerce.md](ecommerce.md)).
 
+## Flujo 4: Unir clientes duplicados
+
+Desde la ficha del cliente que se quiere **conservar**, el administrador busca al duplicado ("Unir con otro cliente") y confirma (`CLI-19`, `CLI-22`). En una sola transacción, con los dos clientes bloqueados:
+
+- Las **ventas y presupuestos** del duplicado pasan al que se conserva, y su **crédito** se suma.
+- Los datos que le faltaban al que se conserva (documento, teléfono, email, domicilio…) se completan con los del duplicado; los que ya tenía no se pisan.
+- Si solo el duplicado tenía **usuario de la tienda**, lo hereda el que se conserva. Si los dos tienen usuario no se puede unir: hay que desvincular uno antes (`CLI-20`).
+- El duplicado queda desactivado y fuera de los listados (no se borra: sus datos quedan en la base). Las ventas ya facturadas conservan el documento y el nombre con que se emitieron.
+
+No se puede unir un cliente consigo mismo. La búsqueda del duplicado (`customers.search-duplicates`) tiene el mismo permiso que la unión (`customers.merge`): solo el administrador.
+
 ## Reglas
 
 1. El saldo es el mismo en todas las pantallas.
 2. Una venta cancelada no suma a ningún total ni deja saldo.
 3. El crédito de un cliente solo lo suma el sistema, al cancelar una venta con pagos.
-4. Un cliente se desactiva, no se borra.
+4. Un cliente se desactiva, no se borra. Unir dos clientes los deja como uno solo, con el historial de ambos.
 
 ## Gaps conocidos
 

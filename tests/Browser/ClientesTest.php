@@ -75,3 +75,21 @@ it('CLI-18 vincula un cliente con el usuario de la tienda buscándolo por nombre
 
     expect($customer->fresh()->user_id)->toBe($user->id);
 });
+
+it('CLI-22 une un cliente duplicado desde la ficha', function () {
+    $admin = $this->signIn('admin');
+    $keep = $this->createCustomer(['business_name' => 'Ferretería Sur']);
+    $duplicate = $this->createCustomer(['business_name' => 'Ferreteria Sur SRL', 'dni' => '99887766']);
+    $this->createSale($admin, $duplicate, $this->createProduct(), 1, ['auto_delivery' => false]);
+
+    visit("/customers/{$keep->id}")
+        ->fill('duplicate-search-query', 'SRL')
+        ->waitForText('Ferreteria Sur SRL')
+        ->click('[type="button"]:has-text("Unir")')
+        ->click('internal:role=dialog >> internal:role=button[name="Unir clientes"i]')
+        ->waitForText('Clientes unidos')
+        ->assertNoJavaScriptErrors();
+
+    expect($keep->fresh()->sales()->count())->toBe(1)
+        ->and(App\Models\Customer::query()->find($duplicate->id))->toBeNull();
+});

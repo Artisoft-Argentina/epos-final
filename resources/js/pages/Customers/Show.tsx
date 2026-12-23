@@ -1,3 +1,4 @@
+import { DuplicateMerge } from '@/components/customers/duplicate-merge';
 import { UserLinkSearch } from '@/components/customers/user-link-search';
 import { DataTable, type Column } from '@/components/data-table';
 import { PageHeader } from '@/components/page-header';
@@ -18,6 +19,7 @@ import {
     Link2,
     Mail,
     MapPin,
+    Merge,
     Phone,
     Receipt,
     ShoppingBag,
@@ -298,6 +300,20 @@ export default function Show({ customer, linked_user: linkedUser, movements, sum
                                             ) : (
                                                 <UserLinkSearch customerId={customer.id} />
                                             )}
+                                        </CardContent>
+                                    </Card>
+                                )}
+
+                                {can('customers.merge') && (
+                                    <Card className="gap-0 py-0">
+                                        <CardHeader className="border-b border-border px-6 py-4">
+                                            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                                                <Merge className="size-4 text-primary" />
+                                                Unir con otro cliente
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="px-6 py-5">
+                                            <DuplicateMerge customerId={customer.id} />
                                         </CardContent>
                                     </Card>
                                 )}
