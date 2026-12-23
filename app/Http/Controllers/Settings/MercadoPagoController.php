@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\ActivityRecorder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -43,6 +44,12 @@ class MercadoPagoController extends Controller
             'mp_public_key' => $request->public_key,
             'mp_environment' => $request->ambiente,
             ...($request->filled('webhook_secret') ? ['mp_webhook_secret' => $request->webhook_secret] : []),
+        ]);
+
+        ActivityRecorder::record('empresa', 'mercadopago_changed', null, [
+            'label' => 'MercadoPago',
+            'environment' => $request->ambiente,
+            'webhook_secret_changed' => $request->filled('webhook_secret'),
         ]);
 
         return back()->with('success', 'Configuración de MercadoPago guardada correctamente');

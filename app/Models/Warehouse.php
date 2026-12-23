@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Warehouse extends Model
 {
-    use HasUuids, SoftDeletes;
+    public const ACTIVITY_LOG = 'almacenes';
+
+    /** Campos que se registran: nunca contraseñas, tokens ni claves. */
+    public const ACTIVITY_FIELDS = ['name', 'code', 'address', 'city_id', 'state_id', 'phone', 'notes', 'is_default', 'active'];
+
+    use HasUuids, RecordsActivity, SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -75,5 +81,10 @@ class Warehouse extends Model
     public static function getDefault(): ?self
     {
         return static::isDefault()->first();
+    }
+
+    public function activityLabel(): string
+    {
+        return (string) $this->name;
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PointOfSale;
 use App\Models\User;
+use App\Services\ActivityRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -85,6 +86,8 @@ class UserController extends Controller
             return back()->with('error', 'No podés cambiar tu propio rol.');
         }
 
+        $previousRole = $user->roles->first()?->name;
+
         $user->update([
             'name' => $request->name,
             'email' => $request->email,
@@ -93,10 +96,19 @@ class UserController extends Controller
 
         if ($request->filled('password')) {
             $user->forceFill(['password' => $request->password, 'remember_token' => Str::random(60)])->save();
+            ActivityRecorder::record('usuarios', 'password_changed', $user, ['label' => $user->name]);
         }
 
         if ($role) {
             $user->syncRoles($role->name);
+
+            if ($previousRole !== $role->name) {
+                ActivityRecorder::record('usuarios', 'role_changed', $user, [
+                    'label' => $user->name,
+                    'old' => ['role' => $previousRole],
+                    'attributes' => ['role' => $role->name],
+                ]);
+            }
         }
 
         return redirect()->route('users.index');

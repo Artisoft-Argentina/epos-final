@@ -17,7 +17,7 @@ class Sale extends Model
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logFillable();
+        return LogOptions::defaults()->useLogName('ventas')->logFillable();
     }
 
     protected $fillable = [

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\ActivityRecorder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Permission;
@@ -37,6 +38,11 @@ class RoleController extends Controller
         $role = Role::create(['name' => $request->name, 'guard_name' => 'web']);
         $role->syncPermissions($request->permissions ?? []);
 
+        ActivityRecorder::record('roles', 'created', null, [
+            'label' => $role->name,
+            'attributes' => ['name' => $role->name, 'permissions' => $role->permissions()->pluck('name')->all()],
+        ]);
+
         return redirect()->route('roles.index');
     }
 
@@ -65,8 +71,13 @@ class RoleController extends Controller
         }
         $this->ensureCanGrant($request->permissions ?? []);
 
+        $previousName = $role->name;
+        $previousPermissions = $role->permissions()->pluck('name')->all();
+
         $role->update(['name' => $request->name]);
         $role->syncPermissions($request->permissions ?? []);
+
+        $this->recordChanges($role, $previousName, $previousPermissions);
 
         return redirect()->route('roles.index');
     }
@@ -82,7 +93,33 @@ class RoleController extends Controller
 
         $role->delete();
 
+        ActivityRecorder::record('roles', 'deleted', null, ['label' => $role->name]);
+
         return redirect()->route('roles.index');
+    }
+
+    /**
+     * Deja constancia del renombre y de los permisos que se agregaron o se quitaron.
+     *
+     * @param  array<int, string>  $previousPermissions
+     */
+    private function recordChanges(Role $role, string $previousName, array $previousPermissions): void
+    {
+        $permissions = $role->permissions()->pluck('name')->all();
+        $added = array_values(array_diff($permissions, $previousPermissions));
+        $removed = array_values(array_diff($previousPermissions, $permissions));
+
+        if ($previousName !== $role->name) {
+            ActivityRecorder::record('roles', 'renamed', null, [
+                'label' => $role->name,
+                'old' => ['name' => $previousName],
+                'attributes' => ['name' => $role->name],
+            ]);
+        }
+
+        if ($added !== [] || $removed !== []) {
+            ActivityRecorder::record('roles', 'permissions_changed', null, ['label' => $role->name, 'added' => $added, 'removed' => $removed]);
+        }
     }
 
     /**

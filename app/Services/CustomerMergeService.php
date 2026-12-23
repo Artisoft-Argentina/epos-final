@@ -45,9 +45,16 @@ class CustomerMergeService
             $keep->credit = round((float) $keep->credit + (float) $duplicate->credit, 2);
             $keep->save();
 
-            $duplicate->sales()->update(['customer_id' => $keep->id]);
-            $duplicate->quotes()->update(['customer_id' => $keep->id]);
+            $sales = $duplicate->sales()->update(['customer_id' => $keep->id]);
+            $quotes = $duplicate->quotes()->update(['customer_id' => $keep->id]);
             $duplicate->delete();
+
+            ActivityRecorder::record('clientes', 'merged', $keep, [
+                'label' => $keep->business_name,
+                'duplicate' => $duplicate->business_name,
+                'sales' => $sales,
+                'quotes' => $quotes,
+            ]);
 
             return $keep;
         });

@@ -118,8 +118,21 @@ cliente vinculado a tu cuenta. Contacta al administrador."
 
 ## Flujo 7: Registro de actividad
 
-`GET /activity-log` (`ADM-09`): las últimas acciones (20 por página, primero la más reciente) con **quién** y **sobre qué**, de
-`spatie/laravel-activitylog`. Registra los modelos que usan el trait `LogsActivity`.
+`GET /activity-log` (`ADM-09`, `ADM-25`): las últimas acciones (20 por página, primero la más reciente) con **quién**, **qué hizo**, **sobre qué** y **qué cambió** (campo, valor anterior y nuevo), de `spatie/laravel-activitylog`. Se filtra por módulo y por usuario.
+
+**Qué se registra** (`ADM-20` a `ADM-24`), siempre solo los campos que cambiaron y sin dejar registro si no cambió nada:
+
+| Módulo | Qué | Detalle |
+|---|---|---|
+| Ventas | Las ventas | Como antes |
+| Clientes | Alta, edición, baja y unión de duplicados | Incluye el crédito y el usuario de la tienda vinculado |
+| Artículos | Artículos, y su costo | Los precios de venta tienen además su historial en `price_histories` |
+| Proveedores, almacenes, puntos de venta, listas de precios | Alta, edición y baja | |
+| Usuarios | Alta, edición, baja, cambio de rol y de contraseña | **Nunca** se guarda la contraseña ni el token de sesión: del cambio de contraseña solo queda que ocurrió |
+| Roles | Alta, renombre, baja y permisos agregados o quitados | |
+| Empresa | Datos de la empresa | De las claves de MercadoPago solo queda que se cambiaron, nunca su valor |
+
+El stock ya tiene su propio libro (`stock_movements`) y no se duplica acá. Una acción sin usuario (tarea programada, aviso de MercadoPago) figura como "Sistema".
 
 ## Reglas
 
@@ -131,7 +144,6 @@ cliente vinculado a tu cuenta. Contacta al administrador."
 
 | Qué | Detalle |
 |---|---|
-| **El registro de actividad solo cubre ventas** | Únicamente `Sale` usa `LogsActivity`: no queda rastro de cambios en usuarios, roles, precios, stock ni clientes. Ver SCRUM-58 |
 | **El inicio del vendedor no muestra sus ventas** | Muestra compras como cliente, no lo que vendió |
 | **El panel duplica el cálculo** | `DashboardController::index` y `exportExcel` repiten las mismas consultas |
 | **Cada panel tiene su estilo** | Revisión de UI pendiente. Ver SCRUM-59 |

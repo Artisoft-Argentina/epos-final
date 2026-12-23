@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
-    use HasUuids, SoftDeletes;
+    public const ACTIVITY_LOG = 'articulos';
+
+    /** Campos que se registran: nunca contraseñas, tokens ni claves. */
+    public const ACTIVITY_FIELDS = ['supplier_code', 'sku', 'ean', 'name', 'description', 'unit', 'cost', 'markup_percent', 'tax_rate', 'min_stock', 'brand_id', 'category_id', 'supplier_id', 'barcode', 'active', 'published'];
+
+    use HasUuids, RecordsActivity, SoftDeletes;
 
     protected $fillable = [
         'supplier_code',
@@ -198,5 +204,10 @@ class Product extends Model
     public function getBarcodeValueAttribute(): string
     {
         return $this->ean ?? $this->sku;
+    }
+
+    public function activityLabel(): string
+    {
+        return (string) $this->name;
     }
 }
