@@ -46,3 +46,17 @@ it('ADM-19 cambia la contraseña de un usuario desde su ficha de edición', func
 
     expect(Hash::check('clave-nueva-1', $target->fresh()->password))->toBeTrue();
 });
+
+it('ADM-26 edita un cliente y ve el cambio en el registro de actividad', function () {
+    $this->signIn('admin');
+    $customer = $this->createCustomer(['business_name' => 'Ferretería Sur', 'phone' => '111']);
+    $customer->update(['phone' => '222']);
+
+    visit('/activity-log')
+        ->assertSee('Clientes')
+        ->assertSee('Ferretería Sur')
+        ->assertSee('Teléfono')
+        ->assertSee('111')
+        ->assertSee('222')
+        ->assertNoJavaScriptErrors();
+});

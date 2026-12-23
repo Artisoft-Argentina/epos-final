@@ -2,13 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Setting extends Model
 {
-    use HasUuids, SoftDeletes;
+    public const ACTIVITY_LOG = 'empresa';
+
+    /** Campos que se registran: nunca contraseñas, tokens ni claves. */
+    public const ACTIVITY_FIELDS = ['tax_id', 'business_name', 'address', 'phone', 'email', 'zip_code', 'city_id', 'state_id', 'tax_status', 'gross_income_tax', 'activity_start_date', 'pos_number', 'afip_environment', 'trade_name', 'commercial_address', 'tagline', 'logo', 'default_ecommerce_warehouse_id', 'default_ecommerce_point_of_sale_id', 'active'];
+
+    use HasUuids, RecordsActivity, SoftDeletes;
 
     protected $fillable = [
         'tax_id',
@@ -75,5 +81,10 @@ class Setting extends Model
     public function defaultEcommercePointOfSale()
     {
         return $this->belongsTo(PointOfSale::class, 'default_ecommerce_point_of_sale_id');
+    }
+
+    public function activityLabel(): string
+    {
+        return (string) $this->business_name;
     }
 }

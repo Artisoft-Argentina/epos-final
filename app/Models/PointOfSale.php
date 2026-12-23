@@ -2,13 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PointOfSale extends Model
 {
-    use HasUuids, SoftDeletes;
+    public const ACTIVITY_LOG = 'puntos-venta';
+
+    /** Campos que se registran: nunca contraseñas, tokens ni claves. */
+    public const ACTIVITY_FIELDS = ['name', 'pos_number', 'warehouse_id', 'is_default', 'active'];
+
+    use HasUuids, RecordsActivity, SoftDeletes;
 
     protected $table = 'points_of_sale';
 
@@ -70,5 +76,10 @@ class PointOfSale extends Model
     public function sales()
     {
         return $this->hasMany(Sale::class);
+    }
+
+    public function activityLabel(): string
+    {
+        return (string) $this->name;
     }
 }
