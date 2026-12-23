@@ -71,7 +71,7 @@ Los datos aparecen en las facturas (PDF).
 | Identidad | Razón social, nombre comercial, lema, logo (imagen de hasta 2 MB) |
 | Fiscales | CUIT (`tax_id`), condición IVA (`tax_status`), ingresos brutos, inicio de actividades, domicilio, provincia y localidad, teléfono, email |
 | ARCA | Ambiente (`homologacion` o `production`) y punto de venta |
-| Tienda | Almacén y punto de venta de las ventas online |
+| Tienda | Almacén y punto de venta de las ventas online, colores de la tienda (principal y de acento) y si la compra online se factura sola ([ecommerce.md](ecommerce.md)) |
 
 **Solo se guardan los campos de la tabla** (`ADM-05`): el formulario no puede cambiar las claves de MercadoPago ni otros
 campos de la configuración que no muestra.
