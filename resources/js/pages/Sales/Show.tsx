@@ -1,15 +1,15 @@
-import { Button } from '@/components/ui/button';
+import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
+import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, DollarSign, Trash2, Package, CheckCircle, XCircle, Ban } from 'lucide-react';
-import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog';
-import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
 import { usePermission } from '@/hooks/use-permission';
-import { paymentStatusMeta, isCancelled } from '@/lib/payment-status';
+import AppLayout from '@/layouts/app-layout';
+import { isCancelled, paymentStatusMeta } from '@/lib/payment-status';
 import { formatVoucher } from '@/lib/sale-number';
+import { Head, Link, router } from '@inertiajs/react';
+import { ArrowLeft, Ban, CheckCircle, DollarSign, Package, Trash2, XCircle } from 'lucide-react';
 
 interface Warehouse {
     id: string;
@@ -32,13 +32,13 @@ interface Sale {
     cae?: string;
     cae_expiration?: string;
     afip_authorized?: boolean;
-    customer: { business_name: string; };
-    user: { name: string; };
+    customer: { business_name: string };
+    user: { name: string };
     products: Array<{
         id: string;
         name: string;
         sku: string;
-        pivot: { quantity: number; unit_price: number; subtotal: number; };
+        pivot: { quantity: number; unit_price: number; subtotal: number };
     }>;
     payments: Array<{
         id: string;
@@ -56,7 +56,7 @@ interface Sale {
         notes?: string;
         warehouse_id: string | null;
         warehouse: Warehouse | null;
-        product: { sku: string; name: string; };
+        product: { sku: string; name: string };
     }>;
 }
 
@@ -71,7 +71,7 @@ const metodoPagoLabels: Record<string, string> = {
     tarjeta_credito: 'Tarjeta de Crédito',
     transferencia: 'Transferencia',
     mercadopago: 'MercadoPago',
-    cheque: 'Cheque'
+    cheque: 'Cheque',
 };
 
 export default function Show({ factura, warehouses }: Props) {
@@ -96,9 +96,9 @@ export default function Show({ factura, warehouses }: Props) {
         }
     };
 
-    const hasPendingDeliveries = factura.deliveries?.some(d => d.status === 'pending');
+    const hasPendingDeliveries = factura.deliveries?.some((d) => d.status === 'pending');
     const totalVendido = factura.products?.reduce((sum, p) => sum + p.pivot.quantity, 0) || 0;
-    const totalEntregado = factura.deliveries?.filter(d => d.status === 'delivered').reduce((sum, d) => sum + d.quantity, 0) || 0;
+    const totalEntregado = factura.deliveries?.filter((d) => d.status === 'delivered').reduce((sum, d) => sum + d.quantity, 0) || 0;
     const cancelada = isCancelled(factura.payment_status);
     const showDeliveryButton = !cancelada && (hasPendingDeliveries || totalEntregado < totalVendido);
     const estadoMeta = paymentStatusMeta(factura.payment_status);
@@ -109,23 +109,32 @@ export default function Show({ factura, warehouses }: Props) {
         <AppLayout>
             <Head title={`Venta ${voucher}`} />
             <div className="p-6">
-                <div className="flex items-center justify-between mb-6">
+                <div className="mb-6 flex items-center justify-between">
                     <div>
                         <h1 className="text-2xl font-bold">Venta {voucher}</h1>
                         <p className="text-gray-600">Detalles de la venta</p>
                     </div>
                     <div className="flex gap-2">
                         <Link href={route('sales.index')}>
-                            <Button variant="outline"><ArrowLeft className="w-4 h-4 mr-2" />Volver</Button>
+                            <Button variant="outline">
+                                <ArrowLeft className="mr-2 h-4 w-4" />
+                                Volver
+                            </Button>
                         </Link>
                         {can('entregas.create') && showDeliveryButton && (
                             <Link href={route('deliveries.create', factura.id)}>
-                                <Button variant="outline"><Package className="w-4 h-4 mr-2" />Registrar Entrega</Button>
+                                <Button variant="outline">
+                                    <Package className="mr-2 h-4 w-4" />
+                                    Registrar Entrega
+                                </Button>
                             </Link>
                         )}
                         {can('pagos.create') && !cancelada && saldoPendiente > 0 && (
                             <Link href={route('payments.create', factura.id)}>
-                                <Button><DollarSign className="w-4 h-4 mr-2" />Registrar Pago</Button>
+                                <Button>
+                                    <DollarSign className="mr-2 h-4 w-4" />
+                                    Registrar Pago
+                                </Button>
                             </Link>
                         )}
                         {can('ventas.destroy') && !cancelada && !factura.cae && (
@@ -137,42 +146,99 @@ export default function Show({ factura, warehouses }: Props) {
                                 confirmLabel="Cancelar venta"
                                 processingLabel="Cancelando..."
                                 trigger={
-                                    <Button variant="destructive-soft"><Ban className="w-4 h-4 mr-2" />Cancelar Venta</Button>
+                                    <Button variant="destructive-soft">
+                                        <Ban className="mr-2 h-4 w-4" />
+                                        Cancelar Venta
+                                    </Button>
                                 }
                             />
                         )}
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-2">
                     <Card>
-                        <CardHeader><CardTitle>Información de la Venta</CardTitle></CardHeader>
+                        <CardHeader>
+                            <CardTitle>Información de la Venta</CardTitle>
+                        </CardHeader>
                         <CardContent className="space-y-4">
-                            <div><label className="text-sm font-medium text-gray-500">Cliente</label><p className="text-sm">{factura.customer.business_name}</p></div>
-                            <div><label className="text-sm font-medium text-gray-500">Vendedor</label><p className="text-sm">{factura.user.name}</p></div>
+                            <div>
+                                <label className="text-sm font-medium text-gray-500">Cliente</label>
+                                <p className="text-sm">{factura.customer.business_name}</p>
+                            </div>
+                            <div>
+                                <label className="text-sm font-medium text-gray-500">Vendedor</label>
+                                <p className="text-sm">{factura.user.name}</p>
+                            </div>
                             <div>
                                 <label className="text-sm font-medium text-muted-foreground">Estado</label>
-                                <p className="text-sm mt-1">
+                                <p className="mt-1 text-sm">
                                     <Badge variant={estadoMeta.variant}>{estadoMeta.label}</Badge>
                                 </p>
                             </div>
-                            <div><label className="text-sm font-medium text-gray-500">Fecha</label><p className="text-sm">{new Date(factura.date).toLocaleDateString()}</p></div>
-                            {factura.cae && <div><label className="text-sm font-medium text-gray-500">CAE</label><p className="text-sm font-mono">{factura.cae}</p></div>}
-                            {factura.cae_expiration && <div><label className="text-sm font-medium text-gray-500">Vencimiento CAE</label><p className="text-sm">{factura.cae_expiration}</p></div>}
+                            <div>
+                                <label className="text-sm font-medium text-gray-500">Fecha</label>
+                                <p className="text-sm">{new Date(factura.date).toLocaleDateString()}</p>
+                            </div>
+                            {factura.cae && (
+                                <div>
+                                    <label className="text-sm font-medium text-gray-500">CAE</label>
+                                    <p className="font-mono text-sm">{factura.cae}</p>
+                                </div>
+                            )}
+                            {factura.cae_expiration && (
+                                <div>
+                                    <label className="text-sm font-medium text-gray-500">Vencimiento CAE</label>
+                                    <p className="text-sm">{factura.cae_expiration}</p>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                     <Card>
-                        <CardHeader><CardTitle>Totales</CardTitle></CardHeader>
+                        <CardHeader>
+                            <CardTitle>Totales</CardTitle>
+                        </CardHeader>
                         <CardContent className="space-y-4">
-                            <div><label className="text-sm font-medium text-gray-500">Subtotal</label><p className="text-sm">${Number(factura.subtotal).toFixed(2)}</p></div>
-                            {factura.surcharge && Number(factura.surcharge) > 0 && <div><label className="text-sm font-medium text-gray-500">Recargo</label><p className="text-sm text-orange-600">+${Number(factura.surcharge).toFixed(2)}</p></div>}
-                            {factura.additional_discount && Number(factura.additional_discount) > 0 && <div><label className="text-sm font-medium text-gray-500">Descuento</label><p className="text-sm text-green-600">-${Number(factura.additional_discount).toFixed(2)}</p></div>}
-                            <div><label className="text-sm font-medium text-gray-500">Total</label><p className="text-lg font-bold">${Number(factura.total).toFixed(2)}</p></div>
-                            <div><label className="text-sm font-medium text-gray-500">Total Pagado</label><p className="text-sm font-semibold text-green-600">${totalPagado.toFixed(2)}</p></div>
+                            <div>
+                                <label className="text-sm font-medium text-gray-500">Subtotal</label>
+                                <p className="text-sm">${Number(factura.subtotal).toFixed(2)}</p>
+                            </div>
+                            {factura.surcharge && Number(factura.surcharge) > 0 && (
+                                <div>
+                                    <label className="text-sm font-medium text-gray-500">Recargo</label>
+                                    <p className="text-sm text-orange-600">+${Number(factura.surcharge).toFixed(2)}</p>
+                                </div>
+                            )}
+                            {factura.additional_discount && Number(factura.additional_discount) > 0 && (
+                                <div>
+                                    <label className="text-sm font-medium text-gray-500">Descuento</label>
+                                    <p className="text-sm text-green-600">-${Number(factura.additional_discount).toFixed(2)}</p>
+                                </div>
+                            )}
+                            <div>
+                                <label className="text-sm font-medium text-gray-500">Total</label>
+                                <p className="text-lg font-bold">${Number(factura.total).toFixed(2)}</p>
+                            </div>
+                            <div>
+                                <label className="text-sm font-medium text-gray-500">Total Pagado</label>
+                                <p className="text-sm font-semibold text-green-600">${totalPagado.toFixed(2)}</p>
+                            </div>
                             {/* Una venta cancelada no adeuda: lo pagado se acreditó al cliente. */}
                             {cancelada
-                                ? totalPagado > 0 && <div><label className="text-sm font-medium text-muted-foreground">Saldo Pendiente</label><p className="text-sm text-muted-foreground">Venta cancelada — ${totalPagado.toFixed(2)} acreditados al cliente</p></div>
-                                : saldoPendiente > 0 && <div><label className="text-sm font-medium text-muted-foreground">Saldo Pendiente</label><p className="text-lg font-bold text-destructive">${saldoPendiente.toFixed(2)}</p></div>}
+                                ? totalPagado > 0 && (
+                                      <div>
+                                          <label className="text-sm font-medium text-muted-foreground">Saldo Pendiente</label>
+                                          <p className="text-sm text-muted-foreground">
+                                              Venta cancelada — ${totalPagado.toFixed(2)} acreditados al cliente
+                                          </p>
+                                      </div>
+                                  )
+                                : saldoPendiente > 0 && (
+                                      <div>
+                                          <label className="text-sm font-medium text-muted-foreground">Saldo Pendiente</label>
+                                          <p className="text-lg font-bold text-destructive">${saldoPendiente.toFixed(2)}</p>
+                                      </div>
+                                  )}
                         </CardContent>
                     </Card>
                 </div>
@@ -180,12 +246,22 @@ export default function Show({ factura, warehouses }: Props) {
                 <Card className="mb-6">
                     <CardHeader>
                         <CardTitle>Artículos</CardTitle>
-                        <CardDescription>{factura.products.length} artículo{factura.products.length !== 1 ? 's' : ''}</CardDescription>
+                        <CardDescription>
+                            {factura.products.length} artículo{factura.products.length !== 1 ? 's' : ''}
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="overflow-x-auto">
                             <table className="w-full">
-                                <thead><tr className="border-b"><th className="text-left p-2">SKU</th><th className="text-left p-2">Artículo</th><th className="text-left p-2">Cantidad</th><th className="text-left p-2">Precio Unit.</th><th className="text-left p-2">Subtotal</th></tr></thead>
+                                <thead>
+                                    <tr className="border-b">
+                                        <th className="p-2 text-left">SKU</th>
+                                        <th className="p-2 text-left">Artículo</th>
+                                        <th className="p-2 text-left">Cantidad</th>
+                                        <th className="p-2 text-left">Precio Unit.</th>
+                                        <th className="p-2 text-left">Subtotal</th>
+                                    </tr>
+                                </thead>
                                 <tbody>
                                     {factura.products.map((product) => (
                                         <tr key={product.id} className="border-b">
@@ -206,12 +282,22 @@ export default function Show({ factura, warehouses }: Props) {
                     <Card className="mb-6">
                         <CardHeader>
                             <CardTitle>Pagos Realizados</CardTitle>
-                            <CardDescription>{factura.payments.length} pago{factura.payments.length !== 1 ? 's' : ''}</CardDescription>
+                            <CardDescription>
+                                {factura.payments.length} pago{factura.payments.length !== 1 ? 's' : ''}
+                            </CardDescription>
                         </CardHeader>
                         <CardContent>
                             <div className="overflow-x-auto">
                                 <table className="w-full">
-                                    <thead><tr className="border-b"><th className="text-left p-2">Monto</th><th className="text-left p-2">Método</th><th className="text-left p-2">Fecha</th><th className="text-left p-2">Notas</th><th className="text-right p-2">Acciones</th></tr></thead>
+                                    <thead>
+                                        <tr className="border-b">
+                                            <th className="p-2 text-left">Monto</th>
+                                            <th className="p-2 text-left">Método</th>
+                                            <th className="p-2 text-left">Fecha</th>
+                                            <th className="p-2 text-left">Notas</th>
+                                            <th className="p-2 text-right">Acciones</th>
+                                        </tr>
+                                    </thead>
                                     <tbody>
                                         {factura.payments.map((payment) => (
                                             <tr key={payment.id} className="border-b">
@@ -225,7 +311,11 @@ export default function Show({ factura, warehouses }: Props) {
                                                             url={route('payments.destroy', payment.id)}
                                                             title="Eliminar pago"
                                                             description={`¿Está seguro que desea eliminar este pago de $${Number(payment.amount).toFixed(2)}?`}
-                                                            trigger={<Button variant="outline" size="sm"><Trash2 className="w-4 h-4" /></Button>}
+                                                            trigger={
+                                                                <Button variant="outline" size="sm">
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </Button>
+                                                            }
                                                         />
                                                     )}
                                                 </td>
@@ -243,9 +333,14 @@ export default function Show({ factura, warehouses }: Props) {
                         <CardHeader>
                             <CardTitle>Entregas</CardTitle>
                             <CardDescription>
-                                {factura.deliveries.filter(d => d.status === 'delivered').length} entregada{factura.deliveries.filter(d => d.status === 'delivered').length !== 1 ? 's' : ''}
-                                {factura.deliveries.some(d => d.status === 'pending') && (
-                                    <> · {factura.deliveries.filter(d => d.status === 'pending').length} pendiente{factura.deliveries.filter(d => d.status === 'pending').length !== 1 ? 's' : ''}</>
+                                {factura.deliveries.filter((d) => d.status === 'delivered').length} entregada
+                                {factura.deliveries.filter((d) => d.status === 'delivered').length !== 1 ? 's' : ''}
+                                {factura.deliveries.some((d) => d.status === 'pending') && (
+                                    <>
+                                        {' '}
+                                        · {factura.deliveries.filter((d) => d.status === 'pending').length} pendiente
+                                        {factura.deliveries.filter((d) => d.status === 'pending').length !== 1 ? 's' : ''}
+                                    </>
                                 )}
                             </CardDescription>
                         </CardHeader>
@@ -254,12 +349,12 @@ export default function Show({ factura, warehouses }: Props) {
                                 <table className="w-full">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="text-left p-2">Artículo</th>
-                                            <th className="text-left p-2">Cantidad</th>
-                                            <th className="text-left p-2">Almacén</th>
-                                            <th className="text-left p-2">Estado</th>
-                                            <th className="text-left p-2">Fecha</th>
-                                            <th className="text-right p-2">Acciones</th>
+                                            <th className="p-2 text-left">Artículo</th>
+                                            <th className="p-2 text-left">Cantidad</th>
+                                            <th className="p-2 text-left">Almacén</th>
+                                            <th className="p-2 text-left">Estado</th>
+                                            <th className="p-2 text-left">Fecha</th>
+                                            <th className="p-2 text-right">Acciones</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -267,7 +362,7 @@ export default function Show({ factura, warehouses }: Props) {
                                             <tr key={delivery.id} className="border-b">
                                                 <td className="p-2">
                                                     <p className="font-medium">{delivery.product.name}</p>
-                                                    <p className="text-xs text-muted-foreground font-mono">{delivery.product.sku}</p>
+                                                    <p className="font-mono text-xs text-muted-foreground">{delivery.product.sku}</p>
                                                 </td>
                                                 <td className="p-2">{delivery.quantity}</td>
                                                 <td className="p-2">
@@ -281,7 +376,9 @@ export default function Show({ factura, warehouses }: Props) {
                                                             </SelectTrigger>
                                                             <SelectContent>
                                                                 {warehouses.map((w) => (
-                                                                    <SelectItem key={w.id} value={String(w.id)}>{w.name}</SelectItem>
+                                                                    <SelectItem key={w.id} value={String(w.id)}>
+                                                                        {w.name}
+                                                                    </SelectItem>
                                                                 ))}
                                                             </SelectContent>
                                                         </Select>
@@ -290,8 +387,20 @@ export default function Show({ factura, warehouses }: Props) {
                                                     )}
                                                 </td>
                                                 <td className="p-2">
-                                                    <Badge variant={delivery.status === 'delivered' ? 'success' : delivery.status === 'cancelled' ? 'destructive' : 'warning'}>
-                                                        {delivery.status === 'delivered' ? 'Entregada' : delivery.status === 'cancelled' ? 'Cancelada' : 'Pendiente'}
+                                                    <Badge
+                                                        variant={
+                                                            delivery.status === 'delivered'
+                                                                ? 'success'
+                                                                : delivery.status === 'cancelled'
+                                                                  ? 'destructive'
+                                                                  : 'warning'
+                                                        }
+                                                    >
+                                                        {delivery.status === 'delivered'
+                                                            ? 'Entregada'
+                                                            : delivery.status === 'cancelled'
+                                                              ? 'Cancelada'
+                                                              : 'Pendiente'}
                                                     </Badge>
                                                 </td>
                                                 <td className="p-2 text-sm">{new Date(delivery.delivery_date).toLocaleDateString()}</td>
@@ -301,22 +410,22 @@ export default function Show({ factura, warehouses }: Props) {
                                                             <Button
                                                                 variant="outline"
                                                                 size="sm"
-                                                                className="text-green-600 border-green-200 hover:bg-green-50"
+                                                                className="border-green-200 text-green-600 hover:bg-green-50"
                                                                 onClick={() => marcarEntregada(delivery.id, delivery.warehouse_id, delivery.quantity)}
                                                                 disabled={!delivery.warehouse_id}
                                                                 title="Marcar entregada"
                                                             >
-                                                                <CheckCircle className="w-4 h-4" />
+                                                                <CheckCircle className="h-4 w-4" />
                                                             </Button>
                                                             {can('entregas.cancelar') && (
                                                                 <Button
                                                                     variant="outline"
                                                                     size="sm"
-                                                                    className="text-destructive border-destructive/20 hover:bg-destructive/5"
+                                                                    className="border-destructive/20 text-destructive hover:bg-destructive/5"
                                                                     onClick={() => cancelarEntrega(delivery.id)}
                                                                     title="Cancelar"
                                                                 >
-                                                                    <XCircle className="w-4 h-4" />
+                                                                    <XCircle className="h-4 w-4" />
                                                                 </Button>
                                                             )}
                                                         </div>
@@ -326,7 +435,11 @@ export default function Show({ factura, warehouses }: Props) {
                                                             url={route('deliveries.destroy', delivery.id)}
                                                             title="Revertir entrega"
                                                             description={`¿Revertir la entrega de ${delivery.quantity} unidades de ${delivery.product.name}? Se devolverá el stock.`}
-                                                            trigger={<Button variant="outline" size="sm"><Trash2 className="w-4 h-4" /></Button>}
+                                                            trigger={
+                                                                <Button variant="outline" size="sm">
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </Button>
+                                                            }
                                                         />
                                                     )}
                                                 </td>
