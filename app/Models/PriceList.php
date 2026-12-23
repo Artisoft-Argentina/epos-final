@@ -3,14 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PriceList extends Model
 {
-    use SoftDeletes, HasUuids;
+    use HasUuids, SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -22,16 +21,16 @@ class PriceList extends Model
     ];
 
     protected $casts = [
-        'percentage'        => 'decimal:2',
-        'default_pos'       => 'boolean',
+        'percentage' => 'decimal:2',
+        'default_pos' => 'boolean',
         'default_ecommerce' => 'boolean',
-        'active'            => 'boolean',
+        'active' => 'boolean',
     ];
 
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'price_list_products')
-                    ->withPivot(['price', 'is_manual'])
-                    ->withTimestamps();
+            ->withPivot(['price', 'is_manual'])
+            ->withTimestamps();
     }
 }
