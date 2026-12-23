@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/contexts/CartContext';
-import { Head, Link } from '@inertiajs/react';
+import { shopThemeStyle } from '@/lib/shop-theme';
+import type { SharedData } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { Menu, ShoppingCart, User, X } from 'lucide-react';
 import { useState } from 'react';
 
@@ -13,12 +15,13 @@ interface ShopLayoutProps {
 export default function ShopLayout({ title, children, cartCount = 0 }: ShopLayoutProps) {
     const { cartCount: contextCartCount } = useCart();
     const displayCartCount = contextCartCount || cartCount;
+    const { shop } = usePage<SharedData>().props;
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     return (
         <>
             <Head title={title} />
-            <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+            <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white" style={shopThemeStyle(shop)}>
                 {/* Top Bar */}
                 <div className="bg-gradient-to-r from-violet-600 to-indigo-600 py-2 text-center text-sm font-medium text-white">
                     Envio gratis en compras mayores a $50.000
