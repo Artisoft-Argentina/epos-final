@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\PaymentStatus;
+use App\Models\CreditNote;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -59,4 +60,21 @@ it('ARC-03 no deja cancelar una factura autorizada', function () {
         ->assertSee('No se puede cancelar una factura autorizada');
 
     expect($this->sale->fresh()->payment_status)->toBe(PaymentStatus::Pending);
+});
+
+it('ARC-16 emite la nota de crédito desde el detalle de la venta', function () {
+    $this->sale->forceFill(['cae' => '75000000000001', 'afip_authorized' => true, 'voucher_code' => 6, 'voucher_letter' => 'B', 'invoice_number' => 41])->save();
+    answerFromArca('<FeCabResp><Resultado>A</Resultado></FeCabResp><FeDetResp><FECAEDetResponse><CbteDesde>7</CbteDesde>'
+        .'<Resultado>A</Resultado><CAE>76000000000001</CAE><CAEFchVto>20261231</CAEFchVto></FECAEDetResponse></FeDetResp>');
+    $this->signIn('admin');
+
+    visit("/sales/{$this->sale->id}")
+        ->click('internal:role=button[name="Emitir nota de crédito"i]')
+        ->click('internal:role=dialog >> internal:role=button[name="Emitir nota de crédito"i]')
+        ->assertSee('Nota de crédito emitida en ARCA')
+        ->assertSee('76000000000001')
+        ->assertNotPresent('internal:role=button[name="Emitir nota de crédito"i]');
+
+    expect($this->sale->fresh()->payment_status)->toBe(PaymentStatus::Cancelled)
+        ->and(CreditNote::query()->sole())->credit_note_number->toBe(7);
 });

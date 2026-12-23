@@ -498,6 +498,14 @@ XML);
                 ."<ar:Importe>{$this->amount($alicuota['Importe'])}</ar:Importe></ar:AlicIva>";
         }
 
+        $asociados = '';
+        foreach ($datos['CbtesAsoc'] ?? [] as $asociado) {
+            $cuit = $asociado['Cuit'] !== '' ? "<ar:Cuit>{$asociado['Cuit']}</ar:Cuit>" : '';
+            $asociados .= "<ar:CbteAsoc><ar:Tipo>{$asociado['Tipo']}</ar:Tipo><ar:PtoVta>{$asociado['PtoVta']}</ar:PtoVta>"
+                ."<ar:Nro>{$asociado['Nro']}</ar:Nro>{$cuit}<ar:CbteFch>{$asociado['CbteFch']}</ar:CbteFch></ar:CbteAsoc>";
+        }
+        $asociados = $asociados === '' ? '' : "<ar:CbtesAsoc>{$asociados}</ar:CbtesAsoc>";
+
         // ARCA rechaza el nodo Iva en los comprobantes C, incluso vacío.
         $iva = $alicuotas === '' ? '' : "<ar:Iva>{$alicuotas}</ar:Iva>";
 
@@ -525,6 +533,7 @@ XML);
                         <ar:MonId>{$datos['MonId']}</ar:MonId>
                         <ar:MonCotiz>{$datos['MonCotiz']}</ar:MonCotiz>
                         <ar:CondicionIVAReceptorId>{$datos['CondicionIVAReceptor']}</ar:CondicionIVAReceptorId>
+                        {$asociados}
                         {$iva}
                     </ar:FECAEDetRequest>
                 </ar:FeDetReq>

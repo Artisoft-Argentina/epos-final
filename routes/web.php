@@ -234,6 +234,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('asistente-compras/process', [\App\Http\Controllers\AsistenteComprasController::class, 'processPdf'])->name('asistente-compras.process')->middleware('can:asistente-compras.process');
     Route::post('asistente-compras/add-inventory', [\App\Http\Controllers\AsistenteComprasController::class, 'addToInventory'])->name('asistente-compras.add-inventory')->middleware('can:asistente-compras.add-inventory');
 
+    Route::post('sales/{sale}/credit-note', [\App\Http\Controllers\CreditNoteController::class, 'store'])->name('credit-notes.store')->middleware('can:notas-credito.store');
+    Route::get('sales/{sale}/credit-note/pdf', [\App\Http\Controllers\CreditNoteController::class, 'pdf'])->name('credit-notes.pdf')->middleware('can:facturas.pdf');
+
     Route::get('sales/{sale}/pdf', [\App\Http\Controllers\SalePdfController::class, 'generate'])->name('sales.pdf')->middleware('can:facturas.pdf');
 
     Route::post('afip/consultar-cuit', [\App\Http\Controllers\CustomerController::class, 'consultarCuit'])->name('afip.consultar-cuit')->middleware('can:afip.consultar-cuit');

@@ -137,7 +137,7 @@ class SaleController extends Controller
         $this->ensureSaleVisible($sale);
 
         return Inertia::render('Sales/Show', [
-            'factura' => $sale->load(['customer', 'user', 'products', 'payments', 'deliveries.product', 'deliveries.warehouse']),
+            'factura' => $sale->load(['customer', 'user', 'products', 'payments', 'deliveries.product', 'deliveries.warehouse', 'creditNote']),
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(['id', 'name']),
         ]);
     }

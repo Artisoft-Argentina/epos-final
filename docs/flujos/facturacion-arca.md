@@ -13,6 +13,7 @@ autorizada. ARCA es el nombre actual de AFIP: el código y las rutas todavía di
 | Acción | Rol | Permiso |
 |---|---|---|
 | Autorizar una venta | `vendedor`, `admin`, `superadmin` | `afip.authorize` |
+| Emitir una nota de crédito | `admin`, `superadmin` | `notas-credito.store` |
 | Descargar el PDF de una venta autorizada | `vendedor`, `admin`, `superadmin` | `facturas.pdf` |
 | Configurar certificados y ver el estado de los servicios | `admin`, `superadmin` | `afip.settings`, `afip.upload`, `afip.health` |
 
@@ -153,9 +154,26 @@ número oficial de ARCA reemplaza al interno** que tomó la venta al crearse (ve
 
 ## Después de autorizar
 
-- La venta **no se edita ni se cancela** (`VEN-3.10`, `ARC-03`). Los pagos sí se pueden seguir registrando.
+- La venta **no se edita ni se cancela** (`VEN-3.10`, `ARC-03`): se anula con una nota de crédito (ver abajo). Los pagos sí se pueden seguir registrando.
 - Se habilita el **PDF** (`GET /sales/{sale}/pdf`, `ARC-04`): datos de la empresa y del cliente, artículos,
   totales y CAE. Sin CAE, no se genera.
+
+## Flujo 4: Nota de crédito
+
+Botón "Emitir nota de crédito" en el detalle de una venta autorizada → `POST /sales/{sale}/credit-note` →
+`CreditNoteService::issue()` (`ARC-11` a `ARC-16`). Es **total**: anula la factura completa (una sola nota por factura).
+
+- **Comprobante:** misma letra, cliente e importes que la factura, con tipo A = 3, B = 8, C = 13 y la factura original en
+  `CbtesAsoc` (tipo, punto de venta, número, CUIT de la empresa y fecha). La fecha es la de hoy. ARCA numera las notas
+  aparte de las facturas, por punto de venta y tipo; comparten el lock de las facturas.
+- **Se rechaza antes de enviar** si la venta no tiene CAE, está cancelada o ya tiene una nota autorizada (`ARC-13`).
+- **Si ARCA rechaza**, muestra el motivo y no se guarda nada. **Si no responde**, queda una nota sin CAE con el número
+  enviado: el reintento consulta ese número y, si ya estaba emitido con el mismo total y documento, toma su CAE en lugar
+  de emitir otra (`ARC-14`).
+- **Con el CAE**, en la misma transacción la venta queda sin efecto igual que al cancelarla: repone el stock entregado
+  (movimiento `return`), cancela las entregas pendientes, acredita lo pagado como crédito del cliente y pasa a
+  `cancelled` (`ARC-12`). La nota queda en `credit_notes` (`sale_id` único).
+- **PDF:** `GET /sales/{sale}/credit-note/pdf` usa la plantilla de la factura con el título "NOTA DE CRÉDITO" (`ARC-15`).
 
 ## También usan este servicio
 
@@ -166,7 +184,7 @@ El bot de Telegram y el asistente de IA pueden autorizar una factura (`Authorize
 
 | Qué | Detalle |
 |---|---|
-| **Sin notas de crédito ni de débito** | Solo se emiten facturas A, B y C. Una factura autorizada no se puede anular ni corregir |
+| **Sin notas de débito ni notas de crédito parciales** | La nota de crédito anula la factura completa; no hay notas de débito ni devoluciones parciales. Una factura con nota no se vuelve a facturar: se hace una venta nueva |
 | **Solo productos, solo pesos** | Concepto fijo en 1 (no servicios) y moneda `PES` |
 | **El token se renueva al vencer, no por agenda** | Se pide uno nuevo cuando se agotan las 11 h de caché. Ver SCRUM-61 |
 | **El health check usa `ReflectionMethod`** | Para llamar métodos privados de `AfipWebService`. Ver SCRUM-62 |
