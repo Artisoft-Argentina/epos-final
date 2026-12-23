@@ -171,6 +171,7 @@ return [
         'scanner.index',
         'scanner.buscar',
         'afip.authorize',
+        'notas-credito.store',
         'afip.consultar-cuit',
         'facturas.pdf',
 

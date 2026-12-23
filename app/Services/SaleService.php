@@ -230,7 +230,7 @@ class SaleService
             throw new RuntimeException('La venta ya está cancelada.');
         }
         if ($sale->cae) {
-            throw new RuntimeException('No se puede cancelar una factura autorizada en AFIP.');
+            throw new RuntimeException('No se puede cancelar una factura autorizada en AFIP: emití una nota de crédito.');
         }
 
         DB::transaction(function () use ($sale) {
@@ -242,27 +242,36 @@ class SaleService
             }
             $this->ensureNotSentToAfip($sale);
 
-            // Revertir entregas entregadas (repone stock) y cancelar las pendientes.
-            foreach ($sale->deliveries()->where('status', Delivery::STATUS_DELIVERED)->get() as $delivery) {
-                $this->deliveryService->revert($delivery, 'Reversión por cancelación de venta');
-            }
-            $sale->deliveries()
-                ->where('status', Delivery::STATUS_PENDING)
-                ->update(['status' => Delivery::STATUS_CANCELLED]);
-
-            // Acreditar lo pagado como crédito a favor del cliente.
-            $totalPaid = round((float) $sale->payments()->sum('amount'), 2);
-            if ($totalPaid > 0) {
-                $customer = Customer::lockForUpdate()->find($sale->customer_id);
-                if ($customer) {
-                    $customer->credit = round((float) $customer->credit + $totalPaid, 2);
-                    $customer->save();
-                }
-            }
-
-            $sale->payment_status = PaymentStatus::Cancelled;
-            $sale->save();
+            $this->reverseSale($sale, 'Reversión por cancelación de venta');
         });
+    }
+
+    /**
+     * Deja la venta sin efecto: repone el stock entregado, cancela las entregas pendientes, acredita lo pagado
+     * al cliente y la marca cancelada. Se llama con la venta bloqueada y dentro de una transacción.
+     */
+    public function reverseSale(Sale $sale, string $reason): void
+    {
+        // Revertir entregas entregadas (repone stock) y cancelar las pendientes.
+        foreach ($sale->deliveries()->where('status', Delivery::STATUS_DELIVERED)->get() as $delivery) {
+            $this->deliveryService->revert($delivery, $reason);
+        }
+        $sale->deliveries()
+            ->where('status', Delivery::STATUS_PENDING)
+            ->update(['status' => Delivery::STATUS_CANCELLED]);
+
+        // Acreditar lo pagado como crédito a favor del cliente.
+        $totalPaid = round((float) $sale->payments()->sum('amount'), 2);
+        if ($totalPaid > 0) {
+            $customer = Customer::lockForUpdate()->find($sale->customer_id);
+            if ($customer) {
+                $customer->credit = round((float) $customer->credit + $totalPaid, 2);
+                $customer->save();
+            }
+        }
+
+        $sale->payment_status = PaymentStatus::Cancelled;
+        $sale->save();
     }
 
     /** Se revisa con la venta bloqueada: la autorización puede haber empezado recién. */

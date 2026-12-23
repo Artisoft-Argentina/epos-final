@@ -19,6 +19,9 @@ class AfipService
     /** Letra → código de comprobante de ARCA. */
     private const VOUCHER_TYPES = ['A' => 1, 'B' => 6, 'C' => 11];
 
+    /** Letra → código de nota de crédito de ARCA. */
+    private const CREDIT_NOTE_TYPES = ['A' => 3, 'B' => 8, 'C' => 13];
+
     private const DOC_CUIT = 80;
 
     private const DOC_DNI = 96;
@@ -157,15 +160,37 @@ class AfipService
         return $sale;
     }
 
+    /**
+     * Nota de crédito por el total de una factura autorizada: misma letra, mismo cliente e importes, con el
+     * comprobante original asociado.
+     *
+     * @return array<string, mixed>
+     */
+    public function buildCreditNoteVoucher(Sale $sale): array
+    {
+        $voucher = $this->buildVoucher($sale, $sale->voucher_letter);
+        $voucher['CbteTipo'] = self::CREDIT_NOTE_TYPES[$sale->voucher_letter];
+        $voucher['CbteFch'] = now()->format('Ymd');
+        $voucher['CbtesAsoc'] = [[
+            'Tipo' => (int) $sale->voucher_code,
+            'PtoVta' => (int) $sale->pos_number,
+            'Nro' => (int) $sale->invoice_number,
+            'Cuit' => preg_replace('/\D/', '', (string) Setting::first()?->tax_id),
+            'CbteFch' => $sale->date->format('Ymd'),
+        ]];
+
+        return $voucher;
+    }
+
     /** @return array<string, mixed> */
-    private function buildVoucher(Sale $sale): array
+    private function buildVoucher(Sale $sale, ?string $letter = null): array
     {
         $total = round((float) $sale->total, 2);
         if ($total <= 0) {
             throw new RuntimeException('El total de la venta debe ser mayor a 0.');
         }
 
-        $letter = Sale::resolveVoucherLetter($sale->customer, Setting::first());
+        $letter ??= Sale::resolveVoucherLetter($sale->customer, Setting::first());
         [$docType, $docNumber] = $this->customerDocument($sale);
 
         if ($letter === 'A' && $docType !== self::DOC_CUIT) {

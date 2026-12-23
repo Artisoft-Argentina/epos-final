@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Factura {{ $factura->voucher_letter }} {{ str_pad($factura->pos_number, 4, '0', STR_PAD_LEFT) }}-{{ str_pad($factura->invoice_number, 8, '0', STR_PAD_LEFT) }}</title>
+    <title>{{ $titulo ?? 'Factura' }} {{ $factura->voucher_letter }} {{ str_pad($factura->pos_number, 4, '0', STR_PAD_LEFT) }}-{{ str_pad($factura->invoice_number, 8, '0', STR_PAD_LEFT) }}</title>
     <style>
         body { font-family: Arial, sans-serif; font-size: 10px; margin: 0; padding: 10px; }
         .factura-container { width: 100%; max-width: 210mm; }
@@ -53,12 +53,12 @@
             
             <div class="letra-col">
                 <div class="letra-factura">{{ $factura->voucher_letter }}</div>
-                <div class="cod-doc">Cód. {{ $factura->voucher_letter === 'A' ? '01' : ($factura->voucher_letter === 'B' ? '06' : '11') }}</div>
+                <div class="cod-doc">Cód. {{ $codigo ?? ($factura->voucher_letter === 'A' ? '01' : ($factura->voucher_letter === 'B' ? '06' : '11')) }}</div>
             </div>
             
             <div class="factura-col">
                 <div class="factura-datos">
-                    <strong>FACTURA</strong><br>
+                    <strong>{{ $titulo ?? 'FACTURA' }}</strong><br>
                     Punto de Venta: {{ str_pad($factura->pos_number, 4, '0', STR_PAD_LEFT) }}<br>
                     Comp. Nro: {{ str_pad($factura->invoice_number, 8, '0', STR_PAD_LEFT) }}<br>
                     Fecha de Emisión: {{ $factura->date->format('d/m/Y') }}<br>

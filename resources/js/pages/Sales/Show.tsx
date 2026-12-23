@@ -9,7 +9,7 @@ import AppLayout from '@/layouts/app-layout';
 import { isCancelled, paymentStatusMeta } from '@/lib/payment-status';
 import { formatVoucher } from '@/lib/sale-number';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Ban, CheckCircle, DollarSign, Package, Trash2, XCircle } from 'lucide-react';
+import { ArrowLeft, Ban, CheckCircle, DollarSign, FileMinus, Package, Trash2, XCircle } from 'lucide-react';
 
 interface Warehouse {
     id: string;
@@ -32,6 +32,13 @@ interface Sale {
     cae?: string;
     cae_expiration?: string;
     afip_authorized?: boolean;
+    credit_note?: {
+        credit_note_number: number | null;
+        pos_number: number;
+        voucher_letter: string;
+        cae: string | null;
+        cae_expiration: string | null;
+    } | null;
     customer: { business_name: string };
     user: { name: string };
     products: Array<{
@@ -137,6 +144,21 @@ export default function Show({ factura, warehouses }: Props) {
                                 </Button>
                             </Link>
                         )}
+                        {can('notas-credito.store') && !cancelada && factura.cae && (
+                            <ConfirmActionDialog
+                                url={route('credit-notes.store', factura.id)}
+                                title={factura.credit_note ? 'Reintentar nota de crédito' : 'Emitir nota de crédito'}
+                                description={`¿Emitir en ARCA la nota de crédito de la ${voucher} de ${factura.customer.business_name} por ${Number(factura.total).toFixed(2)}? Anula la factura por completo: se restaurará el inventario entregado y se acreditará lo pagado al cliente. No se puede deshacer.`}
+                                confirmLabel="Emitir nota de crédito"
+                                processingLabel="Emitiendo..."
+                                trigger={
+                                    <Button variant="destructive-soft">
+                                        <FileMinus className="mr-2 h-4 w-4" />
+                                        {factura.credit_note ? 'Reintentar nota de crédito' : 'Emitir nota de crédito'}
+                                    </Button>
+                                }
+                            />
+                        )}
                         {can('ventas.destroy') && !cancelada && !factura.cae && (
                             <ConfirmActionDialog
                                 url={route('sales.cancel', factura.id)}
@@ -163,33 +185,49 @@ export default function Show({ factura, warehouses }: Props) {
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div>
-                                <label className="text-sm font-medium text-gray-500">Cliente</label>
+                                <span className="block text-sm font-medium text-gray-500">Cliente</span>
                                 <p className="text-sm">{factura.customer.business_name}</p>
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-gray-500">Vendedor</label>
+                                <span className="block text-sm font-medium text-gray-500">Vendedor</span>
                                 <p className="text-sm">{factura.user.name}</p>
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-muted-foreground">Estado</label>
+                                <span className="block text-sm font-medium text-muted-foreground">Estado</span>
                                 <p className="mt-1 text-sm">
                                     <Badge variant={estadoMeta.variant}>{estadoMeta.label}</Badge>
                                 </p>
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-gray-500">Fecha</label>
+                                <span className="block text-sm font-medium text-gray-500">Fecha</span>
                                 <p className="text-sm">{new Date(factura.date).toLocaleDateString()}</p>
                             </div>
                             {factura.cae && (
                                 <div>
-                                    <label className="text-sm font-medium text-gray-500">CAE</label>
+                                    <span className="block text-sm font-medium text-gray-500">CAE</span>
                                     <p className="font-mono text-sm">{factura.cae}</p>
                                 </div>
                             )}
                             {factura.cae_expiration && (
                                 <div>
-                                    <label className="text-sm font-medium text-gray-500">Vencimiento CAE</label>
+                                    <span className="block text-sm font-medium text-gray-500">Vencimiento CAE</span>
                                     <p className="text-sm">{factura.cae_expiration}</p>
+                                </div>
+                            )}
+                            {factura.credit_note?.cae && (
+                                <div>
+                                    <span className="block text-sm font-medium text-gray-500">Nota de crédito</span>
+                                    <p className="text-sm">
+                                        {formatVoucher(
+                                            factura.credit_note.voucher_letter,
+                                            factura.credit_note.pos_number,
+                                            factura.credit_note.credit_note_number ?? 0,
+                                        )}{' '}
+                                        — CAE <span className="font-mono">{factura.credit_note.cae}</span>{' '}
+                                        <a href={route('credit-notes.pdf', factura.id)} className="text-primary hover:underline">
+                                            Descargar PDF
+                                        </a>
+                                    </p>
                                 </div>
                             )}
                         </CardContent>
@@ -200,34 +238,34 @@ export default function Show({ factura, warehouses }: Props) {
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div>
-                                <label className="text-sm font-medium text-gray-500">Subtotal</label>
+                                <span className="block text-sm font-medium text-gray-500">Subtotal</span>
                                 <p className="text-sm">${Number(factura.subtotal).toFixed(2)}</p>
                             </div>
                             {factura.surcharge && Number(factura.surcharge) > 0 && (
                                 <div>
-                                    <label className="text-sm font-medium text-gray-500">Recargo</label>
+                                    <span className="block text-sm font-medium text-gray-500">Recargo</span>
                                     <p className="text-sm text-orange-600">+${Number(factura.surcharge).toFixed(2)}</p>
                                 </div>
                             )}
                             {factura.additional_discount && Number(factura.additional_discount) > 0 && (
                                 <div>
-                                    <label className="text-sm font-medium text-gray-500">Descuento</label>
+                                    <span className="block text-sm font-medium text-gray-500">Descuento</span>
                                     <p className="text-sm text-green-600">-${Number(factura.additional_discount).toFixed(2)}</p>
                                 </div>
                             )}
                             <div>
-                                <label className="text-sm font-medium text-gray-500">Total</label>
+                                <span className="block text-sm font-medium text-gray-500">Total</span>
                                 <p className="text-lg font-bold">${Number(factura.total).toFixed(2)}</p>
                             </div>
                             <div>
-                                <label className="text-sm font-medium text-gray-500">Total Pagado</label>
+                                <span className="block text-sm font-medium text-gray-500">Total Pagado</span>
                                 <p className="text-sm font-semibold text-green-600">${totalPagado.toFixed(2)}</p>
                             </div>
                             {/* Una venta cancelada no adeuda: lo pagado se acreditó al cliente. */}
                             {cancelada
                                 ? totalPagado > 0 && (
                                       <div>
-                                          <label className="text-sm font-medium text-muted-foreground">Saldo Pendiente</label>
+                                          <span className="block text-sm font-medium text-muted-foreground">Saldo Pendiente</span>
                                           <p className="text-sm text-muted-foreground">
                                               Venta cancelada — ${totalPagado.toFixed(2)} acreditados al cliente
                                           </p>
@@ -235,7 +273,7 @@ export default function Show({ factura, warehouses }: Props) {
                                   )
                                 : saldoPendiente > 0 && (
                                       <div>
-                                          <label className="text-sm font-medium text-muted-foreground">Saldo Pendiente</label>
+                                          <span className="block text-sm font-medium text-muted-foreground">Saldo Pendiente</span>
                                           <p className="text-lg font-bold text-destructive">${saldoPendiente.toFixed(2)}</p>
                                       </div>
                                   )}

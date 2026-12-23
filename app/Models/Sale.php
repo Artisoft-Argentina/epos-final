@@ -105,6 +105,11 @@ class Sale extends Model
         return $this->hasMany(SalePayment::class);
     }
 
+    public function creditNote()
+    {
+        return $this->hasOne(CreditNote::class);
+    }
+
     public function deliveries()
     {
         return $this->hasMany(Delivery::class);
