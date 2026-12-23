@@ -1,12 +1,14 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { usePermission } from '@/hooks/use-permission';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
 
 interface Presupuesto {
     id: string;
     quote_number: number;
+    sale_id?: string | null;
     total: number;
     subtotal: number;
     date: string;
@@ -34,27 +36,37 @@ interface Props {
 }
 
 export default function Show({ presupuesto }: Props) {
+    const { can } = usePermission();
+
     return (
         <AppLayout>
             <Head title={`Presupuesto #${presupuesto.quote_number}`} />
 
             <div className="p-6">
-                <div className="flex items-center justify-between mb-6">
+                <div className="mb-6 flex items-center justify-between">
                     <div>
                         <h1 className="text-2xl font-bold">Presupuesto #{presupuesto.quote_number}</h1>
                         <p className="text-gray-600">Detalles del presupuesto</p>
                     </div>
                     <div className="flex gap-2">
+                        {can('presupuestos.edit') && !presupuesto.sale_id && (
+                            <Link href={route('quotes.edit', presupuesto.id)}>
+                                <Button variant="outline">
+                                    <Pencil className="mr-2 h-4 w-4" />
+                                    Editar
+                                </Button>
+                            </Link>
+                        )}
                         <Link href={route('quotes.index')}>
                             <Button variant="outline">
-                                <ArrowLeft className="w-4 h-4 mr-2" />
+                                <ArrowLeft className="mr-2 h-4 w-4" />
                                 Volver
                             </Button>
                         </Link>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-2">
                     <Card>
                         <CardHeader>
                             <CardTitle>Información del Presupuesto</CardTitle>
@@ -104,11 +116,11 @@ export default function Show({ presupuesto }: Props) {
                             <table className="w-full">
                                 <thead>
                                     <tr className="border-b">
-                                        <th className="text-left p-2">Código</th>
-                                        <th className="text-left p-2">Artículo</th>
-                                        <th className="text-left p-2">Cantidad</th>
-                                        <th className="text-left p-2">Precio Unit.</th>
-                                        <th className="text-left p-2">Subtotal</th>
+                                        <th className="p-2 text-left">Código</th>
+                                        <th className="p-2 text-left">Artículo</th>
+                                        <th className="p-2 text-left">Cantidad</th>
+                                        <th className="p-2 text-left">Precio Unit.</th>
+                                        <th className="p-2 text-left">Subtotal</th>
                                     </tr>
                                 </thead>
                                 <tbody>

@@ -9,7 +9,7 @@ import { usePermission } from '@/hooks/use-permission';
 import AppLayout from '@/layouts/app-layout';
 import type { PaginationLink, PaginationMeta } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { Eye, Plus, Search, ShoppingCart } from 'lucide-react';
+import { Eye, Pencil, Plus, Search, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 
 interface Presupuesto {
@@ -99,6 +99,13 @@ export default function Index({ presupuestos }: Props) {
                         <Link href={route('quotes.show', row.id)}>
                             <ActionButton title="Ver">
                                 <Eye className="size-3.5" />
+                            </ActionButton>
+                        </Link>
+                    )}
+                    {can('presupuestos.edit') && !row.sale_id && (
+                        <Link href={route('quotes.edit', row.id)}>
+                            <ActionButton title="Editar">
+                                <Pencil className="size-3.5" />
                             </ActionButton>
                         </Link>
                     )}

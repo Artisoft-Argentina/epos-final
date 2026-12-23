@@ -205,6 +205,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('quotes', [\App\Http\Controllers\QuoteController::class, 'index'])->name('quotes.index')->middleware('can:presupuestos.index');
     Route::get('quotes/create', [\App\Http\Controllers\QuoteController::class, 'create'])->name('quotes.create')->middleware('can:presupuestos.create');
     Route::post('quotes', [\App\Http\Controllers\QuoteController::class, 'store'])->name('quotes.store')->middleware('can:presupuestos.store');
+    Route::get('quotes/{quote}/edit', [\App\Http\Controllers\QuoteController::class, 'edit'])->name('quotes.edit')->middleware('can:presupuestos.edit');
+    Route::put('quotes/{quote}', [\App\Http\Controllers\QuoteController::class, 'update'])->name('quotes.update')->middleware('can:presupuestos.update');
     Route::get('quotes/{quote}', [\App\Http\Controllers\QuoteController::class, 'show'])->name('quotes.show')->middleware('can:presupuestos.show');
     Route::delete('quotes/{quote}', [\App\Http\Controllers\QuoteController::class, 'destroy'])->name('quotes.destroy')->middleware('can:presupuestos.destroy');
     Route::post('quotes/{quote}/convert-to-sale', [\App\Http\Controllers\QuoteController::class, 'convertToSale'])->name('quotes.convert-to-sale')->middleware('can:presupuestos.convertir-venta');
