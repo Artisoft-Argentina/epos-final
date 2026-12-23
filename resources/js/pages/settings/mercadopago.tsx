@@ -1,20 +1,18 @@
 import { type BreadcrumbItem } from '@/types';
 import { Transition } from '@headlessui/react';
-import { useForm, Head } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { CheckCircle, ExternalLink } from 'lucide-react';
 
 import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'MercadoPago', href: '/settings/mercadopago' },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'MercadoPago', href: '/settings/mercadopago' }];
 
 interface Props {
     config?: {
@@ -47,9 +45,7 @@ export default function MercadoPago({ config }: Props) {
                     <Card>
                         <CardHeader>
                             <CardTitle>Estado de integración</CardTitle>
-                            <CardDescription>
-                                Configuración actual de MercadoPago para esta empresa
-                            </CardDescription>
+                            <CardDescription>Configuración actual de MercadoPago para esta empresa</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <div className="grid grid-cols-2 gap-4 text-sm">
@@ -57,7 +53,7 @@ export default function MercadoPago({ config }: Props) {
                                     <p className="text-muted-foreground">Estado</p>
                                     <div className="mt-1">
                                         {config?.configured ? (
-                                            <Badge className="bg-green-500 flex items-center gap-1 w-fit">
+                                            <Badge className="flex w-fit items-center gap-1 bg-green-500">
                                                 <CheckCircle className="h-3 w-3" />
                                                 Configurado
                                             </Badge>
@@ -68,20 +64,20 @@ export default function MercadoPago({ config }: Props) {
                                 </div>
                                 <div>
                                     <p className="text-muted-foreground">Ambiente</p>
-                                    <p className="font-medium capitalize mt-1">
+                                    <p className="mt-1 font-medium capitalize">
                                         {config?.ambiente === 'production' ? 'Producción' : 'Sandbox (pruebas)'}
                                     </p>
                                 </div>
                                 {config?.token_hint && (
                                     <div>
                                         <p className="text-muted-foreground">Access Token</p>
-                                        <p className="font-mono text-xs mt-1">{config.token_hint}</p>
+                                        <p className="mt-1 font-mono text-xs">{config.token_hint}</p>
                                     </div>
                                 )}
                                 {config?.public_key && (
                                     <div>
                                         <p className="text-muted-foreground">Public Key</p>
-                                        <p className="font-mono text-xs mt-1 truncate">{config.public_key}</p>
+                                        <p className="mt-1 truncate font-mono text-xs">{config.public_key}</p>
                                     </div>
                                 )}
                             </div>
@@ -111,7 +107,7 @@ export default function MercadoPago({ config }: Props) {
                                 <div className="grid gap-2">
                                     <Label>Ambiente</Label>
                                     <div className="flex gap-4">
-                                        <label className="flex items-center gap-2 cursor-pointer">
+                                        <label className="flex cursor-pointer items-center gap-2">
                                             <input
                                                 type="radio"
                                                 name="ambiente"
@@ -122,7 +118,7 @@ export default function MercadoPago({ config }: Props) {
                                             />
                                             <span className="text-sm">Sandbox (pruebas)</span>
                                         </label>
-                                        <label className="flex items-center gap-2 cursor-pointer">
+                                        <label className="flex cursor-pointer items-center gap-2">
                                             <input
                                                 type="radio"
                                                 name="ambiente"
@@ -136,7 +132,8 @@ export default function MercadoPago({ config }: Props) {
                                     </div>
                                     {data.ambiente === 'production' && (
                                         <p className="text-xs text-amber-600 dark:text-amber-400">
-                                            En producción se realizarán cobros reales. Asegurate de usar las credenciales de producción de MercadoPago.
+                                            En producción se realizarán cobros reales. Asegurate de usar las credenciales de producción de
+                                            MercadoPago.
                                         </p>
                                     )}
                                 </div>
@@ -145,7 +142,7 @@ export default function MercadoPago({ config }: Props) {
                                 <div className="grid gap-2">
                                     <Label htmlFor="access_token">
                                         Access Token{' '}
-                                        <span className="text-muted-foreground text-xs">
+                                        <span className="text-xs text-muted-foreground">
                                             ({data.ambiente === 'sandbox' ? 'empieza con TEST-' : 'empieza con APP_USR-'})
                                         </span>
                                     </Label>
@@ -153,13 +150,13 @@ export default function MercadoPago({ config }: Props) {
                                         id="access_token"
                                         type="password"
                                         value={data.access_token}
-                                        onChange={e => setData('access_token', e.target.value)}
+                                        onChange={(e) => setData('access_token', e.target.value)}
                                         placeholder={
                                             config?.configured
                                                 ? `Actual: ${config.token_hint} — ingresá uno nuevo para reemplazarlo`
                                                 : data.ambiente === 'sandbox'
-                                                    ? 'TEST-...'
-                                                    : 'APP_USR-...'
+                                                  ? 'TEST-...'
+                                                  : 'APP_USR-...'
                                         }
                                     />
                                     <InputError message={errors.access_token} />
@@ -169,7 +166,7 @@ export default function MercadoPago({ config }: Props) {
                                 <div className="grid gap-2">
                                     <Label htmlFor="public_key">
                                         Public Key{' '}
-                                        <span className="text-muted-foreground text-xs">
+                                        <span className="text-xs text-muted-foreground">
                                             ({data.ambiente === 'sandbox' ? 'empieza con TEST-' : 'empieza con APP_USR-'})
                                         </span>
                                     </Label>
@@ -177,7 +174,7 @@ export default function MercadoPago({ config }: Props) {
                                         id="public_key"
                                         type="text"
                                         value={data.public_key}
-                                        onChange={e => setData('public_key', e.target.value)}
+                                        onChange={(e) => setData('public_key', e.target.value)}
                                         placeholder={data.ambiente === 'sandbox' ? 'TEST-...' : 'APP_USR-...'}
                                     />
                                     <InputError message={errors.public_key} />
@@ -207,16 +204,22 @@ export default function MercadoPago({ config }: Props) {
                         <CardHeader>
                             <CardTitle>Cómo obtener las credenciales</CardTitle>
                         </CardHeader>
-                        <CardContent className="text-sm space-y-3 text-muted-foreground">
-                            <ol className="list-decimal list-inside space-y-2">
-                                <li>Ingresá a <strong className="text-foreground">mercadopago.com.ar</strong> con tu cuenta de empresa</li>
-                                <li>Andá a <strong className="text-foreground">Tu negocio → Configuración → Credenciales</strong></li>
-                                <li>En <strong className="text-foreground">Credenciales de prueba</strong> (sandbox) o <strong className="text-foreground">Credenciales de producción</strong> copiá el <em>Access Token</em> y la <em>Public Key</em></li>
+                        <CardContent className="space-y-3 text-sm text-muted-foreground">
+                            <ol className="list-inside list-decimal space-y-2">
+                                <li>
+                                    Ingresá a <strong className="text-foreground">mercadopago.com.ar</strong> con tu cuenta de empresa
+                                </li>
+                                <li>
+                                    Andá a <strong className="text-foreground">Tu negocio → Configuración → Credenciales</strong>
+                                </li>
+                                <li>
+                                    En <strong className="text-foreground">Credenciales de prueba</strong> (sandbox) o{' '}
+                                    <strong className="text-foreground">Credenciales de producción</strong> copiá el <em>Access Token</em> y la{' '}
+                                    <em>Public Key</em>
+                                </li>
                                 <li>Pegalos en el formulario de arriba y guardá</li>
                             </ol>
-                            <p className="pt-1">
-                                Las credenciales quedan almacenadas en la base de datos de esta empresa.
-                            </p>
+                            <p className="pt-1">Las credenciales quedan almacenadas en la base de datos de esta empresa.</p>
                         </CardContent>
                     </Card>
                 </div>
