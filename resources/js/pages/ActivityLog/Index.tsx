@@ -1,9 +1,9 @@
-import { Head } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { Badge } from '@/components/ui/badge';
-import { PageHeader } from '@/components/page-header';
 import { DataTable, type Column } from '@/components/data-table';
+import { PageHeader } from '@/components/page-header';
+import { Badge } from '@/components/ui/badge';
+import AppLayout from '@/layouts/app-layout';
 import type { PaginationLink } from '@/types';
+import { Head } from '@inertiajs/react';
 
 interface Activity {
     id: number;
@@ -50,11 +50,7 @@ export default function Index({ activities }: Props) {
             key: 'created_at',
             header: 'Fecha',
             align: 'right',
-            render: (row) => (
-                <span className="text-muted-foreground tabular-nums text-xs">
-                    {new Date(row.created_at).toLocaleString('es-AR')}
-                </span>
-            ),
+            render: (row) => <span className="text-xs text-muted-foreground tabular-nums">{new Date(row.created_at).toLocaleString('es-AR')}</span>,
         },
     ];
 
@@ -63,12 +59,7 @@ export default function Index({ activities }: Props) {
             <Head title="Registro de Actividad" />
             <div className="flex flex-col gap-6 p-6">
                 <PageHeader title="Registro de Actividad" description="Historial de operaciones del sistema" />
-                <DataTable
-                    columns={columns}
-                    data={activities.data}
-                    keyExtractor={(row) => row.id}
-                    emptyMessage="No hay actividad registrada."
-                />
+                <DataTable columns={columns} data={activities.data} keyExtractor={(row) => row.id} emptyMessage="No hay actividad registrada." />
             </div>
         </AppLayout>
     );
