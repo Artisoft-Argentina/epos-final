@@ -3,13 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SalePayment extends Model
 {
-    use SoftDeletes, HasUuids;
+    use HasUuids, SoftDeletes;
 
     /** Métodos de pago aceptados. Fuente única de verdad para validación back y front. */
     public const METHODS = [
@@ -23,12 +22,12 @@ class SalePayment extends Model
 
     /** Etiqueta visible de cada método. Mismas claves que METHODS. */
     public const METHOD_LABELS = [
-        'efectivo'        => 'Efectivo',
-        'tarjeta_debito'  => 'Tarjeta de Débito',
+        'efectivo' => 'Efectivo',
+        'tarjeta_debito' => 'Tarjeta de Débito',
         'tarjeta_credito' => 'Tarjeta de Crédito',
-        'transferencia'   => 'Transferencia',
-        'mercadopago'     => 'MercadoPago',
-        'cheque'          => 'Cheque',
+        'transferencia' => 'Transferencia',
+        'mercadopago' => 'MercadoPago',
+        'cheque' => 'Cheque',
     ];
 
     protected $fillable = [
@@ -43,8 +42,8 @@ class SalePayment extends Model
 
     protected $casts = [
         'payment_date' => 'date',
-        'amount'       => 'decimal:2',
-        'active'       => 'boolean',
+        'amount' => 'decimal:2',
+        'active' => 'boolean',
     ];
 
     public function sale()
