@@ -19,6 +19,8 @@ interface Props {
         public_key?: string;
         ambiente?: 'sandbox' | 'production';
         configured?: boolean;
+        webhook_configured?: boolean;
+        webhook_url?: string;
         token_hint?: string;
     };
 }
@@ -28,6 +30,7 @@ export default function MercadoPago({ config }: Props) {
         access_token: '',
         public_key: config?.public_key ?? '',
         ambiente: config?.ambiente ?? 'sandbox',
+        webhook_secret: '',
     });
 
     const submit = (e: React.FormEvent) => {
@@ -80,6 +83,12 @@ export default function MercadoPago({ config }: Props) {
                                         <p className="mt-1 truncate font-mono text-xs">{config.public_key}</p>
                                     </div>
                                 )}
+                                <div>
+                                    <p className="text-muted-foreground">Avisos de pago (webhook)</p>
+                                    <p className="mt-1 font-medium">
+                                        {config?.webhook_configured ? 'Clave cargada' : 'Sin clave: no se aceptan avisos'}
+                                    </p>
+                                </div>
                             </div>
                         </CardContent>
                     </Card>
@@ -178,6 +187,31 @@ export default function MercadoPago({ config }: Props) {
                                         placeholder={data.ambiente === 'sandbox' ? 'TEST-...' : 'APP_USR-...'}
                                     />
                                     <InputError message={errors.public_key} />
+                                </div>
+
+                                {/* Clave secreta del webhook */}
+                                <div className="grid gap-2">
+                                    <Label htmlFor="webhook_secret">
+                                        Clave secreta del webhook <span className="text-xs text-muted-foreground">(opcional)</span>
+                                    </Label>
+                                    <Input
+                                        id="webhook_secret"
+                                        type="password"
+                                        value={data.webhook_secret}
+                                        onChange={(e) => setData('webhook_secret', e.target.value)}
+                                        placeholder={
+                                            config?.webhook_configured
+                                                ? 'Ya hay una clave: ingresá otra para reemplazarla'
+                                                : 'Clave secreta de la notificación'
+                                        }
+                                    />
+                                    <InputError message={errors.webhook_secret} />
+                                    {config?.webhook_url && (
+                                        <p className="text-xs text-muted-foreground">
+                                            En MercadoPago, cargá esta dirección en Webhooks (tema «Pagos») y copiá acá su clave secreta:{' '}
+                                            <span className="font-mono">{config.webhook_url}</span>
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div className="flex items-center gap-4">

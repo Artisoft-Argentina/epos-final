@@ -36,12 +36,16 @@ class Setting extends Model
         'mp_access_token',
         'mp_public_key',
         'mp_environment',
+        'mp_webhook_secret',
         'default_ecommerce_warehouse_id',
         'default_ecommerce_point_of_sale_id',
         'active',
     ];
 
+    protected $hidden = ['mp_webhook_secret'];
+
     protected $casts = [
+        'mp_webhook_secret' => 'encrypted',
         'tax_id' => 'string',
         'zip_code' => 'string',
         'pos_number' => 'integer',

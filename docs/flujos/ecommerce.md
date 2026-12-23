@@ -122,10 +122,33 @@ Pasos en detalle (`CheckoutController@createPayment`), casos `TIE-03`, `TIE-07`,
 | Cualquier otra falla (red, 5xx) | Se trata como "no sé si se cobró": igual que `pending` |
 
 7. **Después:** la pantalla `pending` puede consultar `GET /payment/{id}/status`, que trae el estado actual
-   desde MercadoPago. **EPOS no se entera solo de que un pago pendiente se aprobó**: ver *Gaps conocidos*.
+   desde MercadoPago. Si el pago cambia de estado más tarde, MercadoPago avisa por el webhook (Flujo 3b).
 
 Si falla la creación de la venta (por ejemplo, un precio por debajo del costo), no se llega a cobrar y va a
 `failure` con el mensaje.
+
+## Flujo 3b: Aviso de MercadoPago (webhook)
+
+MercadoPago avisa los cambios de un pago a `POST /api/mercadopago/webhook` (`mercadopago.webhook`, sin sesión). La dirección completa
+y la **clave secreta** se cargan en `settings/mercadopago` y en el panel de MercadoPago (Webhooks → tema "Pagos") (`TIE-16`).
+
+1. **Firma** (`TIE-15`): se valida el encabezado `x-signature` con HMAC-SHA256 y la clave secreta de la empresa (o la de
+   `config(mercadopago.webhook_secret)`). Sin firma válida, o sin clave configurada, responde 401 y no hace nada.
+2. **El aviso no se cree**: solo trae el ID del pago. EPOS consulta el pago a MercadoPago con el access token de la empresa
+   y usa **ese** estado, importe y `external_reference` (el id de la venta).
+3. **Qué hace**, con la venta bloqueada para que dos avisos simultáneos no se pisen:
+
+| Estado del pago | Qué hace EPOS |
+|---|---|
+| `approved` | Registra el `SalePayment` (igual que el checkout), pasa la venta a contado y `Paid`. Si ese pago ya estaba registrado no hace nada (`TIE-13`) |
+| `rejected` o `cancelled` | Cancela la venta si sigue pendiente y sin pagos (`TIE-14`) |
+| Otro (`in_process`, `pending`…) | Nada |
+
+   Se ignoran (responde 200 para que MercadoPago no reintente) los avisos de otros temas, de ventas que no son de la tienda o que
+   no existen, de ventas ya canceladas y los pagos aprobados por un importe distinto al de la venta; en esos casos queda un
+   registro con el ID del pago y de la venta para revisarlos. Si MercadoPago no responde, devuelve 500 y el aviso se reintenta.
+
+El checkout y el webhook registran el pago por el mismo camino, así que un pago aprobado en el momento y avisado después no se duplica.
 
 ## Flujo 4: Mis compras y portal del cliente
 
@@ -148,7 +171,7 @@ Si falla la creación de la venta (por ejemplo, un precio por debajo del costo),
 
 | Qué | Detalle |
 |---|---|
-| **No hay webhook de MercadoPago** | Un pago `pending` o `in_process` que se aprueba después **nunca actualiza la venta**: queda `Pending` para siempre. La pantalla `pending` solo consulta el estado a pedido. Ver SCRUM-47 y SCRUM-64 |
+| **Pago aprobado sobre una venta cancelada** | Si el cliente paga y la venta ya había sido cancelada (por un administrador, por ejemplo), el webhook no registra el cobro: queda solo el aviso en el registro y hay que devolver el dinero desde MercadoPago |
 | **Reserva sin bloqueo** | La verificación de stock se hace antes de crear la venta y fuera de una transacción: dos pagos que llegan en el mismo instante todavía podrían pasar los dos. Se cubre el caso de compras seguidas (`TIE-12`) |
 | **No se factura sola** | El pago aprobado deja la venta `Paid`, pero la factura en ARCA hay que autorizarla a mano desde ventas ([facturacion-arca.md](facturacion-arca.md)) |
 | **Sin notificación por email** | Ni al cliente ni a la empresa se les envía confirmación de la compra |

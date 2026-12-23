@@ -10,6 +10,7 @@ use App\Models\Delivery;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\Setting;
 use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -311,4 +312,188 @@ it('TIE-12 libera lo reservado cuando la compra se anula o se entrega', function
     $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
 
     expect(Sale::count())->toBe(2);
+});
+
+/**
+ * Hace que MercadoPago responda a la consulta del pago con los datos indicados (o con un error HTTP, o 0 para cortar
+ * la conexión). Devuelve un contador con las consultas recibidas.
+ */
+function fakeMercadoPagoLookup(array|int $payment): object
+{
+    $calls = new class
+    {
+        public int $count = 0;
+    };
+
+    MercadoPagoConfig::setHttpClient(new class($payment, $calls) implements MPHttpClient
+    {
+        public function __construct(private array|int $payment, private object $calls) {}
+
+        public function send(MPRequest $request): MPResponse
+        {
+            $this->calls->count++;
+
+            if ($this->payment === 0) {
+                throw new Exception('timeout');
+            }
+            if (is_int($this->payment)) {
+                throw new MPApiException('Api error', new MPResponse($this->payment, []));
+            }
+
+            return new MPResponse(200, $this->payment);
+        }
+    });
+
+    return $calls;
+}
+
+/** Una venta de la tienda con el pago en proceso, lista para que MercadoPago avise después. */
+function pendingEcommerceSale(): Sale
+{
+    fakeMercadoPago('in_process');
+    fillCart();
+    test()->post('/checkout/payment', test()->payload);
+
+    return Sale::sole();
+}
+
+function webhookSecret(): string
+{
+    Setting::first()->update(['mp_webhook_secret' => 'clave-secreta-del-webhook']);
+
+    return 'clave-secreta-del-webhook';
+}
+
+/** Aviso de MercadoPago firmado como lo hace MercadoPago. Con `$signature` null calcula la firma válida. */
+function mercadoPagoNotice(string $paymentId = '987', ?string $signature = null, string $type = 'payment'): Illuminate\Testing\TestResponse
+{
+    $manifest = 'id:'.strtolower($paymentId).';request-id:req-1;ts:1700000000;';
+    $signature ??= hash_hmac('sha256', $manifest, 'clave-secreta-del-webhook');
+
+    return test()->postJson('/api/mercadopago/webhook?data.id='.$paymentId, ['type' => $type, 'data' => ['id' => $paymentId]], [
+        'x-signature' => 'ts=1700000000,v1='.$signature,
+        'x-request-id' => 'req-1',
+    ]);
+}
+
+/** @return array<string, mixed> */
+function mercadoPagoPayment(Sale $sale, string $status = 'approved', ?float $amount = null): array
+{
+    return ['id' => 987, 'status' => $status, 'status_detail' => 'x', 'transaction_amount' => $amount ?? (float) $sale->total,
+        'external_reference' => (string) $sale->id, 'date_created' => '2026-01-01', 'date_approved' => '2026-01-01'];
+}
+
+it('TIE-13 el aviso de un pago aprobado registra el cobro de la venta pendiente, una sola vez', function () {
+    $sale = pendingEcommerceSale();
+    webhookSecret();
+    $lookup = fakeMercadoPagoLookup(mercadoPagoPayment($sale));
+
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'registered']);
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'duplicate']);
+
+    $sale->refresh();
+    expect($sale)->payment_status->toBe(PaymentStatus::Paid)->sale_condition->toBe(SaleCondition::Cash)
+        ->and($sale->payments)->toHaveCount(1)
+        ->and($sale->payments->first())->payment_method->toBe('mercadopago')->notes->toBe('Pago ecommerce - ID: 987')->user_id->toBe($this->user->id)
+        ->and((float) $sale->payments->first()->amount)->toBe(360.0)
+        ->and($sale->deliveries()->sole()->status)->toBe(Delivery::STATUS_PENDING)
+        ->and($lookup->count)->toBe(2);
+});
+
+it('TIE-13 el aviso de un pago que el checkout ya registró no lo duplica', function () {
+    fakeMercadoPago('approved');
+    fillCart();
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
+    $sale = Sale::sole();
+    webhookSecret();
+    fakeMercadoPagoLookup(mercadoPagoPayment($sale));
+
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'duplicate']);
+
+    expect($sale->payments()->count())->toBe(1)->and($sale->fresh()->payment_status)->toBe(PaymentStatus::Paid);
+});
+
+it('TIE-14 el aviso de un pago rechazado o cancelado anula la venta pendiente y su entrega', function (string $status) {
+    $sale = pendingEcommerceSale();
+    webhookSecret();
+    fakeMercadoPagoLookup(mercadoPagoPayment($sale, $status));
+
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'cancelled']);
+
+    expect($sale->fresh())->payment_status->toBe(PaymentStatus::Cancelled)
+        ->and($sale->deliveries()->sole()->status)->toBe(Delivery::STATUS_CANCELLED);
+})->with(['rejected', 'cancelled']);
+
+it('TIE-14 los avisos de estados intermedios no cambian la venta, y una venta ya pagada no se anula', function () {
+    $sale = pendingEcommerceSale();
+    webhookSecret();
+    fakeMercadoPagoLookup(mercadoPagoPayment($sale, 'in_process'));
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'ignored']);
+    expect($sale->fresh()->payment_status)->toBe(PaymentStatus::Pending);
+
+    fakeMercadoPagoLookup(mercadoPagoPayment($sale));
+    mercadoPagoNotice()->assertJson(['status' => 'registered']);
+
+    fakeMercadoPagoLookup(mercadoPagoPayment($sale, 'rejected'));
+    mercadoPagoNotice()->assertJson(['status' => 'ignored']);
+    expect($sale->fresh()->payment_status)->toBe(PaymentStatus::Paid);
+});
+
+it('TIE-15 sin firma válida responde 401 y no consulta ni cambia nada', function (?string $signature, bool $withSecret) {
+    $sale = pendingEcommerceSale();
+    $withSecret && webhookSecret();
+    $lookup = fakeMercadoPagoLookup(mercadoPagoPayment($sale));
+    $signature ??= str_repeat('0', 64);
+
+    mercadoPagoNotice('987', $signature)->assertUnauthorized();
+
+    expect($lookup->count)->toBe(0)->and($sale->fresh()->payment_status)->toBe(PaymentStatus::Pending);
+})->with([
+    'firma alterada' => [null, true],
+    'firma de otra clave' => [hash_hmac('sha256', 'id:987;request-id:req-1;ts:1700000000;', 'otra-clave'), true],
+    'sin clave configurada' => [hash_hmac('sha256', 'id:987;request-id:req-1;ts:1700000000;', ''), false],
+]);
+
+it('TIE-15 sin encabezado de firma responde 401', function () {
+    $sale = pendingEcommerceSale();
+    webhookSecret();
+    $lookup = fakeMercadoPagoLookup(mercadoPagoPayment($sale));
+
+    $this->postJson('/api/mercadopago/webhook?data.id=987', ['type' => 'payment', 'data' => ['id' => '987']])->assertUnauthorized();
+
+    expect($lookup->count)->toBe(0);
+});
+
+it('TIE-15 ignora los avisos que no corresponden a una venta de la tienda o no se pueden aplicar', function (string $case) {
+    $sale = pendingEcommerceSale();
+    webhookSecret();
+    $payment = mercadoPagoPayment($sale);
+
+    match ($case) {
+        'otro tema' => null,
+        'venta inexistente' => $payment['external_reference'] = '00000000-0000-0000-0000-000000000000',
+        'referencia ajena' => $payment['external_reference'] = 'otro-sistema',
+        'venta del mostrador' => $sale->update(['sale_type' => SaleType::Pos]),
+        'venta cancelada' => app(App\Services\SaleService::class)->cancel($sale),
+        'importe distinto' => $payment['transaction_amount'] = 1.0,
+    };
+    $lookup = fakeMercadoPagoLookup($payment);
+
+    mercadoPagoNotice('987', null, $case === 'otro tema' ? 'merchant_order' : 'payment')->assertOk()->assertJson(['status' => 'ignored']);
+
+    expect($sale->payments()->count())->toBe(0)->and($lookup->count)->toBe($case === 'otro tema' ? 0 : 1);
+})->with(['otro tema', 'venta inexistente', 'referencia ajena', 'venta del mostrador', 'venta cancelada', 'importe distinto']);
+
+it('TIE-15 ignora un pago que MercadoPago no conoce y pide reintentar si no responde', function () {
+    pendingEcommerceSale();
+    webhookSecret();
+
+    fakeMercadoPagoLookup(404);
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'ignored']);
+
+    fakeMercadoPagoLookup(0);
+    mercadoPagoNotice()->assertStatus(500);
+
+    fakeMercadoPagoLookup(503);
+    mercadoPagoNotice()->assertStatus(500);
 });

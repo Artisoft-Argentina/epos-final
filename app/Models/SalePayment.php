@@ -40,6 +40,12 @@ class SalePayment extends Model
         'active',
     ];
 
+    /** Nota con que se registra el cobro de un pago de MercadoPago; también identifica al pago ya registrado. */
+    public static function mercadoPagoNote(int|string $paymentId): string
+    {
+        return 'Pago ecommerce - ID: '.$paymentId;
+    }
+
     protected $casts = [
         'payment_date' => 'date',
         'amount' => 'decimal:2',
