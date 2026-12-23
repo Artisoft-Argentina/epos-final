@@ -132,7 +132,6 @@ cliente vinculado a tu cuenta. Contacta al administrador."
 | Qué | Detalle |
 |---|---|
 | **El registro de actividad solo cubre ventas** | Únicamente `Sale` usa `LogsActivity`: no queda rastro de cambios en usuarios, roles, precios, stock ni clientes. Ver SCRUM-58 |
-| **Contadores de `settings` sin uso** | `settings` conserva las columnas `next_invoice_number`, `next_order_number`, `next_quote_number`, `next_payment_number` y `next_receipt_number`, pero ya no se editan desde "Empresa" ni se usan: la numeración real vive en el punto de venta. Falta quitar las columnas con una migración |
 | **El inicio del vendedor no muestra sus ventas** | Muestra compras como cliente, no lo que vendió |
 | **El panel duplica el cálculo** | `DashboardController::index` y `exportExcel` repiten las mismas consultas |
 | **Cada panel tiene su estilo** | Revisión de UI pendiente. Ver SCRUM-59 |
