@@ -174,12 +174,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('customers/create', [\App\Http\Controllers\CustomerController::class, 'create'])->name('customers.create')->middleware('can:customers.create');
     Route::post('customers', [\App\Http\Controllers\CustomerController::class, 'store'])->name('customers.store')->middleware('can:customers.store');
     Route::get('customers/search-users', [\App\Http\Controllers\CustomerController::class, 'searchUsers'])->name('customers.search-users')->middleware('can:customers.link-user');
+    Route::get('customers/search-duplicates', [\App\Http\Controllers\CustomerController::class, 'searchDuplicates'])->name('customers.search-duplicates')->middleware('can:customers.merge');
     Route::get('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'show'])->name('customers.show')->middleware('can:customers.show');
     Route::get('customers/{customer}/edit', [\App\Http\Controllers\CustomerController::class, 'edit'])->name('customers.edit')->middleware('can:customers.edit');
     Route::put('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])->name('customers.update')->middleware('can:customers.update');
     Route::patch('customers/{customer}/toggle-active', [\App\Http\Controllers\CustomerController::class, 'toggleActive'])->name('customers.toggle-active')->middleware('can:customers.toggle-active');
     Route::post('customers/{customer}/link-user', [\App\Http\Controllers\CustomerController::class, 'linkUser'])->name('customers.link-user')->middleware('can:customers.link-user');
     Route::delete('customers/{customer}/link-user', [\App\Http\Controllers\CustomerController::class, 'unlinkUser'])->name('customers.unlink-user')->middleware('can:customers.unlink-user');
+    Route::post('customers/{customer}/merge', [\App\Http\Controllers\CustomerController::class, 'merge'])->name('customers.merge')->middleware('can:customers.merge');
     Route::get('customers/{customer}/export-excel', [\App\Http\Controllers\CustomerController::class, 'exportExcel'])->name('customers.export-excel')->middleware('can:customers.export-excel');
     Route::get('customers/{customer}/export-pdf', [\App\Http\Controllers\CustomerController::class, 'exportPdf'])->name('customers.export-pdf')->middleware('can:customers.export-pdf');
 

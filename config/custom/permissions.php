@@ -166,6 +166,7 @@ return [
         'customers.toggle-active',
         'customers.link-user',
         'customers.unlink-user',
+        'customers.merge',
         'customers.export-excel',
         'customers.export-pdf',
         'scanner.index',

@@ -8,6 +8,7 @@ use App\Models\State;
 use App\Models\User;
 use App\Services\AfipService;
 use App\Services\CustomerLinkService;
+use App\Services\CustomerMergeService;
 use App\Traits\HasToastNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -145,6 +146,53 @@ class CustomerController extends Controller
                 ->map(fn (User $user) => $user->only(['id', 'name', 'email']))
                 ->values()
         );
+    }
+
+    /**
+     * Clientes cuyo nombre, documento o email contienen el texto buscado, para elegir el duplicado.
+     */
+    public function searchDuplicates(Request $request): JsonResponse
+    {
+        $term = mb_strtolower(trim((string) $request->query('q')));
+
+        if (mb_strlen($term) < 2) {
+            return response()->json([]);
+        }
+
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        return response()->json(
+            Customer::query()
+                ->when($request->query('except'), fn ($query, $id) => $query->where('id', '!=', $id))
+                ->where(fn ($query) => $query->whereRaw('LOWER(business_name) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(fantasy_name) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(email) LIKE ?', [$like])
+                    ->orWhere('tax_id', 'LIKE', $like)
+                    ->orWhere('dni', 'LIKE', $like))
+                ->orderBy('business_name')->limit(8)->get(['id', 'business_name', 'tax_id', 'dni', 'email'])
+                ->map(fn (Customer $customer) => $customer->only(['id', 'business_name', 'tax_id', 'dni', 'email']))
+                ->values()
+        );
+    }
+
+    public function merge(Request $request, Customer $customer, CustomerMergeService $merges)
+    {
+        $data = $request->validate([
+            'duplicate_id' => ['required', 'uuid', Rule::notIn([$customer->id]), Rule::exists('customers', 'id')->whereNull('deleted_at')],
+        ], [
+            'duplicate_id.required' => 'Elegí el cliente duplicado.',
+            'duplicate_id.not_in' => 'No se puede unir un cliente consigo mismo.',
+            'duplicate_id.exists' => 'Ese cliente no existe o ya fue unido.',
+            'duplicate_id.uuid' => 'Ese cliente no existe o ya fue unido.',
+        ]);
+
+        try {
+            $merges->merge($customer, Customer::query()->findOrFail($data['duplicate_id']));
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('customers.show', $customer)->with('success', 'Clientes unidos: el historial de ambos quedó en esta ficha.');
     }
 
     public function unlinkUser(Customer $customer, CustomerLinkService $links)
