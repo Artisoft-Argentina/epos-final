@@ -35,6 +35,8 @@ export default function Edit({ user, roles, puntosVenta }: Props) {
         email: user.email,
         role_id: user.role_id?.toString() || '',
         point_of_sale_id: user.point_of_sale_id?.toString() || '',
+        password: '',
+        password_confirmation: '',
     });
 
     const selectedRole = roles.find((r) => r.id.toString() === data.role_id);
@@ -104,6 +106,26 @@ export default function Edit({ user, roles, puntosVenta }: Props) {
                                         </Select>
                                     </FormField>
                                 )}
+                                <FormField label="Contraseña nueva" htmlFor="password" error={errors.password}>
+                                    <Input
+                                        id="password"
+                                        type="password"
+                                        autoComplete="new-password"
+                                        value={data.password}
+                                        onChange={(e) => setData('password', e.target.value)}
+                                        placeholder="Dejala vacía para no cambiarla"
+                                        error={errors.password}
+                                    />
+                                </FormField>
+                                <FormField label="Repetir contraseña nueva" htmlFor="password_confirmation">
+                                    <Input
+                                        id="password_confirmation"
+                                        type="password"
+                                        autoComplete="new-password"
+                                        value={data.password_confirmation}
+                                        onChange={(e) => setData('password_confirmation', e.target.value)}
+                                    />
+                                </FormField>
                             </div>
                             <div className="flex gap-2">
                                 <Button type="submit" disabled={processing}>

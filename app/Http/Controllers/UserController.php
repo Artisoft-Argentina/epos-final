@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\PointOfSale;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
 
@@ -70,10 +71,15 @@ class UserController extends Controller
             'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
             'role_id' => 'nullable|exists:roles,id',
             'point_of_sale_id' => 'nullable|exists:points_of_sale,id',
+            'password' => 'nullable|string|min:8|confirmed',
         ]);
 
         $role = $request->role_id ? Role::find($request->role_id) : null;
         $this->ensureCanGrant($role);
+
+        if ($request->filled('password') && $user->is(auth()->user())) {
+            return back()->with('error', 'Tu contraseña se cambia desde Configuración, pidiendo la actual.');
+        }
 
         if ($role && $user->is(auth()->user()) && ! $user->hasRole($role->name)) {
             return back()->with('error', 'No podés cambiar tu propio rol.');
@@ -84,6 +90,10 @@ class UserController extends Controller
             'email' => $request->email,
             'point_of_sale_id' => $this->resolvePosId($request, $role),
         ]);
+
+        if ($request->filled('password')) {
+            $user->forceFill(['password' => $request->password, 'remember_token' => Str::random(60)])->save();
+        }
 
         if ($role) {
             $user->syncRoles($role->name);

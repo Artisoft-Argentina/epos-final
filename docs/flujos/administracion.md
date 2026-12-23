@@ -35,7 +35,8 @@ punto de venta**.
 - Un **vendedor sin punto de venta se rechaza** (422). Para los demás roles el punto de venta se descarta.
 - El usuario nace con el email **verificado**: lo cargó un administrador.
 - **Editar** (`ADM-03`): cambia nombre, email, rol y punto de venta; el rol nuevo **reemplaza** al anterior y
-  el usuario pierde el acceso que tenía. No cambia la contraseña.
+  el usuario pierde el acceso que tenía.
+- **Cambiar la contraseña de otro usuario** (`ADM-17`, `ADM-19`): el formulario de edición tiene "Contraseña nueva" y su repetición. Vacía, no se toca; con 8 o más caracteres y repetida igual, reemplaza a la anterior. Invalida la sesión recordada del usuario (`remember_token`). **No se cambia la propia desde acá** (para eso está "Contraseña" en Configuración, que pide la actual) y un administrador no puede cambiar la de un superadministrador (`ADM-18`).
 - **Eliminar:** borrado **definitivo** (el modelo no usa borrado lógico). Sus ventas se conservan, pero quedan sin vendedor asignado (`user_id` pasa a nulo) y dejan de contar en el ranking por vendedor.
 
 Para que nadie se dé más poder del que tiene ni se quede sin acceso:
@@ -131,7 +132,6 @@ cliente vinculado a tu cuenta. Contacta al administrador."
 | Qué | Detalle |
 |---|---|
 | **El registro de actividad solo cubre ventas** | Únicamente `Sale` usa `LogsActivity`: no queda rastro de cambios en usuarios, roles, precios, stock ni clientes. Ver SCRUM-58 |
-| **No se puede cambiar la contraseña de otro usuario** | La edición de usuarios no incluye la contraseña |
 | **Contadores de `settings` sin uso** | `settings` conserva las columnas `next_invoice_number`, `next_order_number`, `next_quote_number`, `next_payment_number` y `next_receipt_number`, pero ya no se editan desde "Empresa" ni se usan: la numeración real vive en el punto de venta. Falta quitar las columnas con una migración |
 | **El inicio del vendedor no muestra sus ventas** | Muestra compras como cliente, no lo que vendió |
 | **El panel duplica el cálculo** | `DashboardController::index` y `exportExcel` repiten las mismas consultas |
