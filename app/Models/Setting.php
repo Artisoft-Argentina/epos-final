@@ -28,11 +28,6 @@ class Setting extends Model
         'commercial_address',
         'tagline',
         'logo',
-        'next_invoice_number',
-        'next_order_number',
-        'next_quote_number',
-        'next_payment_number',
-        'next_receipt_number',
         'mp_access_token',
         'mp_public_key',
         'mp_environment',
@@ -49,11 +44,6 @@ class Setting extends Model
         'tax_id' => 'string',
         'zip_code' => 'string',
         'pos_number' => 'integer',
-        'next_invoice_number' => 'integer',
-        'next_order_number' => 'integer',
-        'next_quote_number' => 'integer',
-        'next_payment_number' => 'integer',
-        'next_receipt_number' => 'integer',
         'active' => 'boolean',
     ];
 

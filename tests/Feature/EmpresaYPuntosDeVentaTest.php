@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 use Maatwebsite\Excel\Facades\Excel;
 use Tests\Support\BuildsBusiness;
@@ -215,18 +216,18 @@ it('ADM-08 el vendedor no ve ni cambia las claves de MercadoPago', function () {
         ->assertForbidden();
 });
 
-it('ADM-05 no deja cambiar por la empresa los contadores de numeración: la numeración es del punto de venta', function () {
+it('ADM-05 la empresa ya no guarda contadores de numeración y no toca los del punto de venta', function () {
     $this->signIn('admin');
     $pos = PointOfSale::query()->first();
     $before = $pos->only(['next_invoice_number_a', 'next_invoice_number_b', 'next_invoice_number_c']);
-    $counters = Setting::first()->only(['next_invoice_number', 'next_order_number', 'next_quote_number', 'next_payment_number', 'next_receipt_number']);
+    $obsolete = ['next_invoice_number', 'next_order_number', 'next_quote_number', 'next_payment_number', 'next_receipt_number'];
 
     $this->post(route('empresa.store'), [
         'business_name' => 'Norte SA', 'next_invoice_number' => 900, 'next_order_number' => 900, 'next_quote_number' => 900,
         'next_payment_number' => 900, 'next_receipt_number' => 900,
     ])->assertRedirect();
 
-    expect(Setting::first()->only(array_keys($counters)))->toBe($counters)
+    expect(collect($obsolete)->filter(fn (string $column) => Schema::hasColumn('settings', $column)))->toBeEmpty()
         ->and($pos->fresh()->only(array_keys($before)))->toBe($before);
 });
 
