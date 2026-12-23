@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\PaymentStatus;
 use App\Enums\SaleCondition;
 use App\Enums\SaleType;
+use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\Setting;
@@ -16,6 +17,7 @@ use MercadoPago\Client\Payment\PaymentClient;
 use MercadoPago\Exceptions\MPApiException;
 use MercadoPago\MercadoPagoConfig;
 use RuntimeException;
+use Spatie\Activitylog\Models\Activity;
 
 class MercadoPagoPaymentService
 {
@@ -23,9 +25,13 @@ class MercadoPagoPaymentService
 
     public const DUPLICATE = 'duplicate';
 
+    public const CREDITED = 'credited';
+
     public const CANCELLED = 'cancelled';
 
     public const IGNORED = 'ignored';
+
+    private const CREDIT_LOG = 'mercadopago-credit';
 
     public function __construct(private readonly SaleService $sales) {}
 
@@ -102,7 +108,8 @@ class MercadoPagoPaymentService
     /**
      * Registra el cobro aprobado en la venta, una sola vez por pago de MercadoPago: la venta se bloquea y se
      * busca el ID del pago, así el checkout y el webhook (o dos avisos seguidos) no lo duplican.
-     * No registra si la venta está cancelada o el importe no es el de la venta.
+     * Si la venta está cancelada o el importe no es el de la venta, no se le aplica: el importe cobrado se suma
+     * al crédito del cliente (una sola vez por pago) y la venta no cambia.
      */
     public function registerApprovedPayment(Sale $sale, int|string $paymentId, float $amount): string
     {
@@ -115,13 +122,7 @@ class MercadoPagoPaymentService
             }
 
             if ($sale->isCancelled() || abs($amount - (float) $sale->total) > 0.009) {
-                Log::warning('Pago aprobado de MercadoPago sin registrar', [
-                    'payment_id' => $paymentId,
-                    'sale_id' => $sale->id,
-                    'motivo' => $sale->isCancelled() ? 'venta cancelada' : 'importe distinto',
-                ]);
-
-                return self::IGNORED;
+                return $this->creditCustomer($sale, $paymentId, $amount);
             }
 
             SalePayment::query()->create([
@@ -138,6 +139,33 @@ class MercadoPagoPaymentService
 
             return self::REGISTERED;
         });
+    }
+
+    /**
+     * Un cobro que no se puede aplicar a su venta queda como crédito del cliente. El ID del pago queda en el registro
+     * de actividad del cliente, que es lo que evita sumarlo dos veces. Se llama con la venta bloqueada.
+     */
+    private function creditCustomer(Sale $sale, int|string $paymentId, float $amount): string
+    {
+        $customer = Customer::query()->lockForUpdate()->findOrFail($sale->customer_id);
+
+        if (Activity::query()->where('log_name', self::CREDIT_LOG)->where('subject_id', $customer->id)->where('properties->payment_id', (string) $paymentId)->exists()) {
+            return self::DUPLICATE;
+        }
+
+        $customer->update(['credit' => round((float) $customer->credit + $amount, 2)]);
+        activity(self::CREDIT_LOG)->performedOn($customer)
+            ->withProperties(['payment_id' => (string) $paymentId, 'sale_id' => $sale->id, 'amount' => $amount])
+            ->log('Pago de MercadoPago acreditado al cliente');
+
+        Log::warning('Pago aprobado de MercadoPago acreditado como crédito del cliente', [
+            'payment_id' => $paymentId,
+            'sale_id' => $sale->id,
+            'resultado' => self::CREDITED,
+            'motivo' => $sale->isCancelled() ? 'venta cancelada' : 'importe distinto',
+        ]);
+
+        return self::CREDITED;
     }
 
     /** Un pago rechazado o cancelado anula la venta que sigue pendiente y sin cobros. */

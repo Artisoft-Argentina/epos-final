@@ -474,15 +474,13 @@ it('TIE-15 ignora los avisos que no corresponden a una venta de la tienda o no s
         'venta inexistente' => $payment['external_reference'] = '00000000-0000-0000-0000-000000000000',
         'referencia ajena' => $payment['external_reference'] = 'otro-sistema',
         'venta del mostrador' => $sale->update(['sale_type' => SaleType::Pos]),
-        'venta cancelada' => app(App\Services\SaleService::class)->cancel($sale),
-        'importe distinto' => $payment['transaction_amount'] = 1.0,
     };
     $lookup = fakeMercadoPagoLookup($payment);
 
     mercadoPagoNotice('987', null, $case === 'otro tema' ? 'merchant_order' : 'payment')->assertOk()->assertJson(['status' => 'ignored']);
 
     expect($sale->payments()->count())->toBe(0)->and($lookup->count)->toBe($case === 'otro tema' ? 0 : 1);
-})->with(['otro tema', 'venta inexistente', 'referencia ajena', 'venta del mostrador', 'venta cancelada', 'importe distinto']);
+})->with(['otro tema', 'venta inexistente', 'referencia ajena', 'venta del mostrador']);
 
 it('TIE-15 ignora un pago que MercadoPago no conoce y pide reintentar si no responde', function () {
     pendingEcommerceSale();
@@ -497,3 +495,26 @@ it('TIE-15 ignora un pago que MercadoPago no conoce y pide reintentar si no resp
     fakeMercadoPagoLookup(503);
     mercadoPagoNotice()->assertStatus(500);
 });
+
+it('TIE-13 un pago aprobado que no se puede aplicar a su venta se suma al crédito del cliente, una sola vez', function (string $case) {
+    $sale = pendingEcommerceSale();
+    webhookSecret();
+    $amount = (float) $sale->total;
+
+    if ($case === 'venta cancelada') {
+        app(App\Services\SaleService::class)->cancel($sale);
+    } else {
+        $amount = 100.0;
+    }
+    $customer = $sale->customer;
+    $creditBefore = (float) $customer->fresh()->credit;
+    fakeMercadoPagoLookup(mercadoPagoPayment($sale, 'approved', $amount));
+
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'credited']);
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'duplicate']);
+
+    $sale->refresh();
+    expect((float) $customer->fresh()->credit)->toBe($creditBefore + $amount)
+        ->and($sale->payments()->count())->toBe(0)
+        ->and($sale->payment_status)->toBe($case === 'venta cancelada' ? PaymentStatus::Cancelled : PaymentStatus::Pending);
+})->with(['venta cancelada', 'importe distinto']);

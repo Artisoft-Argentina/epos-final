@@ -142,11 +142,11 @@ y la **clave secreta** se cargan en `settings/mercadopago` y en el panel de Merc
 |---|---|
 | `approved` | Registra el `SalePayment` (igual que el checkout), pasa la venta a contado y `Paid`. Si ese pago ya estaba registrado no hace nada (`TIE-13`) |
 | `rejected` o `cancelled` | Cancela la venta si sigue pendiente y sin pagos (`TIE-14`) |
+| `approved` que no se puede aplicar (la venta fue cancelada o el importe no es el de la venta) | **Suma el importe al crédito del cliente**, una sola vez por pago, sin tocar la venta (`TIE-13`) |
 | Otro (`in_process`, `pending`…) | Nada |
 
    Se ignoran (responde 200 para que MercadoPago no reintente) los avisos de otros temas, de ventas que no son de la tienda o que
-   no existen, de ventas ya canceladas y los pagos aprobados por un importe distinto al de la venta; en esos casos queda un
-   registro con el ID del pago y de la venta para revisarlos. Si MercadoPago no responde, devuelve 500 y el aviso se reintenta.
+   no existen. El crédito acreditado queda en la actividad del cliente y en el registro, con el ID del pago y de la venta. Si MercadoPago no responde, devuelve 500 y el aviso se reintenta.
 
 El checkout y el webhook registran el pago por el mismo camino, así que un pago aprobado en el momento y avisado después no se duplica.
 
@@ -171,7 +171,6 @@ El checkout y el webhook registran el pago por el mismo camino, así que un pago
 
 | Qué | Detalle |
 |---|---|
-| **Pago aprobado sobre una venta cancelada** | Si el cliente paga y la venta ya había sido cancelada (por un administrador, por ejemplo), el webhook no registra el cobro: queda solo el aviso en el registro y hay que devolver el dinero desde MercadoPago |
 | **Reserva sin bloqueo** | La verificación de stock se hace antes de crear la venta y fuera de una transacción: dos pagos que llegan en el mismo instante todavía podrían pasar los dos. Se cubre el caso de compras seguidas (`TIE-12`) |
 | **No se factura sola** | El pago aprobado deja la venta `Paid`, pero la factura en ARCA hay que autorizarla a mano desde ventas ([facturacion-arca.md](facturacion-arca.md)) |
 | **Sin notificación por email** | Ni al cliente ni a la empresa se les envía confirmación de la compra |
