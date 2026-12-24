@@ -38,6 +38,7 @@ interface Sale {
         voucher_letter: string;
         cae: string | null;
         cae_expiration: string | null;
+        reason: string | null;
     } | null;
     customer: { business_name: string };
     user: { name: string };
@@ -149,6 +150,7 @@ export default function Show({ factura, warehouses }: Props) {
                                 url={route('credit-notes.store', factura.id)}
                                 title={factura.credit_note ? 'Reintentar nota de crédito' : 'Emitir nota de crédito'}
                                 description={`¿Emitir en ARCA la nota de crédito de la ${voucher} de ${factura.customer.business_name} por ${Number(factura.total).toFixed(2)}? Anula la factura por completo: se restaurará el inventario entregado y se acreditará lo pagado al cliente. No se puede deshacer.`}
+                                field={{ name: 'reason', label: 'Motivo (opcional)', placeholder: 'Ej.: devolución de mercadería', maxLength: 255 }}
                                 confirmLabel="Emitir nota de crédito"
                                 processingLabel="Emitiendo..."
                                 trigger={
@@ -228,6 +230,7 @@ export default function Show({ factura, warehouses }: Props) {
                                             Descargar PDF
                                         </a>
                                     </p>
+                                    {factura.credit_note.reason && <p className="text-sm text-gray-500">Motivo: {factura.credit_note.reason}</p>}
                                 </div>
                             )}
                         </CardContent>

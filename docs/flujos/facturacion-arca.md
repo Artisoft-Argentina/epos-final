@@ -161,8 +161,9 @@ número oficial de ARCA reemplaza al interno** que tomó la venta al crearse (ve
 ## Flujo 4: Nota de crédito
 
 Botón "Emitir nota de crédito" en el detalle de una venta autorizada → `POST /sales/{sale}/credit-note` →
-`CreditNoteService::issue()` (`ARC-11` a `ARC-16`). Es **total**: anula la factura completa (una sola nota por factura).
+`CreditNoteService::issue()` (`ARC-11` a `ARC-18`). Es **total**: anula la factura completa (una sola nota por factura).
 
+- **Motivo:** el diálogo pide un motivo opcional (hasta 255 caracteres). Se guarda en `credit_notes.reason` y se muestra junto a la nota en el detalle de la venta (`ARC-17`, `ARC-18`).
 - **Comprobante:** misma letra, cliente e importes que la factura, con tipo A = 3, B = 8, C = 13 y la factura original en
   `CbtesAsoc` (tipo, punto de venta, número, CUIT de la empresa y fecha). La fecha es la de hoy. ARCA numera las notas
   aparte de las facturas, por punto de venta y tipo; comparten el lock de las facturas.

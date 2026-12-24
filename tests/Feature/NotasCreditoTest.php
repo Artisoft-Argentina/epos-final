@@ -267,3 +267,30 @@ it('ARC-15 no genera el PDF de una venta sin nota de crédito', function () {
         ->assertRedirect(route('sales.show', $sale))
         ->assertSessionHas('error');
 });
+
+it('ARC-17 rechaza un motivo de más de 255 caracteres sin llamar a ARCA', function () {
+    $sale = authorizedSale();
+
+    issueCreditNote($sale, ['reason' => str_repeat('a', 256)])->assertSessionHasErrors('reason');
+
+    expect(CreditNote::query()->count())->toBe(0)
+        ->and($sale->fresh()->isCancelled())->toBeFalse();
+    Http::assertNothingSent();
+});
+
+it('ARC-17 guarda el motivo y lo muestra en el detalle de la venta', function () {
+    $sale = authorizedSale();
+
+    issueCreditNote($sale, ['reason' => 'Mercadería devuelta por el cliente'])->assertSessionHas('success');
+
+    $this->get(route('sales.show', $sale))->assertInertia(fn ($page) => $page
+        ->where('factura.credit_note.reason', 'Mercadería devuelta por el cliente'));
+});
+
+it('ARC-17 emite la nota sin motivo cuando no se escribe', function () {
+    $sale = authorizedSale();
+
+    issueCreditNote($sale, ['reason' => ''])->assertSessionHas('success');
+
+    expect(CreditNote::query()->sole()->reason)->toBeNull();
+});
