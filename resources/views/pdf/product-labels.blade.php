@@ -58,17 +58,17 @@
 </head>
 <body>
     <table class="grid" cellpadding="0" cellspacing="0">
-        @foreach($etiquetas->chunk(3) as $row)
+        @foreach($labels->chunk(3) as $row)
         <tr>
-            @foreach($row as $etiqueta)
+            @foreach($row as $label)
             <td>
                 <div class="label">
-                    <p class="product-name">{{ $etiqueta['articulo']->name }}</p>
-                    <p class="product-code">{{ $etiqueta['codigo_barras'] }}</p>
-                    <p class="price">${{ number_format($etiqueta['articulo']->price, 2, ',', '.') }}</p>
-                    <img src="data:image/png;base64,{{ $etiqueta['imagen_barras'] }}" class="barcode-img"><br>
-                    <p class="code-value">{{ $etiqueta['codigo_barras'] }}</p>
-                    <img src="data:image/svg+xml;base64,{{ $etiqueta['imagen_qr'] }}" class="qr-img">
+                    <p class="product-name">{{ $label['product']->name }}</p>
+                    <p class="product-code">{{ $label['barcode'] }}</p>
+                    <p class="price">${{ number_format($label['product']->price, 2, ',', '.') }}</p>
+                    <img src="data:image/png;base64,{{ $label['barcode_image'] }}" class="barcode-img"><br>
+                    <p class="code-value">{{ $label['barcode'] }}</p>
+                    <img src="data:image/svg+xml;base64,{{ $label['qr_image'] }}" class="qr-img">
                 </div>
             </td>
             @endforeach

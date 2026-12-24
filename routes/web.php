@@ -91,10 +91,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('products/images/{image}', [\App\Http\Controllers\ProductImageController::class, 'destroy'])->name('products.images.destroy')->middleware('can:products.images.destroy');
     Route::post('products/images/{image}/set-primary', [\App\Http\Controllers\ProductImageController::class, 'setPrimary'])->name('products.images.set-primary')->middleware('can:products.images.set-primary');
     Route::post('products/{product}/images/order', [\App\Http\Controllers\ProductImageController::class, 'updateOrder'])->name('products.images.order')->middleware('can:products.images.order');
-    Route::get('products/{product}/barcode', [\App\Http\Controllers\CodigoController::class, 'generarCodigoBarras'])->name('products.barcode')->middleware('can:products.barcode');
-    Route::get('products/{product}/qr', [\App\Http\Controllers\CodigoController::class, 'generarCodigoQR'])->name('products.qr')->middleware('can:products.qr');
-    Route::get('products/{product}/codes', [\App\Http\Controllers\CodigoController::class, 'generarCodigos'])->name('products.codes')->middleware('can:products.codes');
-    Route::post('products/print-labels', [\App\Http\Controllers\CodigoController::class, 'imprimirEtiquetas'])->name('products.print-labels')->middleware('can:products.print-labels');
+    Route::get('products/{product}/barcode', [\App\Http\Controllers\CodeController::class, 'generateBarcode'])->name('products.barcode')->middleware('can:products.barcode');
+    Route::get('products/{product}/qr', [\App\Http\Controllers\CodeController::class, 'generateQrCode'])->name('products.qr')->middleware('can:products.qr');
+    Route::get('products/{product}/codes', [\App\Http\Controllers\CodeController::class, 'generateCodes'])->name('products.codes')->middleware('can:products.codes');
+    Route::post('products/print-labels', [\App\Http\Controllers\CodeController::class, 'printLabels'])->name('products.print-labels')->middleware('can:products.print-labels');
     Route::get('products/{product}/movements', [\App\Http\Controllers\MovimientoController::class, 'index'])->name('products.movements')->middleware('can:products.movements');
 
     // Suppliers
@@ -191,8 +191,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('products/{product}/stock-by-warehouse', [\App\Http\Controllers\ProductController::class, 'stockByWarehouse'])->name('products.stock-by-warehouse')->middleware('can:products.stock-by-warehouse');
 
     // Scanner
-    Route::get('scanner', [\App\Http\Controllers\CodigoController::class, 'scanner'])->name('scanner.index')->middleware('can:scanner.index');
-    Route::post('scanner/buscar', [\App\Http\Controllers\CodigoController::class, 'buscarPorCodigo'])->name('scanner.buscar')->middleware('can:scanner.buscar');
+    Route::get('scanner', [\App\Http\Controllers\CodeController::class, 'scanner'])->name('scanner.index')->middleware('can:scanner.index');
+    Route::post('scanner/buscar', [\App\Http\Controllers\CodeController::class, 'searchByCode'])->name('scanner.buscar')->middleware('can:scanner.buscar');
 
     // Ventas
     Route::get('sales', [\App\Http\Controllers\SaleController::class, 'index'])->name('sales.index')->middleware('can:ventas.index');

@@ -243,7 +243,6 @@ Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../
 | Qué | Detalle |
 |---|---|
 | **Presupuestos: numeración compartida** | El número sale de `max() + 1` entre todos los presupuestos (con los eliminados), con el punto de venta principal bloqueado |
-| **Entregas: campos en español** | El payload de `deliveries.store` usa `entregas`, `articulo_id`, `cantidad`, `fecha_entrega` y `observaciones`. Pendiente de la migración a inglés (ver [convenciones](../desarrollo/convenciones.md#migración-a-inglés-módulo-por-módulo)) |
 | **`delivery_mode` por línea se ignora** | `StoreSaleRequest` acepta `items.*.delivery_mode`, pero `SaleService` solo mira el `auto_delivery` de toda la venta |
 | **El crédito a favor es informativo** | Queda en el cliente y se ve en el estado de cuenta, pero no se descuenta solo en una venta futura |
 | **El cliente no ve su saldo** | El portal lista sus compras y estados, sin saldo ni crédito |

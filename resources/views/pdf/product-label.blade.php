@@ -47,14 +47,14 @@
 </head>
 <body>
     <p class="product-name">{{ $product->name }}</p>
-    <p class="product-sku">{{ $codigo_barras }}</p>
+    <p class="product-sku">{{ $barcode }}</p>
     <p class="price">${{ number_format($product->price, 2, ',', '.') }}</p>
 
     <p class="section-title">Código de Barras</p>
-    <img src="data:image/png;base64,{{ $imagen_barras }}" class="barcode-img">
-    <p class="code-value">{{ $codigo_barras }}</p>
+    <img src="data:image/png;base64,{{ $barcode_image }}" class="barcode-img">
+    <p class="code-value">{{ $barcode }}</p>
 
     <p class="section-title">Código QR</p>
-    <img src="data:image/svg+xml;base64,{{ $imagen_qr }}" class="qr-img">
+    <img src="data:image/svg+xml;base64,{{ $qr_image }}" class="qr-img">
 </body>
 </html>

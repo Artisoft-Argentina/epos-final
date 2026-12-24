@@ -300,7 +300,7 @@ export function useSaleForm({
     const change = data.auto_payment ? Math.max(0, round2(tendered - total)) : 0;
 
     // Códigos por los que se puede identificar un artículo, en el mismo orden
-    // que usa CodigoService para el lector.
+    // que usa CodeService para el lector.
     const codesOf = (p: Product): string[] =>
         [p.sku, p.barcode, p.ean, p.qr_code, p.supplier_code].filter(Boolean).map((c) => String(c).toLowerCase());
 
@@ -475,19 +475,19 @@ export function useSaleForm({
         }));
     };
 
-    const handleScanResult = async (codigo: string) => {
+    const handleScanResult = async (code: string) => {
         setIsScanning(false);
         try {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
             const response = await fetch('/scanner/buscar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken || '' },
-                body: JSON.stringify({ codigo }),
+                body: JSON.stringify({ code }),
             });
             if (response.ok) {
                 const result = await response.json();
-                if (result.articulo) {
-                    const found = products.find((p) => p.id === result.articulo.id);
+                if (result.product) {
+                    const found = products.find((p) => p.id === result.product.id);
                     if (found) addProduct(found);
                 }
             }

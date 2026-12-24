@@ -97,7 +97,7 @@ export default function Index({ products, filters, categories, brands, kpis }: P
         selectedIds.forEach((id) => {
             const input = document.createElement('input');
             input.type = 'hidden';
-            input.name = 'articulos[]';
+            input.name = 'products[]';
             input.value = id.toString();
             form.appendChild(input);
         });

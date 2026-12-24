@@ -66,8 +66,8 @@ function pay(Sale $sale, float $amount): \Illuminate\Testing\TestResponse
 function deliver(Sale $sale, int $quantity): \Illuminate\Testing\TestResponse
 {
     return test()->post(route('deliveries.store', $sale), [
-        'entregas' => [['articulo_id' => test()->product->id, 'cantidad' => $quantity, 'warehouse_id' => Warehouse::isDefault()->value('id')]],
-        'fecha_entrega' => now()->toDateString(),
+        'deliveries' => [['product_id' => test()->product->id, 'quantity' => $quantity, 'warehouse_id' => Warehouse::isDefault()->value('id')]],
+        'delivery_date' => now()->toDateString(),
     ]);
 }
 
@@ -199,8 +199,8 @@ it('VEN-2.5 no entrega más de lo vendido', function () {
     $sale = $this->createSale($this->seller, $this->customer, $this->product, 2, ['auto_delivery' => false]);
 
     $this->post(route('deliveries.store', $sale), [
-        'entregas' => [['articulo_id' => $this->product->id, 'cantidad' => 3, 'warehouse_id' => Warehouse::isDefault()->value('id')]],
-        'fecha_entrega' => now()->toDateString(),
+        'deliveries' => [['product_id' => $this->product->id, 'quantity' => 3, 'warehouse_id' => Warehouse::isDefault()->value('id')]],
+        'delivery_date' => now()->toDateString(),
     ])->assertSessionHas('error');
 
     expect($sale->deliveries()->where('status', Delivery::STATUS_DELIVERED)->count())->toBe(0)
@@ -222,8 +222,8 @@ it('VEN-2.8 entrega una parte y deja pendiente el resto', function () {
     $sale = $this->createSale($this->seller, $this->customer, $this->product, 3, ['auto_delivery' => false]);
 
     $this->post(route('deliveries.store', $sale), [
-        'entregas' => [['articulo_id' => $this->product->id, 'cantidad' => 2, 'warehouse_id' => Warehouse::isDefault()->value('id')]],
-        'fecha_entrega' => now()->toDateString(),
+        'deliveries' => [['product_id' => $this->product->id, 'quantity' => 2, 'warehouse_id' => Warehouse::isDefault()->value('id')]],
+        'delivery_date' => now()->toDateString(),
     ])->assertSessionHas('success');
 
     expect($this->stockOf($this->product))->toBe(8)
@@ -291,11 +291,11 @@ it('VEN-2.13 muestra al vendedor solo las entregas de sus ventas', function () {
     $this->createSale($buyer, $this->customer, $this->product, 1, ['sale_type' => 'ecommerce', 'point_of_sale_id' => $this->seller->point_of_sale_id]);
 
     $this->get(route('deliveries.index'))->assertInertia(fn (Assert $page) => $page
-        ->has('entregas.data', 1)
-        ->where('entregas.data.0.sale.id', $own->id));
+        ->has('deliveries.data', 1)
+        ->where('deliveries.data.0.sale.id', $own->id));
 
     $this->signIn('admin');
-    $this->get(route('deliveries.index'))->assertInertia(fn (Assert $page) => $page->has('entregas.data', 4));
+    $this->get(route('deliveries.index'))->assertInertia(fn (Assert $page) => $page->has('deliveries.data', 4));
 });
 
 it('VEN-2.14 no deja operar la entrega de una venta ajena', function (string $method, string $route, bool $onSale) {
@@ -303,7 +303,7 @@ it('VEN-2.14 no deja operar la entrega de una venta ajena', function (string $me
     $delivery = $sale->deliveries()->sole();
     $warehouseId = Warehouse::isDefault()->value('id');
     $data = match ($route) {
-        'deliveries.store' => ['entregas' => [['articulo_id' => $this->product->id, 'cantidad' => 1, 'warehouse_id' => $warehouseId]], 'fecha_entrega' => now()->toDateString()],
+        'deliveries.store' => ['deliveries' => [['product_id' => $this->product->id, 'quantity' => 1, 'warehouse_id' => $warehouseId]], 'delivery_date' => now()->toDateString()],
         'deliveries.mark-delivered', 'deliveries.update-warehouse' => ['warehouse_id' => $warehouseId],
         default => [],
     };
@@ -425,8 +425,8 @@ it('VEN-3.8 no entrega una venta cancelada', function () {
     $warehouseId = Warehouse::isDefault()->value('id');
 
     $this->post(route('deliveries.store', $sale), [
-        'entregas' => [['articulo_id' => $this->product->id, 'cantidad' => 1, 'warehouse_id' => $warehouseId]],
-        'fecha_entrega' => now()->toDateString(),
+        'deliveries' => [['product_id' => $this->product->id, 'quantity' => 1, 'warehouse_id' => $warehouseId]],
+        'delivery_date' => now()->toDateString(),
     ])->assertSessionHas('error');
     $this->post(route('deliveries.mark-delivered', $sale->deliveries()->sole()), ['warehouse_id' => $warehouseId])
         ->assertSessionHas('error');
