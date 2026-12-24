@@ -13,7 +13,7 @@ class SearchClientFunction
         // Buscar sin acentos para mayor flexibilidad
         $customers = Customer::where('business_name', 'like', "%{$query}%")
             ->orWhere('tax_id', 'like', "%{$query}%")
-            ->orWhereRaw('LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(business_name, "á", "a"), "é", "e"), "í", "i"), "ó", "o"), "ú", "u")) LIKE ?', ["%" . strtolower($query) . "%"])
+            ->orWhereRaw('LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(business_name, "á", "a"), "é", "e"), "í", "i"), "ó", "o"), "ú", "u")) LIKE ?', ['%'.strtolower($query).'%'])
             ->limit(5)
             ->get(['id', 'business_name', 'tax_id', 'email']);
 
@@ -26,11 +26,11 @@ class SearchClientFunction
 
         return [
             'success' => true,
-            'clientes' => $customers->map(fn($c) => [
-                'id'        => $c->id,
-                'nombre'    => $c->business_name,
+            'clientes' => $customers->map(fn ($c) => [
+                'id' => $c->id,
+                'nombre' => $c->business_name,
                 'documento' => $c->tax_id,
-                'email'     => $c->email,
+                'email' => $c->email,
             ])->toArray(),
         ];
     }

@@ -11,10 +11,10 @@ class TelegramBotService
 
     public function __construct(string $botType)
     {
-        $this->token = $botType === 'admin' 
+        $this->token = $botType === 'admin'
             ? config('telegram-agents.admin_token') ?? env('TELEGRAM_BOT_ADMIN_TOKEN', '')
             : config('telegram-agents.vendedor_token') ?? env('TELEGRAM_BOT_VENDEDOR_TOKEN', '');
-            
+
         if (empty($this->token)) {
             throw new \Exception("Telegram bot token not configured for {$botType}");
         }
@@ -64,11 +64,11 @@ class TelegramBotService
     private function makeRequest(string $method, array $params = []): array
     {
         $url = "https://api.telegram.org/bot{$this->token}/{$method}";
-        
+
         try {
             $response = Http::timeout(10)->post($url, $params);
-            
-            if (!$response->successful()) {
+
+            if (! $response->successful()) {
                 Log::error('Telegram API error', [
                     'method' => $method,
                     'response' => $response->body(),
@@ -81,7 +81,7 @@ class TelegramBotService
                 'method' => $method,
                 'error' => $e->getMessage(),
             ]);
-            
+
             return ['ok' => false, 'error' => $e->getMessage()];
         }
     }
