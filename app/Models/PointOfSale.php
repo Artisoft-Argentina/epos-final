@@ -22,7 +22,6 @@ class PointOfSale extends Model
         'name',
         'pos_number',
         'warehouse_id',
-        'voucher_letter_default',
         'next_invoice_number_a',
         'next_invoice_number_b',
         'next_invoice_number_c',
