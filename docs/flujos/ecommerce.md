@@ -102,6 +102,9 @@ Pasos en detalle (`CheckoutController@createPayment`), casos `TIE-03`, `TIE-07`,
    Lo que cuenta es lo que hay menos lo que ya reservan las entregas pendientes (de la tienda o del mostrador): dos
    compras seguidas del último artículo no pueden quedar las dos esperando entrega (`TIE-12`). Se libera si esa
    compra se anula o se entrega.
+   La verificación y la reserva ocurren **en la misma transacción** que crea la venta y sus entregas, con las filas
+   de stock del carrito bloqueadas: dos pagos que llegan en el mismo instante esperan su turno y el segundo ve lo que
+   el primero ya reservó (`TIE-23`).
 3. **Cliente:** el que el usuario tiene vinculado (`customers.user_id`). Si no tiene, se vincula el del local con
    su email o se crea uno con el nombre del usuario y condición "Consumidor Final" (`CLI-11`). "Mis compras" y
    el portal buscan al cliente por ese vínculo, no por el email.
@@ -191,7 +194,6 @@ flowchart LR
 
 | Qué | Detalle |
 |---|---|
-| **Reserva sin bloqueo** | La verificación de stock se hace antes de crear la venta y fuera de una transacción: dos pagos que llegan en el mismo instante todavía podrían pasar los dos. Se cubre el caso de compras seguidas (`TIE-12`) |
 | **Solo la confirmación por email** | Al cliente se le avisa de la compra, pero ni la empresa recibe un aviso de venta nueva ni hay emails de cambio de estado de la entrega |
 | **Sin reintento automático de la factura** | Si ARCA falla en la factura automática, hay que autorizarla a mano desde ventas |
 | **Colores sin vista previa** | Los colores se eligen por código y la tienda se ve recién al guardar |
