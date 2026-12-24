@@ -1,7 +1,7 @@
-import { cloneElement, isValidElement, type ReactElement, useState } from 'react';
-import { router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { router } from '@inertiajs/react';
+import { cloneElement, isValidElement, type ReactElement, useState } from 'react';
 
 type Method = 'patch' | 'put' | 'post' | 'delete';
 
@@ -49,9 +49,7 @@ export function ConfirmActionDialog({
 
     return (
         <>
-            {isValidElement(trigger)
-                ? cloneElement(trigger as ReactElement<{ onClick?: () => void }>, { onClick: () => setOpen(true) })
-                : null}
+            {isValidElement(trigger) ? cloneElement(trigger as ReactElement<{ onClick?: () => void }>, { onClick: () => setOpen(true) }) : null}
 
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent>
@@ -60,7 +58,9 @@ export function ConfirmActionDialog({
                         {description && <DialogDescription>{description}</DialogDescription>}
                     </DialogHeader>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setOpen(false)}>Volver</Button>
+                        <Button variant="outline" onClick={() => setOpen(false)}>
+                            Volver
+                        </Button>
                         <Button variant={confirmVariant} onClick={submit} disabled={processing}>
                             {processing ? processingLabel : confirmLabel}
                         </Button>
