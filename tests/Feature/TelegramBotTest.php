@@ -197,7 +197,7 @@ it('ADM-37 responde con un error si la IA falla a mitad de la conversación', fu
 
 it('ADM-37 ejecuta todas las herramientas y corta después de cinco vueltas', function () {
     $calls = fn (array $tools) => ['role' => 'assistant', 'content' => null, 'tool_calls' => array_map(
-        fn (string $name) => ['id' => "call-{$name}", 'type' => 'function', 'function' => ['name' => $name, 'arguments' => json_encode(['query' => 'Martillo', 'factura_id' => 'no-existe', 'cliente' => 'Ferretería', 'productos' => [['nombre' => 'Martillo']]])]],
+        fn (string $name) => ['id' => "call-{$name}", 'type' => 'function', 'function' => ['name' => $name, 'arguments' => json_encode(['query' => 'Martillo', 'factura_id' => '00000000-0000-0000-0000-000000000000', 'cliente' => 'Ferretería', 'productos' => [['nombre' => 'Martillo']]])]],
         $tools,
     )];
     $round = $calls(['search_product', 'authorize_invoice', 'create_and_send_invoice', 'inexistente']);
