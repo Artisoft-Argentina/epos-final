@@ -29,7 +29,8 @@ beforeEach(function () {
 
     $this->seed([RoleSeeder::class, SettingsSeeder::class]);
     Setting::first()->update(['tax_id' => '30710955057', 'tax_status' => 'Responsable Inscripto', 'afip_environment' => 'homologacion']);
-    $this->actingAs(User::factory()->create()->assignRole('superadmin'));
+    $this->admin = User::factory()->create()->assignRole('superadmin');
+    $this->actingAs($this->admin);
 
     // Credencial de ARCA ya obtenida: estos tests cubren la factura, no el login.
     Cache::put('afip_auth_wsfe', ['token' => 'TOKEN', 'sign' => 'SIGN']);
@@ -375,11 +376,11 @@ it('autoriza también desde el asistente de Telegram', function () {
     $sale = makeSale();
     $params = ['factura_id' => $sale->id, 'enviar_email' => false];
 
-    expect((new AuthorizeInvoiceFunction)->execute($params))->toMatchArray([
+    expect((new AuthorizeInvoiceFunction)->execute($params, $this->admin))->toMatchArray([
         'success' => true, 'numero' => 1, 'cae' => '75000000000000', 'vencimiento_cae' => '2026-12-25',
     ]);
 
     $this->arca->onRequest = 'reject';
-    $rejected = (new AuthorizeInvoiceFunction)->execute([...$params, 'factura_id' => makeSale()->id]);
+    $rejected = (new AuthorizeInvoiceFunction)->execute([...$params, 'factura_id' => makeSale()->id], $this->admin);
     expect($rejected['message'])->toContain('Fecha fuera de rango');
 });

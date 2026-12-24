@@ -58,10 +58,12 @@ it('el POS sabe que la empresa emite comprobante C', function (string $status, b
 })->with([['Monotributo', true], ['Responsable Inscripto', false]]);
 
 it('la venta creada desde Telegram lleva letra C', function () {
+    $this->product->priceLists()->attach($this->priceList->id, ['price' => 150, 'is_manual' => false]);
+
     $result = CreateSaleFunction::execute([
         'cliente_id' => $this->customer->id,
-        'items' => [['articulo_id' => $this->product->id, 'cantidad' => 1, 'precio' => 150]],
-    ], $this->user->id);
+        'items' => [['articulo_id' => $this->product->id, 'cantidad' => 1]],
+    ], $this->user);
 
     expect($result['success'])->toBeTrue($result['message'])
         ->and(Sale::find($result['factura_id']))->voucher_letter->toBe('C')->invoice_number->toBe(28);
