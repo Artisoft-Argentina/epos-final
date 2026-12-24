@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Activitylog\Models\Activity;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -335,4 +336,58 @@ it('ARC-09 subir certificados desde Empresa rechaza el vencido, el que no es cer
     $save(['cert_file' => $upload('cert.pem', $expired), 'key_file' => $upload('key.pem', $key)])->assertSessionHasErrors('cert_file');
 
     expect(File::exists(afipPath('cert.pem')))->toBeFalse();
+});
+
+it('ADM-30 registra el pedido de certificado sin la clave ni el pedido', function () {
+    $csr = requestCertificate();
+
+    $log = Activity::query()->where('description', 'afip_request_generated')->first();
+    $raw = json_encode(Activity::query()->get()->map->properties);
+
+    expect($log)->not->toBeNull()
+        ->and($log->log_name)->toBe('empresa')
+        ->and($log->causer_id)->toBe(auth()->id())
+        ->and($log->properties['environment'])->toBe('production')
+        ->and($log->properties['alias'])->toBe('epos')
+        ->and($raw)->not->toContain('PRIVATE KEY')->not->toContain('CERTIFICATE REQUEST')
+        ->and($raw)->not->toContain(trim(explode("\n", $csr)[1]));
+});
+
+it('ADM-31 registra el certificado instalado con el asistente sin su contenido', function () {
+    $certificate = issueCertificate(requestCertificate());
+
+    $this->post('/settings/afip/certificate', ['certificate' => $certificate])->assertSessionHasNoErrors();
+
+    $log = Activity::query()->where('description', 'afip_certificate_installed')->first();
+    $raw = json_encode($log->properties);
+
+    expect($log->causer_id)->toBe(auth()->id())
+        ->and($log->properties['method'])->toBe('wizard')
+        ->and($log->properties['alias'])->toBe('epos')
+        ->and($log->properties)->toHaveKey('expires_at')
+        ->and($raw)->not->toContain('PRIVATE KEY')->not->toContain('BEGIN CERTIFICATE');
+});
+
+it('ADM-31 registra el certificado cargado a mano sin certificado ni clave', function () {
+    $certificate = issueCertificate(requestCertificate());
+    $key = File::get(afipPath('pending_key.pem'));
+
+    $this->post('/settings/afip/upload', [
+        'cert_file' => UploadedFile::fake()->createWithContent('cert.pem', $certificate),
+        'key_file' => UploadedFile::fake()->createWithContent('key.pem', $key),
+    ])->assertSessionHasNoErrors();
+
+    $log = Activity::query()->where('description', 'afip_certificate_installed')->first();
+    $raw = json_encode($log->properties);
+
+    expect($log->properties['method'])->toBe('manual')
+        ->and($raw)->not->toContain('PRIVATE KEY')->not->toContain('BEGIN CERTIFICATE');
+});
+
+it('ADM-31 no registra nada si el certificado se rechaza', function () {
+    requestCertificate();
+
+    $this->post('/settings/afip/certificate', ['certificate' => 'x'])->assertSessionHasErrors('certificate');
+
+    expect(Activity::query()->where('description', 'afip_certificate_installed')->exists())->toBeFalse();
 });

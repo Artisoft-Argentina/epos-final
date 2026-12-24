@@ -129,7 +129,7 @@ Debajo, **solo si el usuario tiene un cliente vinculado** (`VEN-4.6b`, un vended
 
 `GET /activity-log` (`ADM-09`, `ADM-25`): las últimas acciones (20 por página, primero la más reciente) con **quién**, **qué hizo**, **sobre qué** y **qué cambió** (campo, valor anterior y nuevo), de `spatie/laravel-activitylog`. Se filtra por módulo y por usuario.
 
-**Qué se registra** (`ADM-20` a `ADM-24`), siempre solo los campos que cambiaron y sin dejar registro si no cambió nada:
+**Qué se registra** (`ADM-20` a `ADM-24`, `ADM-30` y `ADM-31`), siempre solo los campos que cambiaron y sin dejar registro si no cambió nada:
 
 | Módulo | Qué | Detalle |
 |---|---|---|
@@ -140,6 +140,7 @@ Debajo, **solo si el usuario tiene un cliente vinculado** (`VEN-4.6b`, un vended
 | Usuarios | Alta, edición, baja, cambio de rol y de contraseña | **Nunca** se guarda la contraseña ni el token de sesión: del cambio de contraseña solo queda que ocurrió |
 | Roles | Alta, renombre, baja y permisos agregados o quitados | |
 | Empresa | Datos de la empresa | De las claves de MercadoPago solo queda que se cambiaron, nunca su valor |
+| Empresa | Certificado de ARCA: pedido generado e instalado (con el asistente o a mano) | Solo quién, cuándo, ambiente, alias y vencimiento; **nunca** el certificado, la clave ni el pedido. Un certificado rechazado no deja registro |
 
 El stock ya tiene su propio libro (`stock_movements`) y no se duplica acá. Una acción sin usuario (tarea programada, aviso de MercadoPago) figura como "Sistema".
 

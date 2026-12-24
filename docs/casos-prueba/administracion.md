@@ -31,3 +31,5 @@
 | ADM-27 | Alta | Vendedor | Ver su inicio | Muestra lo que vendió este mes (total y cantidad, sin las canceladas), lo que le falta cobrar y sus entregas pendientes; solo de sus ventas, no las de otro vendedor | user.dashboard | Feature |
 | ADM-28 | Media | Vendedor | Ver sus últimas ventas en el inicio | Lista sus 5 últimas ventas, la cancelada marcada como tal, sin ventas de otros vendedores | user.dashboard | Feature |
 | ADM-29 | Media | Vendedor | Entrar a su inicio sin ser cliente | Ve sus ventas y no aparece el aviso de cliente vinculado ni el bloque de compras | user.dashboard | Navegador |
+| ADM-30 | Crítica | Administrador | Generar el pedido de certificado de ARCA | Queda registrado quién lo pidió, el ambiente y el alias, **sin** la clave ni el contenido del pedido | afip.csr.store | Feature |
+| ADM-31 | Crítica | Administrador | Instalar el certificado de ARCA, con el asistente o cargando certificado y clave a mano | Queda registrado quién lo instaló, cómo (asistente o a mano), el alias y el vencimiento, **sin** el certificado ni la clave; si se rechaza no queda registro | afip.certificate.store, afip.upload | Feature |
