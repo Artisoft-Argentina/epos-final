@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\GenerateAfipCsrRequest;
 use App\Http\Requests\Settings\InstallAfipCertificateRequest;
 use App\Models\Setting;
+use App\Services\ActivityRecorder;
 use App\Services\Afip\AfipWebService;
 use App\Services\Afip\CertificateService;
 use Illuminate\Http\RedirectResponse;
@@ -184,6 +185,12 @@ class AfipController extends Controller
             Arr::only($request->validated(), ['environment', 'tax_id', 'holder_tax_id', 'business_name', 'alias'])
         ));
 
+        ActivityRecorder::record('empresa', 'afip_request_generated', null, [
+            'label' => 'Certificado de ARCA',
+            'environment' => $request->validated('environment'),
+            'alias' => $request->validated('alias'),
+        ]);
+
         return back()->with('success', 'Pedido de certificado generado');
     }
 
@@ -204,6 +211,8 @@ class AfipController extends Controller
     {
         $this->reportingErrorsOn('certificate', fn () => $this->certificates->installCertificate($request->certificate()));
 
+        $this->recordInstalled('wizard');
+
         return back()->with('success', 'Certificado instalado correctamente');
     }
 
@@ -219,7 +228,22 @@ class AfipController extends Controller
             $request->file('key_file')->get()
         ));
 
+        $this->recordInstalled('manual');
+
         return back()->with('success', 'Certificados subidos correctamente');
+    }
+
+    /** Deja constancia de la instalación: nunca el certificado ni la clave, solo sus datos públicos. */
+    private function recordInstalled(string $method): void
+    {
+        $certificate = $this->certificates->current();
+
+        ActivityRecorder::record('empresa', 'afip_certificate_installed', null, [
+            'label' => 'Certificado de ARCA',
+            'method' => $method,
+            'alias' => $certificate['alias'] ?? null,
+            'expires_at' => $certificate['expires_at'] ?? null,
+        ]);
     }
 
     /** Muestra como error del campo lo que rechaza el servicio de certificados. */

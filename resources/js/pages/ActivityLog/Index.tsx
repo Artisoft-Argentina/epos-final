@@ -53,6 +53,8 @@ const ACTIONS: Record<string, string> = {
     renamed: 'Renombró el rol',
     merged: 'Unió clientes en',
     mercadopago_changed: 'Cambió la configuración de',
+    afip_request_generated: 'Generó el pedido de certificado de',
+    afip_certificate_installed: 'Instaló el certificado de',
 };
 
 const ENTITIES: Record<string, string> = {
