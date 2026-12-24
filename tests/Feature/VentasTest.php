@@ -327,7 +327,7 @@ it('VEN-2.14 no deja operar la entrega de una venta ajena', function (string $me
 it('deja al vendedor entregar la venta que convirtió de un presupuesto', function () {
     $this->post(route('quotes.store'), [
         'customer_id' => $this->customer->id,
-        'articulos' => [['articulo_id' => $this->product->id, 'cantidad' => 3, 'precio' => 1500]],
+        'products' => [['product_id' => $this->product->id, 'quantity' => 3, 'price' => 1500]],
     ])->assertSessionHasNoErrors();
     $this->post(route('quotes.convert-to-sale', Quote::query()->sole()));
 

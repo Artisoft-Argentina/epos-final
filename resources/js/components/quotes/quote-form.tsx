@@ -7,13 +7,13 @@ import { useForm } from '@inertiajs/react';
 import { Plus, Save, Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 
-export interface Cliente {
+export interface Customer {
     id: string;
     business_name: string;
     fantasy_name?: string | null;
 }
 
-export interface Articulo {
+export interface Product {
     id: string;
     name: string;
     sku: string;
@@ -23,89 +23,89 @@ export interface Articulo {
 }
 
 interface Props {
-    clientes: Cliente[];
-    articulos: Articulo[];
+    customers: Customer[];
+    products: Product[];
     initialCustomerId?: string;
-    initialItems?: ArticuloPresupuesto[];
+    initialItems?: QuoteItem[];
     submitUrl: string;
     method: 'post' | 'put';
 }
 
-export interface ArticuloPresupuesto {
-    articulo_id: string;
-    cantidad: number;
-    precio: number;
+export interface QuoteItem {
+    product_id: string;
+    quantity: number;
+    price: number;
 }
 
-export default function QuoteForm({ clientes, articulos, initialCustomerId = '', initialItems = [], submitUrl, method }: Props) {
-    const [articulosPresupuesto, setArticulosPresupuesto] = useState<ArticuloPresupuesto[]>(initialItems);
+export default function QuoteForm({ customers, products, initialCustomerId = '', initialItems = [], submitUrl, method }: Props) {
+    const [quoteItems, setQuoteItems] = useState<QuoteItem[]>(initialItems);
     const [searchTerm, setSearchTerm] = useState('');
-    const [filteredArticulos, setFilteredArticulos] = useState<Articulo[]>([]);
+    const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
     const [showDropdown, setShowDropdown] = useState(false);
     const searchInputRef = useRef<HTMLInputElement>(null);
 
     const { data, setData, post, put, processing, errors } = useForm({
         customer_id: initialCustomerId,
-        articulos: initialItems,
-        total: initialItems.reduce((sum, item) => sum + item.cantidad * item.precio, 0),
+        products: initialItems,
+        total: initialItems.reduce((sum, item) => sum + item.quantity * item.price, 0),
     });
 
-    const addArticulo = () => {
-        setArticulosPresupuesto([...articulosPresupuesto, { articulo_id: '', cantidad: 1, precio: 0 }]);
+    const addItem = () => {
+        setQuoteItems([...quoteItems, { product_id: '', quantity: 1, price: 0 }]);
     };
 
-    const removeArticulo = (index: number) => {
-        const newItems = articulosPresupuesto.filter((_, i) => i !== index);
-        setArticulosPresupuesto(newItems);
+    const removeItem = (index: number) => {
+        const newItems = quoteItems.filter((_, i) => i !== index);
+        setQuoteItems(newItems);
         updateTotal(newItems);
     };
 
-    const updateArticulo = (index: number, field: keyof ArticuloPresupuesto, value: string | number) => {
-        const newItems = [...articulosPresupuesto];
+    const updateItem = (index: number, field: keyof QuoteItem, value: string | number) => {
+        const newItems = [...quoteItems];
         newItems[index] = { ...newItems[index], [field]: value };
 
-        if (field === 'articulo_id') {
-            const articulo = articulos.find((a) => a.id.toString() === value);
-            if (articulo) {
-                newItems[index].precio = Number(articulo.price);
+        if (field === 'product_id') {
+            const product = products.find((a) => a.id.toString() === value);
+            if (product) {
+                newItems[index].price = Number(product.price);
             }
         }
 
-        setArticulosPresupuesto(newItems);
+        setQuoteItems(newItems);
         updateTotal(newItems);
     };
 
-    const updateTotal = (items: ArticuloPresupuesto[]) => {
-        const total = items.reduce((sum, item) => sum + item.cantidad * item.precio, 0);
+    const updateTotal = (items: QuoteItem[]) => {
+        const total = items.reduce((sum, item) => sum + item.quantity * item.price, 0);
         setData('total', total);
-        setData('articulos', items);
+        setData('products', items);
     };
 
-    const calcularSubtotal = (item: ArticuloPresupuesto) => {
-        return item.cantidad * item.precio;
+    const calculateSubtotal = (item: QuoteItem) => {
+        return item.quantity * item.price;
     };
 
     const handleSearch = (value: string) => {
         setSearchTerm(value);
         if (value.length > 0) {
-            const filtered = articulos.filter(
-                (articulo) => articulo.name.toLowerCase().includes(value.toLowerCase()) || articulo.sku.toLowerCase().includes(value.toLowerCase()),
+            const filtered = products.filter(
+                (product) => product.name.toLowerCase().includes(value.toLowerCase()) || product.sku.toLowerCase().includes(value.toLowerCase()),
             );
-            setFilteredArticulos(filtered);
+            setFilteredProducts(filtered);
             setShowDropdown(true);
         } else {
             setShowDropdown(false);
         }
     };
 
-    const addArticuloFromSearch = (articulo: Articulo) => {
-        const newItem: ArticuloPresupuesto = {
-            articulo_id: articulo.id.toString(),
-            cantidad: 1,
-            precio: Number(articulo.price),
+    const addProductFromSearch = (product: Product) => {
+        const newItem: QuoteItem = {
+            product_id: product.id.toString(),
+            quantity: 1,
+            price: Number(product.price),
         };
-        const newItems = [...articulosPresupuesto, newItem];
-        setArticulosPresupuesto(newItems);
+        const newItems = [...quoteItems, newItem];
+        setQuoteItems(newItems);
         updateTotal(newItems);
         setSearchTerm('');
         setShowDropdown(false);
@@ -134,9 +134,9 @@ export default function QuoteForm({ clientes, articulos, initialCustomerId = '',
                                 <SelectValue placeholder="Seleccionar cliente" />
                             </SelectTrigger>
                             <SelectContent>
-                                {clientes.map((cliente) => (
-                                    <SelectItem key={cliente.id} value={cliente.id.toString()}>
-                                        {cliente.fantasy_name || cliente.business_name}
+                                {customers.map((customer) => (
+                                    <SelectItem key={customer.id} value={customer.id.toString()}>
+                                        {customer.fantasy_name || customer.business_name}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -151,7 +151,7 @@ export default function QuoteForm({ clientes, articulos, initialCustomerId = '',
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <CardTitle>Artículos</CardTitle>
-                        <Button type="button" onClick={addArticulo} variant="outline">
+                        <Button type="button" onClick={addItem} variant="outline">
                             <Plus className="mr-2 h-4 w-4" />
                             Agregar Línea
                         </Button>
@@ -166,19 +166,19 @@ export default function QuoteForm({ clientes, articulos, initialCustomerId = '',
                             onChange={(e) => handleSearch(e.target.value)}
                             className="mt-1"
                         />
-                        {showDropdown && filteredArticulos.length > 0 && (
+                        {showDropdown && filteredProducts.length > 0 && (
                             <div className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
-                                {filteredArticulos.map((articulo) => (
+                                {filteredProducts.map((product) => (
                                     <button
-                                        key={articulo.id}
+                                        key={product.id}
                                         type="button"
                                         className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-gray-900 hover:bg-gray-50 dark:text-white dark:hover:bg-gray-700"
-                                        onClick={() => addArticuloFromSearch(articulo)}
+                                        onClick={() => addProductFromSearch(product)}
                                     >
                                         <span>
-                                            {articulo.sku} - {articulo.name}
+                                            {product.sku} - {product.name}
                                         </span>
-                                        <span className="text-sm text-gray-500">${Number(articulo.price).toFixed(2)}</span>
+                                        <span className="text-sm text-gray-500">${Number(product.price).toFixed(2)}</span>
                                     </button>
                                 ))}
                             </div>
@@ -187,26 +187,26 @@ export default function QuoteForm({ clientes, articulos, initialCustomerId = '',
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-4">
-                        {articulosPresupuesto.map((item, index) => (
+                        {quoteItems.map((item, index) => (
                             <div key={index} className="grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-7">
                                 <div>
                                     <Label>Código</Label>
                                     <Input
-                                        value={item.articulo_id ? articulos.find((a) => a.id.toString() === item.articulo_id)?.sku || '' : ''}
+                                        value={item.product_id ? products.find((a) => a.id.toString() === item.product_id)?.sku || '' : ''}
                                         readOnly
                                         className="bg-gray-50"
                                     />
                                 </div>
                                 <div className="md:col-span-2">
                                     <Label>Artículo</Label>
-                                    <Select value={item.articulo_id} onValueChange={(value) => updateArticulo(index, 'articulo_id', value)}>
+                                    <Select value={item.product_id} onValueChange={(value) => updateItem(index, 'product_id', value)}>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Seleccionar artículo" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {articulos.map((articulo) => (
-                                                <SelectItem key={articulo.id} value={articulo.id.toString()}>
-                                                    {articulo.sku} - {articulo.name}
+                                            {products.map((product) => (
+                                                <SelectItem key={product.id} value={product.id.toString()}>
+                                                    {product.sku} - {product.name}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -215,10 +215,10 @@ export default function QuoteForm({ clientes, articulos, initialCustomerId = '',
                                 <div className="max-w-20">
                                     <Label>Cant.</Label>
                                     <Input
-                                        id={`cantidad-${index}`}
+                                        id={`quantity-${index}`}
                                         type="number"
-                                        value={item.cantidad}
-                                        onChange={(e) => updateArticulo(index, 'cantidad', Number.parseInt(e.target.value) || 0)}
+                                        value={item.quantity}
+                                        onChange={(e) => updateItem(index, 'quantity', Number.parseInt(e.target.value) || 0)}
                                         min="1"
                                         className="text-center"
                                     />
@@ -228,16 +228,16 @@ export default function QuoteForm({ clientes, articulos, initialCustomerId = '',
                                     <Input
                                         type="number"
                                         step="0.01"
-                                        value={item.precio}
-                                        onChange={(e) => updateArticulo(index, 'precio', Number.parseFloat(e.target.value) || 0)}
+                                        value={item.price}
+                                        onChange={(e) => updateItem(index, 'price', Number.parseFloat(e.target.value) || 0)}
                                     />
                                 </div>
                                 <div>
                                     <Label>Subtotal</Label>
-                                    <Input value={`$${calcularSubtotal(item).toFixed(2)}`} readOnly className="bg-gray-50" />
+                                    <Input value={`$${calculateSubtotal(item).toFixed(2)}`} readOnly className="bg-gray-50" />
                                 </div>
                                 <div className="flex items-end">
-                                    <Button type="button" variant="outline" size="sm" onClick={() => removeArticulo(index)}>
+                                    <Button type="button" variant="outline" size="sm" onClick={() => removeItem(index)}>
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
                                 </div>
@@ -253,7 +253,7 @@ export default function QuoteForm({ clientes, articulos, initialCustomerId = '',
 
             {/* Botones */}
             <div className="flex gap-3">
-                <Button type="submit" disabled={processing || articulosPresupuesto.length === 0}>
+                <Button type="submit" disabled={processing || quoteItems.length === 0}>
                     <Save className="mr-2 h-4 w-4" />
                     {processing ? 'Procesando...' : 'Guardar Presupuesto'}
                 </Button>

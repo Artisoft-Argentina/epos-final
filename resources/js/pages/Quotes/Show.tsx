@@ -5,7 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Pencil } from 'lucide-react';
 
-interface Presupuesto {
+interface Quote {
     id: string;
     quote_number: number;
     sale_id?: string | null;
@@ -32,25 +32,25 @@ interface Presupuesto {
 }
 
 interface Props {
-    presupuesto: Presupuesto;
+    quote: Quote;
 }
 
-export default function Show({ presupuesto }: Props) {
+export default function Show({ quote }: Props) {
     const { can } = usePermission();
 
     return (
         <AppLayout>
-            <Head title={`Presupuesto #${presupuesto.quote_number}`} />
+            <Head title={`Presupuesto #${quote.quote_number}`} />
 
             <div className="p-6">
                 <div className="mb-6 flex items-center justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold">Presupuesto #{presupuesto.quote_number}</h1>
+                        <h1 className="text-2xl font-bold">Presupuesto #{quote.quote_number}</h1>
                         <p className="text-gray-600">Detalles del presupuesto</p>
                     </div>
                     <div className="flex gap-2">
-                        {can('presupuestos.edit') && !presupuesto.sale_id && (
-                            <Link href={route('quotes.edit', presupuesto.id)}>
+                        {can('presupuestos.edit') && !quote.sale_id && (
+                            <Link href={route('quotes.edit', quote.id)}>
                                 <Button variant="outline">
                                     <Pencil className="mr-2 h-4 w-4" />
                                     Editar
@@ -74,15 +74,15 @@ export default function Show({ presupuesto }: Props) {
                         <CardContent className="space-y-4">
                             <div>
                                 <label className="text-sm font-medium text-gray-500">Cliente</label>
-                                <p className="text-sm">{presupuesto.customer.fantasy_name || presupuesto.customer.business_name}</p>
+                                <p className="text-sm">{quote.customer.fantasy_name || quote.customer.business_name}</p>
                             </div>
                             <div>
                                 <label className="text-sm font-medium text-gray-500">Vendedor</label>
-                                <p className="text-sm">{presupuesto.user.name}</p>
+                                <p className="text-sm">{quote.user.name}</p>
                             </div>
                             <div>
                                 <label className="text-sm font-medium text-gray-500">Fecha</label>
-                                <p className="text-sm">{new Date(presupuesto.date).toLocaleDateString()}</p>
+                                <p className="text-sm">{new Date(quote.date).toLocaleDateString()}</p>
                             </div>
                         </CardContent>
                     </Card>
@@ -94,11 +94,11 @@ export default function Show({ presupuesto }: Props) {
                         <CardContent className="space-y-4">
                             <div>
                                 <label className="text-sm font-medium text-gray-500">Subtotal</label>
-                                <p className="text-sm">${Number(presupuesto.subtotal).toFixed(2)}</p>
+                                <p className="text-sm">${Number(quote.subtotal).toFixed(2)}</p>
                             </div>
                             <div>
                                 <label className="text-sm font-medium text-gray-500">Total</label>
-                                <p className="text-lg font-bold">${Number(presupuesto.total).toFixed(2)}</p>
+                                <p className="text-lg font-bold">${Number(quote.total).toFixed(2)}</p>
                             </div>
                         </CardContent>
                     </Card>
@@ -108,7 +108,7 @@ export default function Show({ presupuesto }: Props) {
                     <CardHeader>
                         <CardTitle>Artículos</CardTitle>
                         <CardDescription>
-                            {presupuesto.products.length} artículo{presupuesto.products.length !== 1 ? 's' : ''}
+                            {quote.products.length} artículo{quote.products.length !== 1 ? 's' : ''}
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -124,7 +124,7 @@ export default function Show({ presupuesto }: Props) {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {presupuesto.products.map((p) => (
+                                    {quote.products.map((p) => (
                                         <tr key={p.id} className="border-b">
                                             <td className="p-2 font-mono text-sm">{p.sku}</td>
                                             <td className="p-2 font-medium">{p.name}</td>

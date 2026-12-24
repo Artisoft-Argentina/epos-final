@@ -55,7 +55,7 @@ it('PRE-1.11 edita un presupuesto desde la lista y actualiza su total', function
         ->click('[aria-label="Editar"]')
         ->assertPathIs("/quotes/{$quote->id}/edit")
         ->assertSee('Editar Presupuesto #1')
-        ->fill('cantidad-0', '3')
+        ->fill('quantity-0', '3')
         ->press('[type="submit"]')
         ->assertPathIs('/quotes');
 
