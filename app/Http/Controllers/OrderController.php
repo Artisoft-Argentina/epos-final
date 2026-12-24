@@ -8,6 +8,7 @@ use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Warehouse;
+use App\Services\ActivityRecorder;
 use App\Services\MovimientoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -88,6 +89,7 @@ class OrderController extends Controller
         }
 
         $order->update(['subtotal' => $subtotal, 'total' => $subtotal]);
+        $this->recordActivity('created', $order);
 
         return redirect()->route('orders.index')->with('success', 'Orden creada exitosamente');
     }
@@ -161,6 +163,7 @@ class OrderController extends Controller
         }
 
         $order->update(['subtotal' => $subtotal, 'total' => $subtotal]);
+        $this->recordActivity('updated', $order);
 
         return redirect()->route('orders.show', $order)->with('success', 'Orden actualizada exitosamente');
     }
@@ -172,6 +175,7 @@ class OrderController extends Controller
         }
 
         $order->delete();
+        $this->recordActivity('deleted', $order);
 
         return redirect()->route('orders.index')->with('success', 'Orden eliminada exitosamente');
     }
@@ -209,11 +213,20 @@ class OrderController extends Controller
                 }
 
                 $order->update(['converted_to_inventory' => true]);
+                $this->recordActivity('received', $order);
             });
         } catch (RuntimeException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
 
         return redirect()->back()->with('success', 'Orden convertida a inventario exitosamente');
+    }
+
+    /** Deja constancia de quién hizo qué con la orden; los renglones no se guardan. */
+    private function recordActivity(string $action, Order $order): void
+    {
+        ActivityRecorder::record('compras', $action, $order, [
+            'label' => str_pad((string) $order->pos_number, 4, '0', STR_PAD_LEFT).'-'.str_pad((string) $order->order_number, 8, '0', STR_PAD_LEFT),
+        ]);
     }
 }

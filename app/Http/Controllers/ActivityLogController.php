@@ -21,6 +21,9 @@ class ActivityLogController extends Controller
         'usuarios' => 'Usuarios',
         'roles' => 'Roles',
         'empresa' => 'Empresa',
+        'compras' => 'Compras',
+        'transferencias' => 'Transferencias',
+        'entregas' => 'Entregas',
     ];
 
     public function index(Request $request)

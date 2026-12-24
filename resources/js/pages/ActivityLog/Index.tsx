@@ -55,6 +55,10 @@ const ACTIONS: Record<string, string> = {
     mercadopago_changed: 'Cambió la configuración de',
     afip_request_generated: 'Generó el pedido de certificado de',
     afip_certificate_installed: 'Instaló el certificado de',
+    received: 'Recibió',
+    dispatched: 'Despachó',
+    cancelled: 'Canceló',
+    delivered: 'Completó la entrega de',
 };
 
 const ENTITIES: Record<string, string> = {
@@ -69,6 +73,9 @@ const ENTITIES: Record<string, string> = {
     usuarios: 'el usuario',
     roles: '',
     empresa: 'la empresa',
+    compras: 'la orden de compra',
+    transferencias: 'la transferencia',
+    entregas: 'la entrega de la venta',
 };
 
 const FIELDS: Record<string, string> = {

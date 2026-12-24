@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Delivery;
 use App\Models\Sale;
 use App\Models\Warehouse;
+use App\Services\ActivityRecorder;
 use App\Services\DeliveryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -110,6 +111,11 @@ class DeliveryController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
+        ActivityRecorder::record('entregas', 'created', $sale, [
+            'label' => $this->saleNumber($sale),
+            'items' => count($request->deliveries),
+        ]);
+
         return redirect()->route('sales.index')->with('success', 'Entrega registrada y stock descontado exitosamente');
     }
 
@@ -141,6 +147,8 @@ class DeliveryController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
+        $this->recordActivity('delivered', $delivery);
+
         return back()->with('success', 'Entrega marcada como completada');
     }
 
@@ -153,6 +161,7 @@ class DeliveryController extends Controller
         }
 
         $delivery->update(['status' => Delivery::STATUS_CANCELLED]);
+        $this->recordActivity('cancelled', $delivery);
 
         return back()->with('success', 'Entrega cancelada');
     }
@@ -176,7 +185,22 @@ class DeliveryController extends Controller
         $this->ensureSaleVisible($delivery->sale);
 
         $this->deliveryService->delete($delivery);
+        $this->recordActivity('deleted', $delivery);
 
         return back()->with('success', 'Entrega eliminada exitosamente');
+    }
+
+    private function saleNumber(?Sale $sale): string
+    {
+        return $sale ? $sale->pos_number.'-'.$sale->invoice_number : '';
+    }
+
+    private function recordActivity(string $action, Delivery $delivery): void
+    {
+        ActivityRecorder::record('entregas', $action, $delivery, [
+            'label' => $this->saleNumber($delivery->sale),
+            'sale' => $this->saleNumber($delivery->sale),
+            'quantity' => $delivery->quantity,
+        ]);
     }
 }
