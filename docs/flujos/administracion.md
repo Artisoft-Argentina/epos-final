@@ -90,6 +90,8 @@ La condición IVA de la empresa decide si factura `C` (monotributo o exento) o `
 | `is_default` | **Uno solo**: marcar uno desmarca al anterior |
 | `active` | Solo los activos se ofrecen en ventas y en los formularios |
 
+El punto de venta **no guarda una letra por defecto**: la letra de cada comprobante sale de la condición IVA de la empresa y del cliente ([ventas.md](ventas.md)). Si el formulario la manda, se ignora (`ADM-06`).
+
 - **Punto de venta activo** (`POST /puntos-venta/set-active`): el administrador elige con cuál vende; se guarda
   en su sesión. Si no elige, se usa el predeterminado. **El vendedor siempre usa el suyo**, el de su usuario.
 - **El predeterminado no se desmarca ni se desactiva** (`ADM-06`): para cambiarlo se marca otro. Siempre hay uno.

@@ -30,7 +30,6 @@ class InitSeeder extends Seeder
                 'name'                   => 'Principal',
                 'pos_number'             => 1,
                 'warehouse_id'           => $warehouse->id,
-                'voucher_letter_default' => 'B',
                 'is_default'             => true,
                 'active'                 => true,
             ]);

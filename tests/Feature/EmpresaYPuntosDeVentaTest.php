@@ -231,13 +231,15 @@ it('ADM-05 la empresa ya no guarda contadores de numeración y no toca los del p
         ->and($pos->fresh()->only(array_keys($before)))->toBe($before);
 });
 
-it('ADM-06 el punto de venta no pide ni guarda una letra por defecto: la letra sale de la condición IVA', function () {
+it('ADM-06 el punto de venta no tiene letra por defecto: se crea y se edita sin ese campo y lo que llegue se ignora', function () {
     $this->signIn('admin');
 
-    $this->post(route('puntos-venta.store'), posData(['voucher_letter_default' => 'C']))->assertSessionHasNoErrors();
-    $pos = PointOfSale::where('pos_number', 7)->first();
-    expect($pos->voucher_letter_default)->toBe('B');
+    expect(Schema::hasColumn('points_of_sale', 'voucher_letter_default'))->toBeFalse();
 
-    $this->put(route('puntos-venta.update', $pos), posData(['voucher_letter_default' => 'A']))->assertSessionHasNoErrors();
-    expect($pos->fresh()->voucher_letter_default)->toBe('B');
+    $this->post(route('puntos-venta.store'), posData())->assertSessionHasNoErrors();
+    $pos = PointOfSale::where('pos_number', 7)->first();
+    expect($pos)->not->toBeNull();
+
+    $this->put(route('puntos-venta.update', $pos), posData(['name' => 'Sucursal Norte', 'voucher_letter_default' => 'A']))->assertSessionHasNoErrors();
+    expect($pos->fresh()->name)->toBe('Sucursal Norte')->and($pos->fresh()->getAttributes())->not->toHaveKey('voucher_letter_default');
 });
