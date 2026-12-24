@@ -317,6 +317,38 @@ it('TIE-12 libera lo reservado cuando la compra se anula o se entrega', function
     expect(Sale::count())->toBe(2);
 });
 
+it('TIE-23 verifica el stock dentro de la misma transacción que crea la venta y reserva la entrega', function () {
+    fakeMercadoPago('approved');
+    stockUp(2);
+    fillCart(quantity: 2);
+
+    $baseline = \Illuminate\Support\Facades\DB::transactionLevel();
+    $levels = [];
+    \Illuminate\Support\Facades\DB::listen(function ($query) use (&$levels) {
+        if (str_starts_with($query->sql, 'select "quantity" from "stocks"') || str_contains($query->sql, 'sum("quantity") as aggregate from "deliveries"')) {
+            $levels[] = \Illuminate\Support\Facades\DB::transactionLevel();
+        }
+    });
+
+    $this->post('/checkout/payment', $this->payload)->assertRedirect(route('checkout.success', ['payment_id' => 987]));
+
+    expect($levels)->not->toBeEmpty()
+        ->and(collect($levels)->every(fn (int $level) => $level > $baseline))->toBeTrue()
+        ->and(Delivery::sole()->status)->toBe(Delivery::STATUS_PENDING);
+});
+
+it('TIE-23 si el stock no alcanza al verificarlo con el bloqueo, no crea la venta ni cobra', function () {
+    fakeMercadoPago('approved');
+    stockUp(1);
+    fillCart(quantity: 2);
+
+    $this->post('/checkout/payment', $this->payload)
+        ->assertRedirect(route('cart.index'))
+        ->assertSessionHas('error', fn (string $message) => str_contains($message, 'Martillo'));
+
+    expect(Sale::count())->toBe(0)->and(Cart::count())->toBe(1);
+});
+
 /**
  * Hace que MercadoPago responda a la consulta del pago con los datos indicados (o con un error HTTP, o 0 para cortar
  * la conexión). Devuelve un contador con las consultas recibidas.

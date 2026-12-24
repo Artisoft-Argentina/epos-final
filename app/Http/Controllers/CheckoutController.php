@@ -78,12 +78,6 @@ class CheckoutController extends Controller
         }
 
         $setting = Setting::first();
-        $outOfStock = $this->firstOutOfStock($cartItems, $setting?->default_ecommerce_warehouse_id);
-
-        if ($outOfStock) {
-            return redirect()->route('cart.index')
-                ->with('error', "No hay stock suficiente de «{$outOfStock->product->name}». Ajustá la cantidad para seguir.");
-        }
 
         try {
             $this->configureMercadoPago();
@@ -92,17 +86,36 @@ class CheckoutController extends Controller
 
             $customer = $this->customerLinks->linkOrCreateFor($user);
 
-            $sale = $this->saleService->create([
-                'customer_id' => $customer->id,
-                'sale_type' => SaleType::Ecommerce->value,
-                'point_of_sale_id' => $setting?->default_ecommerce_point_of_sale_id,
-                'warehouse_id' => $setting?->default_ecommerce_warehouse_id,
-                'items' => $cartItems->map(fn (Cart $item) => [
-                    'product_id' => $item->product_id,
-                    'quantity' => $item->quantity,
-                    'price' => $item->product->price,
-                ])->all(),
-            ], $user);
+            $result = DB::transaction(function () use ($cartItems, $setting, $customer, $user) {
+                $warehouseId = $setting?->default_ecommerce_warehouse_id ?? Warehouse::isDefault()->value('id');
+
+                $this->lockStockOf($cartItems, $warehouseId);
+
+                $outOfStock = $this->firstOutOfStock($cartItems, $warehouseId);
+
+                if ($outOfStock) {
+                    return $outOfStock;
+                }
+
+                return $this->saleService->create([
+                    'customer_id' => $customer->id,
+                    'sale_type' => SaleType::Ecommerce->value,
+                    'point_of_sale_id' => $setting?->default_ecommerce_point_of_sale_id,
+                    'warehouse_id' => $setting?->default_ecommerce_warehouse_id,
+                    'items' => $cartItems->map(fn (Cart $item) => [
+                        'product_id' => $item->product_id,
+                        'quantity' => $item->quantity,
+                        'price' => $item->product->price,
+                    ])->all(),
+                ], $user);
+            });
+
+            if ($result instanceof Cart) {
+                return redirect()->route('cart.index')
+                    ->with('error', "No hay stock suficiente de «{$result->product->name}». Ajustá la cantidad para seguir.");
+            }
+
+            $sale = $result;
         } catch (\Exception $e) {
             Log::error('Error al preparar el pago', ['message' => $e->getMessage(), 'user_id' => auth()->id()]);
 
@@ -166,11 +179,23 @@ class CheckoutController extends Controller
             : $this->waitForPayment($user, $createdPayment->id);
     }
 
-    /** El primer artículo del carrito que el almacén de la tienda no alcanza a cubrir, antes de cobrar. */
-    private function firstOutOfStock(Collection $cartItems, ?string $warehouseId): ?Cart
+    /**
+     * Bloquea las filas de stock del carrito, siempre en el mismo orden, hasta que termine la transacción: dos pagos
+     * simultáneos esperan su turno y el segundo ve la reserva (la entrega pendiente) que dejó el primero.
+     */
+    private function lockStockOf(Collection $cartItems, string $warehouseId): void
     {
-        $warehouseId ??= Warehouse::isDefault()->value('id');
+        Stock::query()
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('product_id', $cartItems->pluck('product_id'))
+            ->orderBy('product_id')
+            ->lockForUpdate()
+            ->get();
+    }
 
+    /** El primer artículo del carrito que el almacén de la tienda no alcanza a cubrir, antes de cobrar. */
+    private function firstOutOfStock(Collection $cartItems, string $warehouseId): ?Cart
+    {
         return $cartItems->first(fn (Cart $item) => $this->availableUnits($item->product_id, $warehouseId) < $item->quantity);
     }
 
