@@ -85,8 +85,8 @@ imágenes (también por `POST /products/{product}/images`) y solo se reordenan l
 - **Código de un artículo** = `ean`; si no tiene, el `sku`; y en último caso, su id. Con él se generan el
   código de barras (Code128, PNG) y el QR (SVG).
 - **Etiqueta individual** (`/products/{product}/codes`): PDF de 80 × 140 mm con ambos códigos.
-- **Etiquetas en lote** (`POST /products/print-labels`): PDF A4 con los artículos elegidos (`ART-09`); sin artículos elegidos, avisa.
-- **Escáner** (`POST /scanner/buscar`): busca por `ean`, `barcode`, `qr_code` o `sku`, y devuelve el artículo con su categoría, marca, stock,
+- **Etiquetas en lote** (`POST /products/print-labels`, con `products[]`): PDF A4 con los artículos elegidos (`ART-09`); sin artículos elegidos, avisa.
+- **Escáner** (`POST /scanner/buscar` con `code`): busca por `ean`, `barcode`, `qr_code` o `sku`, y devuelve `product` con su categoría, marca, stock,
   precios e imágenes; 404 si no existe. En el POS, el código exacto agrega el artículo a la venta sin elegirlo
   de la lista (`VEN-7.1`).
 
@@ -107,4 +107,3 @@ formularios las que están activas.
 | Qué | Detalle |
 |---|---|
 | **La tienda ignora `active`** | Solo filtra por `published`. Ver [ecommerce.md](ecommerce.md#gaps-conocidos) |
-| **Códigos en español** | `CodigoController` y `CodigoService` conservan nombres en español (`generarCodigos`, `buscarPorCodigo`, el payload `articulos` y `articulo`). Pendiente de la migración a inglés |

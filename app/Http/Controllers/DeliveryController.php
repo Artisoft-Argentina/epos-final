@@ -38,7 +38,7 @@ class DeliveryController extends Controller
         }
 
         return Inertia::render('Deliveries/Index', [
-            'entregas' => $query->paginate(20),
+            'deliveries' => $query->paginate(20),
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(['id', 'name', 'is_default']),
             'selected_status' => $status ?? Delivery::STATUS_PENDING,
             'selected_warehouse_id' => $warehouseId,
@@ -51,7 +51,7 @@ class DeliveryController extends Controller
         $this->ensureSaleVisible($sale);
 
         return Inertia::render('Deliveries/Create', [
-            'factura' => $sale->load(['customer', 'products', 'deliveries.warehouse']),
+            'sale' => $sale->load(['customer', 'products', 'deliveries.warehouse']),
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(['id', 'name', 'is_default']),
         ]);
     }
@@ -61,12 +61,12 @@ class DeliveryController extends Controller
         $this->ensureSaleVisible($sale);
 
         $request->validate([
-            'entregas' => 'required|array|min:1',
-            'entregas.*.articulo_id' => 'required|exists:products,id',
-            'entregas.*.cantidad' => 'required|integer|min:1',
-            'entregas.*.warehouse_id' => 'required|exists:warehouses,id',
-            'fecha_entrega' => 'required|date',
-            'observaciones' => 'nullable|string',
+            'deliveries' => 'required|array|min:1',
+            'deliveries.*.product_id' => 'required|exists:products,id',
+            'deliveries.*.quantity' => 'required|integer|min:1',
+            'deliveries.*.warehouse_id' => 'required|exists:warehouses,id',
+            'delivery_date' => 'required|date',
+            'notes' => 'nullable|string',
         ]);
 
         if ($sale->isCancelled()) {
@@ -82,9 +82,9 @@ class DeliveryController extends Controller
                     throw new \RuntimeException('No se pueden registrar entregas de una venta cancelada.');
                 }
 
-                foreach ($request->entregas as $deliveryData) {
-                    $productId = $deliveryData['articulo_id'];
-                    $quantity = (int) $deliveryData['cantidad'];
+                foreach ($request->deliveries as $deliveryData) {
+                    $productId = $deliveryData['product_id'];
+                    $quantity = (int) $deliveryData['quantity'];
 
                     $pendingToDeliver = $this->deliveryService->remainingToDeliver($lockedSale, $productId);
 
@@ -98,8 +98,8 @@ class DeliveryController extends Controller
                         $quantity,
                         $deliveryData['warehouse_id'],
                         Delivery::STATUS_DELIVERED,
-                        \Carbon\Carbon::parse($request->fecha_entrega),
-                        $request->observaciones,
+                        \Carbon\Carbon::parse($request->delivery_date),
+                        $request->notes,
                         auth()->id(),
                     );
 

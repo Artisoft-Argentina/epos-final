@@ -14,7 +14,7 @@ interface Warehouse {
     is_default: boolean;
 }
 
-interface Factura {
+interface DeliverySale {
     id: string;
     invoice_number: number;
     customer: {
@@ -39,61 +39,61 @@ interface Factura {
 }
 
 interface Props {
-    factura: Factura;
+    sale: DeliverySale;
     warehouses: Warehouse[];
 }
 
-interface EntregaItem {
-    articulo_id: string;
-    cantidad: number;
+interface DeliveryItem {
+    product_id: string;
+    quantity: number;
     warehouse_id: string;
 }
 
-export default function Create({ factura, warehouses }: Props) {
+export default function Create({ sale, warehouses }: Props) {
     const defaultWarehouseId = warehouses.find((w) => w.is_default)?.id ?? warehouses[0]?.id ?? null;
-    const [entregas, setEntregas] = useState<EntregaItem[]>([
-        { articulo_id: '', cantidad: 1, warehouse_id: defaultWarehouseId ? String(defaultWarehouseId) : '' },
+    const [deliveries, setDeliveries] = useState<DeliveryItem[]>([
+        { product_id: '', quantity: 1, warehouse_id: defaultWarehouseId ? String(defaultWarehouseId) : '' },
     ]);
 
     const { data, setData, post, processing, errors } = useForm({
-        entregas,
-        fecha_entrega: new Date().toISOString().split('T')[0],
-        observaciones: '',
+        deliveries,
+        delivery_date: new Date().toISOString().split('T')[0],
+        notes: '',
     });
 
-    const getCantidadEntregada = (productId: string) => {
-        return factura.deliveries.filter((d) => d.product_id === productId && d.status === 'delivered').reduce((sum, d) => sum + d.quantity, 0);
+    const getDeliveredQuantity = (productId: string) => {
+        return sale.deliveries.filter((d) => d.product_id === productId && d.status === 'delivered').reduce((sum, d) => sum + d.quantity, 0);
     };
 
-    const getCantidadPendiente = (productId: string) => {
-        const product = factura.products.find((p) => p.id === productId);
-        const cantidadVendida = product?.pivot.quantity || 0;
-        const cantidadEntregada = getCantidadEntregada(productId);
-        return cantidadVendida - cantidadEntregada;
+    const getPendingQuantity = (productId: string) => {
+        const product = sale.products.find((p) => p.id === productId);
+        const soldQuantity = product?.pivot.quantity || 0;
+        const deliveredQuantity = getDeliveredQuantity(productId);
+        return soldQuantity - deliveredQuantity;
     };
 
-    const addEntrega = () => {
-        const nuevasEntregas = [...entregas, { articulo_id: '', cantidad: 1, warehouse_id: defaultWarehouseId ? String(defaultWarehouseId) : '' }];
-        setEntregas(nuevasEntregas);
-        setData('entregas', nuevasEntregas);
+    const addDelivery = () => {
+        const newDeliveries = [...deliveries, { product_id: '', quantity: 1, warehouse_id: defaultWarehouseId ? String(defaultWarehouseId) : '' }];
+        setDeliveries(newDeliveries);
+        setData('deliveries', newDeliveries);
     };
 
-    const removeEntrega = (index: number) => {
-        const nuevasEntregas = entregas.filter((_, i) => i !== index);
-        setEntregas(nuevasEntregas);
-        setData('entregas', nuevasEntregas);
+    const removeDelivery = (index: number) => {
+        const newDeliveries = deliveries.filter((_, i) => i !== index);
+        setDeliveries(newDeliveries);
+        setData('deliveries', newDeliveries);
     };
 
-    const updateEntrega = (index: number, field: keyof EntregaItem, value: string | number) => {
-        const nuevasEntregas = [...entregas];
-        nuevasEntregas[index] = { ...nuevasEntregas[index], [field]: value };
-        setEntregas(nuevasEntregas);
-        setData('entregas', nuevasEntregas);
+    const updateDelivery = (index: number, field: keyof DeliveryItem, value: string | number) => {
+        const newDeliveries = [...deliveries];
+        newDeliveries[index] = { ...newDeliveries[index], [field]: value };
+        setDeliveries(newDeliveries);
+        setData('deliveries', newDeliveries);
     };
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        post(route('deliveries.store', factura.id));
+        post(route('deliveries.store', sale.id));
     };
 
     return (
@@ -104,7 +104,7 @@ export default function Create({ factura, warehouses }: Props) {
                 <div className="mb-6">
                     <h1 className="text-2xl font-semibold text-gray-900">Registrar Entrega</h1>
                     <p className="text-gray-600">
-                        Factura #{factura.invoice_number} - {factura.customer.fantasy_name || factura.customer.business_name}
+                        Factura #{sale.invoice_number} - {sale.customer.fantasy_name || sale.customer.business_name}
                     </p>
                 </div>
 
@@ -116,8 +116,8 @@ export default function Create({ factura, warehouses }: Props) {
                         </CardHeader>
                         <CardContent>
                             <div className="space-y-3">
-                                {factura.products.map((product) => {
-                                    const cantidadPendiente = getCantidadPendiente(product.id);
+                                {sale.products.map((product) => {
+                                    const pendingQuantity = getPendingQuantity(product.id);
                                     return (
                                         <div key={product.id} className="flex items-center justify-between rounded bg-gray-50 p-3">
                                             <div>
@@ -125,16 +125,16 @@ export default function Create({ factura, warehouses }: Props) {
                                                     {product.sku} - {product.name}
                                                 </p>
                                                 <p className="text-sm text-gray-600">
-                                                    Vendido: {product.pivot.quantity} | Entregado: {getCantidadEntregada(product.id)} | Pendiente:{' '}
-                                                    {cantidadPendiente}
+                                                    Vendido: {product.pivot.quantity} | Entregado: {getDeliveredQuantity(product.id)} | Pendiente:{' '}
+                                                    {pendingQuantity}
                                                 </p>
                                             </div>
                                             <span
                                                 className={`rounded px-2 py-1 text-xs ${
-                                                    cantidadPendiente === 0 ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                                                    pendingQuantity === 0 ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
                                                 }`}
                                             >
-                                                {cantidadPendiente === 0 ? 'Completo' : 'Pendiente'}
+                                                {pendingQuantity === 0 ? 'Completo' : 'Pendiente'}
                                             </span>
                                         </div>
                                     );
@@ -150,22 +150,22 @@ export default function Create({ factura, warehouses }: Props) {
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div>
-                                <Label htmlFor="fecha_entrega">Fecha de Entrega *</Label>
+                                <Label htmlFor="delivery_date">Fecha de Entrega *</Label>
                                 <Input
-                                    id="fecha_entrega"
+                                    id="delivery_date"
                                     type="date"
-                                    value={data.fecha_entrega}
-                                    onChange={(e) => setData('fecha_entrega', e.target.value)}
+                                    value={data.delivery_date}
+                                    onChange={(e) => setData('delivery_date', e.target.value)}
                                 />
-                                {errors.fecha_entrega && <p className="mt-1 text-sm text-red-600">{errors.fecha_entrega}</p>}
+                                {errors.delivery_date && <p className="mt-1 text-sm text-red-600">{errors.delivery_date}</p>}
                             </div>
 
                             <div>
-                                <Label htmlFor="observaciones">Observaciones</Label>
+                                <Label htmlFor="notes">Observaciones</Label>
                                 <Input
-                                    id="observaciones"
-                                    value={data.observaciones}
-                                    onChange={(e) => setData('observaciones', e.target.value)}
+                                    id="notes"
+                                    value={data.notes}
+                                    onChange={(e) => setData('notes', e.target.value)}
                                     placeholder="Observaciones adicionales..."
                                 />
                             </div>
@@ -178,7 +178,7 @@ export default function Create({ factura, warehouses }: Props) {
                     <CardHeader>
                         <div className="flex items-center justify-between">
                             <CardTitle>Artículos a Entregar</CardTitle>
-                            <Button type="button" onClick={addEntrega} variant="outline">
+                            <Button type="button" onClick={addDelivery} variant="outline">
                                 <Plus className="mr-2 h-4 w-4" />
                                 Agregar Artículo
                             </Button>
@@ -186,20 +186,20 @@ export default function Create({ factura, warehouses }: Props) {
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-4">
-                            {entregas.map((entrega, index) => (
+                            {deliveries.map((delivery, index) => (
                                 <div key={index} className="grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-4">
                                     <div>
                                         <Label>Artículo</Label>
-                                        <Select value={entrega.articulo_id} onValueChange={(v) => updateEntrega(index, 'articulo_id', v)}>
+                                        <Select value={delivery.product_id} onValueChange={(v) => updateDelivery(index, 'product_id', v)}>
                                             <SelectTrigger>
                                                 <SelectValue placeholder="Seleccionar artículo" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {factura.products
-                                                    .filter((p) => getCantidadPendiente(p.id) > 0)
+                                                {sale.products
+                                                    .filter((p) => getPendingQuantity(p.id) > 0)
                                                     .map((product) => (
                                                         <SelectItem key={product.id} value={product.id.toString()}>
-                                                            {product.sku} - {product.name} (Pendiente: {getCantidadPendiente(product.id)})
+                                                            {product.sku} - {product.name} (Pendiente: {getPendingQuantity(product.id)})
                                                         </SelectItem>
                                                     ))}
                                             </SelectContent>
@@ -207,7 +207,7 @@ export default function Create({ factura, warehouses }: Props) {
                                     </div>
                                     <div>
                                         <Label>Almacén</Label>
-                                        <Select value={entrega.warehouse_id} onValueChange={(v) => updateEntrega(index, 'warehouse_id', v)}>
+                                        <Select value={delivery.warehouse_id} onValueChange={(v) => updateDelivery(index, 'warehouse_id', v)}>
                                             <SelectTrigger>
                                                 <SelectValue placeholder="Almacén" />
                                             </SelectTrigger>
@@ -226,13 +226,13 @@ export default function Create({ factura, warehouses }: Props) {
                                         <Input
                                             type="number"
                                             min="1"
-                                            max={entrega.articulo_id ? getCantidadPendiente(entrega.articulo_id) : 1}
-                                            value={entrega.cantidad}
-                                            onChange={(e) => updateEntrega(index, 'cantidad', parseInt(e.target.value) || 1)}
+                                            max={delivery.product_id ? getPendingQuantity(delivery.product_id) : 1}
+                                            value={delivery.quantity}
+                                            onChange={(e) => updateDelivery(index, 'quantity', parseInt(e.target.value) || 1)}
                                         />
                                     </div>
                                     <div className="flex items-end">
-                                        <Button type="button" variant="outline" size="sm" onClick={() => removeEntrega(index)}>
+                                        <Button type="button" variant="outline" size="sm" onClick={() => removeDelivery(index)}>
                                             <Trash2 className="h-4 w-4" />
                                         </Button>
                                     </div>

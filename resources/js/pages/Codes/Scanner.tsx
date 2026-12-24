@@ -39,13 +39,13 @@ export default function Scanner() {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                 },
-                body: JSON.stringify({ codigo: code }),
+                body: JSON.stringify({ code }),
             });
 
             const data = await response.json();
 
             if (response.ok) {
-                setFoundArticle(data.articulo);
+                setFoundArticle(data.product);
                 toast.success('Artículo encontrado');
             } else {
                 toast.error(data.error || 'Artículo no encontrado');

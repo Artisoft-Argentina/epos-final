@@ -70,8 +70,8 @@ que faltan siguen valiendo los nombres en español (`/articulos`, `ArticuloContr
 `Articulos/Create.tsx`) hasta que les toque.
 
 - **Ventas: migrado.** `/sales`, `/quotes`, `/deliveries`, `sales.*`, `SaleController`, `Sales/`, etc.
-- **Pendiente en ventas:** los campos del payload de entregas (`entregas`, `articulo_id`, `cantidad`,
-  `fecha_entrega`, `observaciones`), porque obligan a tocar también los formularios.
+- **Entregas y códigos: migrados.** El payload de `deliveries.store` usa `deliveries[].product_id`, `quantity`,
+  `warehouse_id`, `delivery_date` y `notes`; el escáner recibe `code` y devuelve `product`; las etiquetas reciben `products[]`.
 
 ### Permisos: se quedan en español, a propósito
 

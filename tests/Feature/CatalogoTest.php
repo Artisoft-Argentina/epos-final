@@ -170,8 +170,8 @@ it('ART-09 el código impreso encuentra el artículo en el lector', function (ar
     $this->get(route('products.barcode', $product))->assertOk()->assertHeader('Content-Type', 'image/png');
     $this->get(route('products.qr', $product))->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
 
-    $this->postJson(route('scanner.buscar'), ['codigo' => $printed === 'id' ? $product->id : $printed])
-        ->assertOk()->assertJsonPath('articulo.id', $product->id);
+    $this->postJson(route('scanner.buscar'), ['code' => $printed === 'id' ? $product->id : $printed])
+        ->assertOk()->assertJsonPath('product.id', $product->id);
 })->with([
     'con EAN' => [['ean' => '7790001000012'], '7790001000012'],
     'solo SKU' => [[], 'MAR-1'],
@@ -182,7 +182,7 @@ it('ART-09 el escáner rechaza un código vacío o desconocido', function () {
     $this->createProduct();
 
     $this->postJson(route('scanner.buscar'), [])->assertStatus(400);
-    $this->postJson(route('scanner.buscar'), ['codigo' => 'NO-EXISTE'])->assertNotFound();
+    $this->postJson(route('scanner.buscar'), ['code' => 'NO-EXISTE'])->assertNotFound();
 });
 
 it('ART-09 imprime la etiqueta de un artículo y las de varios', function () {
@@ -191,14 +191,14 @@ it('ART-09 imprime la etiqueta de un artículo y las de varios', function () {
     $two = $this->createProduct(1, 900, ['sku' => 'SER-1', 'name' => 'Serrucho']);
 
     $this->get(route('products.codes', $one))->assertOk()->assertHeader('Content-Type', 'application/pdf');
-    $this->post(route('products.print-labels'), ['articulos' => [$one->id, $two->id]])->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $this->post(route('products.print-labels'), ['products' => [$one->id, $two->id]])->assertOk()->assertHeader('Content-Type', 'application/pdf');
 });
 
 it('ART-09 no imprime etiquetas sin artículos o con artículos que no existen', function (array $payload) {
     $this->signIn('admin');
 
-    $this->post(route('products.print-labels'), $payload)->assertSessionHasErrors('articulos');
-})->with(['sin artículos' => [[]], 'lista vacía' => [['articulos' => []]]]);
+    $this->post(route('products.print-labels'), $payload)->assertSessionHasErrors('products');
+})->with(['sin artículos' => [[]], 'lista vacía' => [['products' => []]]]);
 
 it('ART-10 crea, edita y desactiva categorías y marcas', function (string $kind, string $model) {
     $this->signIn('admin');

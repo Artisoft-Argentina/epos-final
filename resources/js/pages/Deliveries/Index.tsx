@@ -28,7 +28,7 @@ interface WarehouseStock {
     is_pos_warehouse: boolean;
 }
 
-interface Entrega {
+interface DeliveryRow {
     id: string;
     quantity: number;
     delivery_date: string;
@@ -42,7 +42,7 @@ interface Entrega {
 }
 
 interface Props {
-    entregas: { data: Entrega[]; links: PaginationLink[] };
+    deliveries: { data: DeliveryRow[]; links: PaginationLink[] };
     warehouses: Warehouse[];
     selected_status: string;
     selected_warehouse_id: string | null;
@@ -61,9 +61,9 @@ const statusLabel: Record<string, string> = {
     cancelled: 'Cancelada',
 };
 
-export default function Index({ entregas, warehouses, selected_status, selected_warehouse_id, selected_sale_id }: Props) {
+export default function Index({ deliveries, warehouses, selected_status, selected_warehouse_id, selected_sale_id }: Props) {
     const page = usePage<SharedData>();
-    const [markModal, setMarkModal] = useState<Entrega | null>(null);
+    const [markModal, setMarkModal] = useState<DeliveryRow | null>(null);
     const [stockByWarehouse, setStockByWarehouse] = useState<WarehouseStock[]>([]);
     const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('');
     const [submitting, setSubmitting] = useState(false);
@@ -74,12 +74,13 @@ export default function Index({ entregas, warehouses, selected_status, selected_
         if (page.props.flash?.error) toast.error(page.props.flash.error);
     }, [page.props.flash]);
 
-    const openMarkModal = async (entrega: Entrega) => {
-        setMarkModal(entrega);
-        setSelectedWarehouseId(entrega.warehouse_id ? String(entrega.warehouse_id) : '');
+    const openMarkModal = async (delivery: DeliveryRow) => {
+        setMarkModal(delivery);
+        setSelectedWarehouseId(delivery.warehouse_id ? String(delivery.warehouse_id) : '');
         try {
             const res = await fetch(
-                route('products.stock-by-warehouse', entrega.product.id) + (entrega.warehouse_id ? `?pos_warehouse_id=${entrega.warehouse_id}` : ''),
+                route('products.stock-by-warehouse', delivery.product.id) +
+                    (delivery.warehouse_id ? `?pos_warehouse_id=${delivery.warehouse_id}` : ''),
                 {
                     headers: { Accept: 'application/json' },
                 },
@@ -125,7 +126,7 @@ export default function Index({ entregas, warehouses, selected_status, selected_
         router.get(route('deliveries.index'), baseParams({ warehouse_id: w === 'all' ? undefined : w }), { preserveState: true });
     const clearSaleFilter = () => router.get(route('deliveries.index'), baseParams({ sale_id: undefined }), { preserveState: true });
 
-    const columns: Column<Entrega>[] = [
+    const columns: Column<DeliveryRow>[] = [
         {
             key: 'sale',
             header: 'Factura',
@@ -241,8 +242,8 @@ export default function Index({ entregas, warehouses, selected_status, selected_
                     </div>
                 </div>
 
-                <DataTable columns={columns} data={entregas.data} keyExtractor={(row) => row.id} emptyMessage="No hay entregas." />
-                <Pagination links={entregas.links} />
+                <DataTable columns={columns} data={deliveries.data} keyExtractor={(row) => row.id} emptyMessage="No hay entregas." />
+                <Pagination links={deliveries.links} />
             </div>
 
             <Dialog
