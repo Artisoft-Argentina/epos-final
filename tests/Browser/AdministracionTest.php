@@ -60,3 +60,17 @@ it('ADM-26 edita un cliente y ve el cambio en el registro de actividad', functio
         ->assertSee('222')
         ->assertNoJavaScriptErrors();
 });
+
+it('ADM-29 el vendedor que no es cliente ve sus ventas en el inicio, sin aviso de cliente', function () {
+    $seller = $this->signIn('vendedor');
+    $customer = $this->createCustomer(['business_name' => 'Ferretería Sur']);
+    $this->createSale($seller, $customer, $this->createProduct(stock: 5), 1, ['payment_amount' => 500]);
+
+    visit('/user/dashboard')
+        ->assertSee('Vendido este mes')
+        ->assertSee('Por cobrar')
+        ->assertSee('Ferretería Sur')
+        ->assertDontSee('No hay un cliente vinculado')
+        ->assertDontSee('Mi cuenta como cliente')
+        ->assertNoJavaScriptErrors();
+});

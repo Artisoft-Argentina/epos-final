@@ -112,9 +112,16 @@ La condición IVA de la empresa decide si factura `C` (monotributo o exento) o `
 
 ## Flujo 6: Inicio del vendedor
 
-`GET /user/dashboard`: muestra el resumen de compras del **cliente vinculado al usuario**
-(compras, pagado, saldo, entregas pendientes y facturas). Si no hay un cliente vinculado, avisa "No hay un
-cliente vinculado a tu cuenta. Contacta al administrador."
+`GET /user/dashboard` (`ADM-27`, `ADM-28`, `ADM-29`) arranca con **lo que vendió el usuario**, siempre solo de sus ventas (las de su punto de venta o sin uno, como en el resto del módulo):
+
+| Indicador | Cálculo |
+|---|---|
+| Vendido este mes | Σ total de sus ventas **no canceladas** del mes actual, y cuántas son |
+| Por cobrar | Total − cobrado de sus ventas `Pending` y `Partial` (todas las fechas) |
+| Entregas pendientes | Entregas `pending` de sus ventas no canceladas |
+| Últimas ventas | Sus 5 últimas, con cliente, total y estado; la cancelada figura como tal |
+
+Debajo, **solo si el usuario tiene un cliente vinculado** (`VEN-4.6b`, un vendedor que también compra), el resumen de sus compras como cliente (compras, pagado, saldo, crédito, entregas y facturas). Sin cliente vinculado ese bloque no aparece y no hay aviso.
 
 ## Flujo 7: Registro de actividad
 
@@ -144,6 +151,5 @@ El stock ya tiene su propio libro (`stock_movements`) y no se duplica acá. Una 
 
 | Qué | Detalle |
 |---|---|
-| **El inicio del vendedor no muestra sus ventas** | Muestra compras como cliente, no lo que vendió |
 | **El panel duplica el cálculo** | `DashboardController::index` y `exportExcel` repiten las mismas consultas |
 | **Cada panel tiene su estilo** | Revisión de UI pendiente. Ver SCRUM-59 |
