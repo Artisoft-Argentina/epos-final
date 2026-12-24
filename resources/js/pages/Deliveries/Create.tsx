@@ -228,7 +228,7 @@ export default function Create({ sale, warehouses }: Props) {
                                             min="1"
                                             max={delivery.product_id ? getPendingQuantity(delivery.product_id) : 1}
                                             value={delivery.quantity}
-                                            onChange={(e) => updateDelivery(index, 'quantity', parseInt(e.target.value) || 1)}
+                                            onChange={(e) => updateDelivery(index, 'quantity', Number.parseInt(e.target.value) || 1)}
                                         />
                                     </div>
                                     <div className="flex items-end">

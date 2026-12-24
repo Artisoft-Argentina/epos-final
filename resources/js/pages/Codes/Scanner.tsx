@@ -61,11 +61,11 @@ export default function Scanner() {
 
     const handleScan = (result: string) => {
         setIsScanning(false);
-        searchByCode(result);
+        void searchByCode(result);
     };
 
     const handleManualSearch = () => {
-        searchByCode(manualCode);
+        void searchByCode(manualCode);
     };
 
     const addToCart = () => {
