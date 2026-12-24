@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Stock;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
+use App\Services\ActivityRecorder;
 use App\Services\StockTransferService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,6 +79,8 @@ class StockTransferController extends Controller
             $data['notes'] ?? null
         );
 
+        $this->recordActivity('created', $transfer);
+
         return redirect()->route('transferencias.show', $transfer->id)
             ->with('success', 'Transferencia creada exitosamente.');
     }
@@ -101,7 +104,10 @@ class StockTransferController extends Controller
     {
         abort_unless(auth()->user()->isAdmin(), 403, 'Solo un administrador puede despachar transferencias.');
 
-        return $this->attempt(fn () => $this->service->dispatch($transferencia), 'Transferencia despachada exitosamente.');
+        return $this->attempt(function () use ($transferencia) {
+            $this->service->dispatch($transferencia);
+            $this->recordActivity('dispatched', $transferencia);
+        }, 'Transferencia despachada exitosamente.');
     }
 
     public function receive(Request $request, StockTransfer $transferencia)
@@ -125,6 +131,7 @@ class StockTransferController extends Controller
         }
 
         $missing = $received->missingUnits();
+        $this->recordActivity('received', $transferencia, $missing > 0 ? ['missing' => $missing] : []);
 
         return back()->with('success', $missing > 0
             ? "Transferencia recibida con diferencias: faltan {$missing} unidades de las despachadas, que se registraron como merma."
@@ -135,7 +142,10 @@ class StockTransferController extends Controller
     {
         abort_unless(auth()->user()->isAdmin(), 403, 'Solo un administrador puede cancelar transferencias.');
 
-        return $this->attempt(fn () => $this->service->cancel($transferencia), 'Transferencia cancelada.');
+        return $this->attempt(function () use ($transferencia) {
+            $this->service->cancel($transferencia);
+            $this->recordActivity('cancelled', $transferencia);
+        }, 'Transferencia cancelada.');
     }
 
     public function destroy(StockTransfer $transferencia)
@@ -147,6 +157,7 @@ class StockTransferController extends Controller
         }
 
         $transferencia->delete();
+        $this->recordActivity('deleted', $transferencia);
 
         return redirect()->route('transferencias.index')->with('success', 'Transferencia eliminada.');
     }
@@ -161,5 +172,13 @@ class StockTransferController extends Controller
         }
 
         return back()->with('success', $success);
+    }
+
+    /**
+     * @param  array<string, mixed>  $extra
+     */
+    private function recordActivity(string $action, StockTransfer $transfer, array $extra = []): void
+    {
+        ActivityRecorder::record('transferencias', $action, $transfer, ['label' => (string) $transfer->transfer_number] + $extra);
     }
 }
