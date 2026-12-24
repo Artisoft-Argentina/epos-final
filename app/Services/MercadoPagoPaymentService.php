@@ -134,8 +134,8 @@ class MercadoPagoPaymentService
     /**
      * Registra el cobro aprobado en la venta, una sola vez por pago de MercadoPago: la venta se bloquea y se
      * busca el ID del pago, así el checkout y el webhook (o dos avisos seguidos) no lo duplican.
-     * Si la venta está cancelada o el importe no es el de la venta, no se le aplica: el importe cobrado se suma
-     * al crédito del cliente (una sola vez por pago) y la venta no cambia.
+     * Si la venta está cancelada, ya está cubierta por otros pagos o el importe no es el de la venta, no se le aplica:
+     * el importe cobrado se suma al crédito del cliente (una sola vez por pago) y la venta no cambia.
      */
     public function registerApprovedPayment(Sale $sale, int|string $paymentId, float $amount): string
     {
@@ -147,7 +147,7 @@ class MercadoPagoPaymentService
                 return self::DUPLICATE;
             }
 
-            if ($sale->isCancelled() || abs($amount - (float) $sale->total) > 0.009) {
+            if ($sale->isCancelled() || abs($amount - (float) $sale->total) > 0.009 || $this->exceedsTotal($sale, $amount)) {
                 return $this->creditCustomer($sale, $paymentId, $amount);
             }
 
@@ -165,6 +165,12 @@ class MercadoPagoPaymentService
 
             return self::REGISTERED;
         });
+    }
+
+    /** Con otro pago ya registrado, este dejaría a la venta cobrada de más. */
+    private function exceedsTotal(Sale $sale, float $amount): bool
+    {
+        return (float) $sale->payments()->sum('amount') + $amount - (float) $sale->total > 0.009;
     }
 
     /**

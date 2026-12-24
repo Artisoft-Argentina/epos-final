@@ -145,7 +145,7 @@ y la **clave secreta** se cargan en `settings/mercadopago` y en el panel de Merc
 |---|---|
 | `approved` | Registra el `SalePayment` (igual que el checkout), pasa la venta a contado y `Paid`. Si ese pago ya estaba registrado no hace nada (`TIE-13`) |
 | `rejected` o `cancelled` | Cancela la venta si sigue pendiente y sin pagos (`TIE-14`) |
-| `approved` que no se puede aplicar (la venta fue cancelada o el importe no es el de la venta) | **Suma el importe al crédito del cliente**, una sola vez por pago, sin tocar la venta (`TIE-13`) |
+| `approved` que no se puede aplicar (la venta fue cancelada, ya está cubierta por otro pago o el importe no es el de la venta) | **Suma el importe al crédito del cliente**, una sola vez por pago, sin tocar la venta (`TIE-13`) |
 | Otro (`in_process`, `pending`…) | Nada |
 
    Se ignoran (responde 200 para que MercadoPago no reintente) los avisos de otros temas, de ventas que no son de la tienda o que
