@@ -28,3 +28,6 @@
 | ADM-24 | Media | Administrador | Unir dos clientes duplicados | Queda registrado qué cliente se unió a cuál y cuántas ventas y presupuestos pasaron | customers.merge | Feature |
 | ADM-25 | Media | Administrador | Ver el registro y filtrarlo por módulo o usuario | Cada fila dice el módulo, qué hizo en castellano y sobre qué entidad (con su nombre) y muestra los cambios; el filtro deja solo lo pedido | activity-log.index | Feature |
 | ADM-26 | Media | Administrador | Editar un cliente y ver el cambio en el registro | El cambio aparece primero, con el campo, el valor anterior y el nuevo | customers.update, activity-log.index | Navegador |
+| ADM-27 | Alta | Vendedor | Ver su inicio | Muestra lo que vendió este mes (total y cantidad, sin las canceladas), lo que le falta cobrar y sus entregas pendientes; solo de sus ventas, no las de otro vendedor | user.dashboard | Feature |
+| ADM-28 | Media | Vendedor | Ver sus últimas ventas en el inicio | Lista sus 5 últimas ventas, la cancelada marcada como tal, sin ventas de otros vendedores | user.dashboard | Feature |
+| ADM-29 | Media | Vendedor | Entrar a su inicio sin ser cliente | Ve sus ventas y no aparece el aviso de cliente vinculado ni el bloque de compras | user.dashboard | Navegador |

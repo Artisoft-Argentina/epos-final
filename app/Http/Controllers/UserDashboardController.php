@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PaymentStatus;
+use App\Models\Delivery;
 use App\Models\Sale;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -15,15 +18,10 @@ class UserDashboardController extends Controller
 
         if (! $customer) {
             return Inertia::render('user-dashboard', [
+                'ventas' => $this->sellerSummary($user),
                 'facturas' => [],
-                'resumen' => [
-                    'total_compras' => 0,
-                    'total_pagado' => 0,
-                    'saldo_pendiente' => 0,
-                    'entregas_pendientes' => 0,
-                    'total_facturas' => 0,
-                ],
-                'mensaje' => 'No hay un cliente vinculado a tu cuenta. Contacta al administrador.',
+                'resumen' => null,
+                'cliente' => null,
             ]);
         }
 
@@ -46,6 +44,7 @@ class UserDashboardController extends Controller
             ->count();
 
         return Inertia::render('user-dashboard', [
+            'ventas' => $this->sellerSummary($user),
             'facturas' => $sales->map(fn ($sale) => [
                 'id' => $sale->id,
                 'numero' => $sale->invoice_number,
@@ -87,5 +86,40 @@ class UserDashboardController extends Controller
                 'email' => $customer->email,
             ],
         ]);
+    }
+
+    /**
+     * Lo que vendió el usuario: solo sus ventas (las de su punto de venta o sin uno) y sin las canceladas
+     * en los totales. La cancelada se lista en las últimas, marcada, pero no suma ni deja saldo.
+     *
+     * @return array<string, mixed>
+     */
+    private function sellerSummary(User $user): array
+    {
+        $own = fn () => Sale::query()->visibleTo($user)->where('sales.user_id', $user->id);
+
+        $monthSales = $own()->notCancelled()->whereBetween('sales.date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()]);
+
+        $toCollect = $own()->whereIn('sales.payment_status', PaymentStatus::owingCases())->with('payments')->get()
+            ->sum(fn (Sale $sale) => (float) $sale->total - (float) $sale->payments->sum('amount'));
+
+        return [
+            'vendido_mes' => (float) (clone $monthSales)->sum('sales.total'),
+            'cantidad_mes' => (clone $monthSales)->count(),
+            'por_cobrar' => round($toCollect, 2),
+            'entregas_pendientes' => Delivery::query()->pending()
+                ->whereHas('sale', fn ($query) => $query->notCancelled()->visibleTo($user)->where('sales.user_id', $user->id))
+                ->count(),
+            'ultimas' => $own()->with('customer')->orderByDesc('sales.date')->orderByDesc('sales.created_at')->limit(5)->get()
+                ->map(fn (Sale $sale) => [
+                    'id' => $sale->id,
+                    'numero' => $sale->invoice_number,
+                    'fecha' => $sale->date,
+                    'cliente' => $sale->customer?->business_name,
+                    'total' => (float) $sale->total,
+                    'estado' => $sale->payment_status?->value,
+                    'cancelada' => $sale->isCancelled(),
+                ])->values(),
+        ];
     }
 }
