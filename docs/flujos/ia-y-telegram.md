@@ -5,7 +5,7 @@ crear y autorizar facturas, y los proveedores de IA que las alimentan. El asiste
 facturas en PDF) está en [compras.md](compras.md).
 
 > **Qué se verifica y cómo:** los casos están en [../casos-prueba/administracion.md](../casos-prueba/administracion.md)
-> (`ADM-02`, `ADM-10`, `ADM-11`, `ADM-35`, `ADM-36`); la lectura de PDFs, en `AsistenteComprasTest`. Las respuestas de la IA se simulan: se prueban el origen de los avisos y los permisos de las herramientas.
+> (`ADM-02`, `ADM-10`, `ADM-11`, `ADM-35`, `ADM-36`, `ADM-37`); la lectura de PDFs, en `AsistenteComprasTest`. Las respuestas de la IA se simulan: se prueban el origen de los avisos y los permisos de las herramientas.
 
 ## Proveedores de IA
 
@@ -95,9 +95,7 @@ Algunos de estos puntos son de **seguridad**: conviene atenderlos antes de usar 
 | Qué | Detalle |
 |---|---|
 | **El correo con la factura nunca sale** | `authorize_invoice` renderiza las vistas `facturas.pdf` y `emails.factura`, que **no existen** (la factura está en `pdf.factura`): la factura se autoriza, pero el envío falla y la respuesta lo informa como error |
-| **`/start` guarda un usuario provisorio con `user_id = 1`** | Hasta que se verifica, el `TelegramUser` queda asociado al usuario con id 1 |
 | **Una persona no puede usar los dos bots** | `telegram_id` es único en la base, pero el código busca por `telegram_id` y `bot_type`: el segundo `/start` falla |
-| **La tabla `telegram_conversations` no coincide con su modelo** | La migración crea `telegram_id`, `role` y `content`, pero `TelegramConversation` y el bot usan `telegram_user_id`, `user_message`, `bot_response` y otras: en una base creada desde las migraciones el bot no puede guardar la charla. `telegram_users` ya se corrigió (columnas de verificación) |
 | **`AI_PROVIDER=openai` no funciona** | Figura en la configuración, pero el selector solo conoce `groq`, `custom` y `ollama`; cualquier otro valor cae a Ollama. `.env.example` trae `ollama` y la configuración, `groq` |
 | **El chat no usa las herramientas del sistema** | Es un reenvío a una API externa; no consulta ventas ni stock por su cuenta |
 | **Código sin uso** | `FunctionCallingService`, `TextToSqlService` (una IA que arma consultas SQL) y `App\Services\OllamaService` no los llama nadie. Conviene eliminarlos |

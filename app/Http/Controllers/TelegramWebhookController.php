@@ -97,7 +97,7 @@ class TelegramWebhookController extends Controller
         if (! $telegramUser) {
             try {
                 $telegramUser = TelegramUser::create([
-                    'user_id' => 1,
+                    'user_id' => null,
                     'telegram_id' => $telegramId,
                     'telegram_username' => $username,
                     'telegram_first_name' => $firstName,

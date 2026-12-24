@@ -108,3 +108,68 @@ it('ADM-36 busca clientes sin importar los acentos ni las mayúsculas', function
             ->and($result['clientes'][0]['nombre'])->toBe('Ferretería Sur');
     }
 });
+
+/** Telegram y Groq simulados: cada respuesta de la IA sale de la lista, en orden. */
+function fakeTelegramAndAi(array $aiReplies): void
+{
+    config(['telegram-agents.webhook_secret' => 'clave-de-telegram', 'telegram-agents.admin_token' => 'token-admin', 'telegram-agents.ai_provider' => 'groq', 'telegram-agents.groq.api_key' => 'clave-groq']);
+    $replies = $aiReplies;
+    Http::fake([
+        'api.telegram.org/*' => Http::response(['ok' => true]),
+        'api.groq.com/*' => function () use (&$replies) {
+            $message = array_shift($replies);
+
+            return Http::response(['choices' => [['message' => $message, 'finish_reason' => 'stop']]]);
+        },
+    ]);
+}
+
+function telegramMessage(string $text, int $telegramId = 777): Illuminate\Testing\TestResponse
+{
+    return test()->postJson(route('telegram.webhook.admin'), [
+        'message' => ['message_id' => 1, 'chat' => ['id' => $telegramId], 'from' => ['id' => $telegramId, 'username' => 'tg'], 'text' => $text],
+    ], ['X-Telegram-Bot-Api-Secret-Token' => 'clave-de-telegram']);
+}
+
+function linkedTelegramUser(User $user, int $telegramId = 777): App\Models\TelegramUser
+{
+    return App\Models\TelegramUser::query()->create([
+        'user_id' => $user->id, 'telegram_id' => $telegramId, 'bot_type' => 'admin', 'is_verified' => true,
+    ]);
+}
+
+it('ADM-37 /start entrega un código y pide vincular la cuenta antes de conversar', function () {
+    fakeTelegramAndAi([]);
+
+    telegramMessage('/start')->assertOk();
+    $telegramUser = App\Models\TelegramUser::query()->sole();
+    expect($telegramUser->verification_code)->not->toBeEmpty()->and($telegramUser->is_verified)->toBeFalsy();
+
+    telegramMessage('hola')->assertOk();
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'sendMessage') && str_contains((string) $request['text'], 'Debes vincular'));
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'groq'));
+});
+
+it('ADM-37 responde con la IA y guarda la charla de una cuenta vinculada', function () {
+    fakeTelegramAndAi([['role' => 'assistant', 'content' => 'Hola, ¿en qué te ayudo?']]);
+    $telegramUser = linkedTelegramUser($this->signIn('vendedor'));
+
+    telegramMessage('hola')->assertOk();
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'sendMessage') && $request['text'] === 'Hola, ¿en qué te ayudo?');
+    expect($telegramUser->conversations()->sole())->user_message->toBe('hola')->bot_response->toBe('Hola, ¿en qué te ayudo?');
+});
+
+it('ADM-37 ejecuta la herramienta que pide la IA con los permisos del usuario vinculado', function () {
+    $toolCall = fn (string $name, array $arguments) => ['role' => 'assistant', 'content' => null, 'tool_calls' => [
+        ['id' => 'call-1', 'type' => 'function', 'function' => ['name' => $name, 'arguments' => json_encode($arguments)]],
+    ]];
+    fakeTelegramAndAi([$toolCall('search_client', ['query' => 'Ferretería']), $toolCall('create_sale', []), ['role' => 'assistant', 'content' => 'Listo']]);
+    linkedTelegramUser($this->signIn('cliente'));
+
+    telegramMessage('buscá a Ferretería')->assertOk();
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'groq') && str_contains(json_encode($request['messages']), 'permiso para buscar clientes'));
+    expect(Sale::query()->count())->toBe(0);
+});
