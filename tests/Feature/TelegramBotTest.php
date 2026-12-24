@@ -97,3 +97,14 @@ it('ADM-36 la factura en un solo paso exige los tres permisos antes de crear nad
     expect($result)->toMatchArray(['success' => false])->and(Sale::query()->count())->toBe(0);
     Http::assertNothingSent();
 });
+
+it('ADM-36 busca clientes sin importar los acentos ni las mayúsculas', function () {
+    $seller = $this->signIn('vendedor');
+
+    foreach (['Ferretería', 'ferreteria', 'FERRETERÍA'] as $term) {
+        $result = SearchClientFunction::execute(['query' => $term], $seller);
+
+        expect($result)->toMatchArray(['success' => true])
+            ->and($result['clientes'][0]['nombre'])->toBe('Ferretería Sur');
+    }
+});
