@@ -3,11 +3,16 @@
 namespace App\Services\Functions;
 
 use App\Models\Customer;
+use App\Models\User;
 
 class SearchClientFunction
 {
-    public static function execute(array $params): array
+    public static function execute(array $params, User $user): array
     {
+        if (! $user->can('customers.index')) {
+            return ['success' => false, 'message' => 'No tenés permiso para buscar clientes.'];
+        }
+
         $query = $params['query'] ?? '';
 
         // Buscar sin acentos para mayor flexibilidad

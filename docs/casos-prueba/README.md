@@ -95,5 +95,3 @@ su caso, si un test está en otra carpeta que la que dice *Prueba* o si hay
 - `dashboard`: redirige al panel de cada rol
 - `design-system`: muestra de componentes para el equipo
 - `GET|POST|PUT|PATCH|DELETE|OPTIONS settings`: redirige al perfil
-- `POST api/telegram/webhook/admin`: lo llama Telegram, no un usuario
-- `POST api/telegram/webhook/vendedor`: lo llama Telegram, no un usuario

@@ -5,8 +5,7 @@ crear y autorizar facturas, y los proveedores de IA que las alimentan. El asiste
 facturas en PDF) está en [compras.md](compras.md).
 
 > **Qué se verifica y cómo:** los casos están en [../casos-prueba/administracion.md](../casos-prueba/administracion.md)
-> (`ADM-02`, `ADM-10`, `ADM-11`); la lectura de PDFs, en `AsistenteComprasTest`. Los bots de Telegram no tienen
-> tests: `POST api/telegram/webhook/*` está declarado como ruta "sin caso" porque lo llama Telegram.
+> (`ADM-02`, `ADM-10`, `ADM-11`, `ADM-35`, `ADM-36`); la lectura de PDFs, en `AsistenteComprasTest`. Las respuestas de la IA se simulan: se prueban el origen de los avisos y los permisos de las herramientas.
 
 ## Proveedores de IA
 
@@ -66,6 +65,8 @@ sequenceDiagram
 
 ## Flujo 3: Conversar con el bot
 
+Telegram manda en cada aviso el encabezado `X-Telegram-Bot-Api-Secret-Token` con la clave `TELEGRAM_WEBHOOK_SECRET`, que `telegram:setup-webhooks` le registra al configurar el webhook. Sin esa clave en el servidor, o con una distinta, el aviso se rechaza con 403 (`ADM-35`).
+
 Para cada mensaje de un usuario verificado (`TelegramWebhookController`):
 
 1. Guarda la última interacción y muestra "escribiendo…".
@@ -75,14 +76,16 @@ Para cada mensaje de un usuario verificado (`TelegramWebhookController`):
    devuelve el resultado, **hasta 5 vueltas**, y responde con el texto final.
 4. Guarda el intercambio y responde por Telegram.
 
+Cada herramienta corre con el usuario vinculado y respeta sus permisos y el alcance de sus ventas (`ADM-36`).
+
 **Herramientas** que puede invocar el modelo (las mismas en los dos bots):
 
 | Herramienta | Qué hace |
 |---|---|
-| `search_client` | Busca clientes |
-| `search_product` | Busca hasta 5 artículos por nombre o SKU, con stock y precios |
-| `create_sale` | Crea una venta con los artículos indicados, en el punto de venta predeterminado: letra A/B/C, número del punto de venta, entregas **pendientes** |
-| `authorize_invoice` | Autoriza la venta en ARCA ([facturacion-arca.md](facturacion-arca.md)) y, opcionalmente, intenta mandar el PDF por mail |
+| `search_client` | Busca clientes (permiso `customers.index`) |
+| `search_product` | Busca hasta 5 artículos por nombre o SKU, con stock y precios (permiso `products.index` o `ventas.create`, para poder vender) |
+| `create_sale` | Con el permiso `ventas.store`, crea una venta con los artículos indicados, en el punto de venta del usuario (o el predeterminado) y con el precio de la lista, nunca el que mande el modelo: letra A/B/C, número del punto de venta, entregas **pendientes** |
+| `authorize_invoice` | Con el permiso `afip.authorize`, y solo de ventas que el usuario puede ver y no están canceladas, autoriza la venta en ARCA ([facturacion-arca.md](facturacion-arca.md)) y, opcionalmente, intenta mandar el PDF por mail |
 | `create_and_send_invoice` | Hace las tres cosas en un solo paso |
 
 ## Gaps conocidos
@@ -91,8 +94,6 @@ Algunos de estos puntos son de **seguridad**: conviene atenderlos antes de usar 
 
 | Qué | Detalle |
 |---|---|
-| **El webhook no valida que lo llame Telegram** | `TELEGRAM_WEBHOOK_SECRET` existe en la configuración, pero ningún código lo lee, y `setWebhook` no manda `secret_token`. Quien conozca la URL y el `telegram_id` de un usuario verificado puede enviar mensajes como él, incluso para crear y autorizar facturas |
-| **Las herramientas no revisan permisos ni reglas de venta** | `create_sale` no pasa por `SaleService`: fija la alícuota en 21 %, acepta el precio que mande el modelo (sin piso de costo; si no manda uno, usa el de la lista del POS), ignora el punto de venta asignado al usuario y deja la venta como "contado" aunque quede pendiente de pago. Los dos bots tienen las mismas herramientas |
 | **El correo con la factura nunca sale** | `authorize_invoice` renderiza las vistas `facturas.pdf` y `emails.factura`, que **no existen** (la factura está en `pdf.factura`): la factura se autoriza, pero el envío falla y la respuesta lo informa como error |
 | **`/start` guarda un usuario provisorio con `user_id = 1`** | Hasta que se verifica, el `TelegramUser` queda asociado al usuario con id 1 |
 | **Una persona no puede usar los dos bots** | `telegram_id` es único en la base, pero el código busca por `telegram_id` y `bot_type`: el segundo `/start` falla |

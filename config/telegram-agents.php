@@ -3,7 +3,7 @@
 return [
     'admin_token' => env('TELEGRAM_BOT_ADMIN_TOKEN'),
     'vendedor_token' => env('TELEGRAM_BOT_VENDEDOR_TOKEN'),
-    'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET', 'secret'),
+    'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
 
     'ai_provider' => env('AI_PROVIDER', 'groq'), // 'ollama', 'openai', 'custom', 'groq'
 

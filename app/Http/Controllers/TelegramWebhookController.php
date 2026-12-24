@@ -23,6 +23,10 @@ class TelegramWebhookController extends Controller
 
     private function handleWebhook(Request $request, string $botType)
     {
+        if (! $this->comesFromTelegram($request)) {
+            return response()->json(['ok' => false], 403);
+        }
+
         $update = $request->all();
         \Log::info("Telegram webhook recibido [{$botType}]", ['update' => $update]);
 
@@ -68,6 +72,14 @@ class TelegramWebhookController extends Controller
         ]);
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Telegram manda la clave configurada en cada aviso; sin clave en el servidor no se atiende a nadie. */
+    private function comesFromTelegram(Request $request): bool
+    {
+        $secret = config('telegram-agents.webhook_secret');
+
+        return filled($secret) && hash_equals((string) $secret, (string) $request->header('X-Telegram-Bot-Api-Secret-Token'));
     }
 
     private function handleStartCommand($chatId, $telegramId, $username, $firstName, $lastName, $botType, $bot)
@@ -180,14 +192,15 @@ class TelegramWebhookController extends Controller
         while ($iteration < $maxIterations) {
             foreach ($toolCalls as $toolCall) {
                 $functionName = $toolCall['function']['name'];
-                $arguments = json_decode($toolCall['function']['arguments'], true);
+                $arguments = json_decode($toolCall['function']['arguments'], true) ?: [];
+                $user = $telegramUser->user;
 
                 $result = match ($functionName) {
-                    'search_client' => (new \App\Services\Functions\SearchClientFunction)->execute($arguments),
-                    'search_product' => (new \App\Services\Functions\SearchProductFunction)->execute($arguments),
-                    'create_sale' => (new \App\Services\Functions\CreateSaleFunction)->execute($arguments, $telegramUser->user_id),
-                    'authorize_invoice' => (new \App\Services\Functions\AuthorizeInvoiceFunction)->execute($arguments),
-                    'create_and_send_invoice' => \App\Services\Functions\CreateAndSendInvoiceFunction::execute($arguments, $telegramUser->user_id),
+                    'search_client' => (new \App\Services\Functions\SearchClientFunction)->execute($arguments, $user),
+                    'search_product' => (new \App\Services\Functions\SearchProductFunction)->execute($arguments, $user),
+                    'create_sale' => (new \App\Services\Functions\CreateSaleFunction)->execute($arguments, $user),
+                    'authorize_invoice' => (new \App\Services\Functions\AuthorizeInvoiceFunction)->execute($arguments, $user),
+                    'create_and_send_invoice' => \App\Services\Functions\CreateAndSendInvoiceFunction::execute($arguments, $user),
                     default => ['success' => false, 'message' => 'Función no encontrada'],
                 };
 

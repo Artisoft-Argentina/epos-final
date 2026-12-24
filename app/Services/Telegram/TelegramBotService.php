@@ -45,10 +45,11 @@ class TelegramBotService
 
     public function setWebhook(string $url): array
     {
-        return $this->makeRequest('setWebhook', [
+        return $this->makeRequest('setWebhook', array_filter([
             'url' => $url,
             'allowed_updates' => ['message', 'callback_query'],
-        ]);
+            'secret_token' => config('telegram-agents.webhook_secret'),
+        ]));
     }
 
     public function deleteWebhook(): array

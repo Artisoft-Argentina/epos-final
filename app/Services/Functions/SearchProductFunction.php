@@ -3,11 +3,16 @@
 namespace App\Services\Functions;
 
 use App\Models\Product;
+use App\Models\User;
 
 class SearchProductFunction
 {
-    public static function execute(array $params): array
+    public static function execute(array $params, User $user): array
     {
+        if (! $user->canAny(['products.index', 'ventas.create'])) {
+            return ['success' => false, 'message' => 'No tenés permiso para buscar artículos.'];
+        }
+
         $query = $params['query'] ?? '';
 
         $products = Product::where('name', 'like', "%{$query}%")
