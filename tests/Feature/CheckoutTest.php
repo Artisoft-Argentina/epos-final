@@ -737,3 +737,21 @@ it('TIE-20 si el envío del email falla, el aviso de MercadoPago igual responde 
 
     expect($sale->fresh())->payment_status->toBe(PaymentStatus::Paid)->confirmation_sent_at->toBeNull();
 });
+
+it('TIE-13 un segundo pago aprobado distinto de una venta ya cubierta se suma al crédito del cliente, una sola vez', function () {
+    $sale = pendingEcommerceSale();
+    webhookSecret();
+    $creditBefore = (float) $sale->customer->fresh()->credit;
+
+    fakeMercadoPagoLookup(mercadoPagoPayment($sale));
+    mercadoPagoNotice()->assertOk()->assertJson(['status' => 'registered']);
+
+    fakeMercadoPagoLookup([...mercadoPagoPayment($sale), 'id' => 988]);
+    mercadoPagoNotice('988')->assertOk()->assertJson(['status' => 'credited']);
+    mercadoPagoNotice('988')->assertOk()->assertJson(['status' => 'duplicate']);
+
+    $sale->refresh();
+    expect($sale->payments()->count())->toBe(1)
+        ->and($sale->payment_status)->toBe(PaymentStatus::Paid)
+        ->and((float) $sale->customer->fresh()->credit)->toBe($creditBefore + (float) $sale->total);
+});
