@@ -65,7 +65,7 @@ it('ADM-28 lista las 5 últimas ventas, con la cancelada marcada, y solo las pro
             && collect($ventas)->contains(fn ($v) => $v['id'] === $cancelled->id && $v['cancelada'] === true)));
 });
 
-it('ADM-29 sin cliente vinculado no avisa de nada y no trae el bloque de compras', function () {
+it('ADM-27 sin cliente vinculado no avisa de nada y no trae el bloque de compras', function () {
     $this->get(route('user.dashboard'))->assertInertia(fn (Assert $page) => $page
         ->component('user-dashboard')
         ->where('cliente', null)
