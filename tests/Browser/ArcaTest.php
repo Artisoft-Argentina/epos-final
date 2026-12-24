@@ -78,3 +78,19 @@ it('ARC-16 emite la nota de crédito desde el detalle de la venta', function () 
     expect($this->sale->fresh()->payment_status)->toBe(PaymentStatus::Cancelled)
         ->and(CreditNote::query()->sole())->credit_note_number->toBe(7);
 });
+
+it('ARC-18 escribe el motivo en el diálogo de la nota de crédito', function () {
+    $this->sale->forceFill(['cae' => '75000000000001', 'afip_authorized' => true, 'voucher_code' => 6, 'voucher_letter' => 'B', 'invoice_number' => 41])->save();
+    answerFromArca('<FeCabResp><Resultado>A</Resultado></FeCabResp><FeDetResp><FECAEDetResponse><CbteDesde>7</CbteDesde>'
+        .'<Resultado>A</Resultado><CAE>76000000000001</CAE><CAEFchVto>20261231</CAEFchVto></FECAEDetResponse></FeDetResp>');
+    $this->signIn('admin');
+
+    visit("/sales/{$this->sale->id}")
+        ->click('internal:role=button[name="Emitir nota de crédito"i]')
+        ->fill('confirm-action-reason', 'Devolución del cliente')
+        ->click('internal:role=dialog >> internal:role=button[name="Emitir nota de crédito"i]')
+        ->assertSee('Nota de crédito emitida en ARCA')
+        ->assertSee('Devolución del cliente');
+
+    expect(CreditNote::query()->sole())->reason->toBe('Devolución del cliente');
+});
