@@ -173,3 +173,65 @@ it('ADM-37 ejecuta la herramienta que pide la IA con los permisos del usuario vi
     Http::assertSent(fn ($request) => str_contains($request->url(), 'groq') && str_contains(json_encode($request['messages']), 'permiso para buscar clientes'));
     expect(Sale::query()->count())->toBe(0);
 });
+
+it('ADM-37 avisa cuando la IA no está disponible o falla, con cualquiera de los proveedores', function (string $provider) {
+    fakeTelegramAndAi([]);
+    config(['telegram-agents.ai_provider' => $provider, 'telegram-agents.groq.api_key' => null]);
+    Http::fake(['api.telegram.org/*' => Http::response(['ok' => true]), '*' => Http::response([], 500)]);
+    linkedTelegramUser($this->signIn('vendedor'));
+
+    telegramMessage('hola')->assertOk();
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'sendMessage') && str_contains((string) $request['text'], 'no está disponible'));
+})->with(['groq', 'custom', 'ollama']);
+
+it('ADM-37 responde con un error si la IA falla a mitad de la conversación', function () {
+    config(['telegram-agents.webhook_secret' => 'clave-de-telegram', 'telegram-agents.admin_token' => 'token-admin', 'telegram-agents.ai_provider' => 'groq', 'telegram-agents.groq.api_key' => 'clave-groq']);
+    Http::fake(['api.telegram.org/*' => Http::response(['ok' => true]), 'api.groq.com/*' => Http::response([], 500)]);
+    linkedTelegramUser($this->signIn('vendedor'));
+
+    telegramMessage('hola')->assertOk();
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'sendMessage') && str_contains((string) $request['text'], 'Error al procesar'));
+});
+
+it('ADM-37 ejecuta todas las herramientas y corta después de cinco vueltas', function () {
+    $calls = fn (array $tools) => ['role' => 'assistant', 'content' => null, 'tool_calls' => array_map(
+        fn (string $name) => ['id' => "call-{$name}", 'type' => 'function', 'function' => ['name' => $name, 'arguments' => json_encode(['query' => 'Martillo', 'factura_id' => 'no-existe', 'cliente' => 'Ferretería', 'productos' => [['nombre' => 'Martillo']]])]],
+        $tools,
+    )];
+    $round = $calls(['search_product', 'authorize_invoice', 'create_and_send_invoice', 'inexistente']);
+    fakeTelegramAndAi(array_fill(0, 8, $round));
+    Http::preventStrayRequests();
+    linkedTelegramUser($this->signIn('superadmin'));
+
+    telegramMessage('facturá')->assertOk();
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'sendMessage') && $request['text'] === '✅ Operación completada');
+});
+
+it('ADM-37 responde igual si la IA falla después de una herramienta', function () {
+    $tool = ['role' => 'assistant', 'content' => null, 'tool_calls' => [['id' => 'c1', 'type' => 'function', 'function' => ['name' => 'search_client', 'arguments' => '{"query":"Ferretería"}']]]];
+    config(['telegram-agents.webhook_secret' => 'clave-de-telegram', 'telegram-agents.admin_token' => 'token-admin', 'telegram-agents.ai_provider' => 'groq', 'telegram-agents.groq.api_key' => 'clave-groq']);
+    $calls = 0;
+    Http::fake([
+        'api.telegram.org/*' => Http::response(['ok' => true]),
+        'api.groq.com/*' => function () use (&$calls, $tool) {
+            return ++$calls === 1 ? Http::response(['choices' => [['message' => $tool]]]) : Http::response([], 500);
+        },
+    ]);
+    linkedTelegramUser($this->signIn('vendedor'));
+
+    telegramMessage('buscá')->assertOk();
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'sendMessage') && $request['text'] === '✅ Operación completada');
+});
+
+it('ADM-35 registra el webhook con la clave secreta', function () {
+    config(['telegram-agents.webhook_secret' => 'clave-de-telegram', 'telegram-agents.admin_token' => 'token-admin']);
+    Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
+
+    (new App\Services\Telegram\TelegramBotService('admin'))->setWebhook('https://epos.test/api/telegram/webhook/admin');
+
+    Http::assertSent(fn ($request) => $request['secret_token'] === 'clave-de-telegram' && $request['url'] === 'https://epos.test/api/telegram/webhook/admin');
+});
