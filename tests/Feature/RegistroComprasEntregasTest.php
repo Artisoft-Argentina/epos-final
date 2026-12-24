@@ -40,7 +40,7 @@ function purchaseForm(int $number): array
     ];
 }
 
-function requestTransfer(int $quantity): StockTransfer
+function requestTransferForLog(int $quantity): StockTransfer
 {
     test()->post(route('transferencias.store'), [
         'origin_warehouse_id' => test()->main->id,
@@ -92,7 +92,7 @@ it('ADM-32 no registra nada cuando se rechaza la acción sobre una orden ya reci
 });
 
 it('ADM-33 registra el alta, el despacho, la recepción con faltante y la baja de una transferencia', function () {
-    $transfer = requestTransfer(4);
+    $transfer = requestTransferForLog(4);
     $this->post(route('transferencias.dispatch', $transfer))->assertSessionHas('success');
     $this->post(route('transferencias.receive', $transfer), ['received_quantities' => [$transfer->items()->value('id') => 3]])->assertSessionHas('success');
 
@@ -104,7 +104,7 @@ it('ADM-33 registra el alta, el despacho, la recepción con faltante y la baja d
         ->and($log->properties['label'])->toBe((string) $transfer->transfer_number)
         ->and($log->properties['missing'])->toBe(1);
 
-    $cancelled = requestTransfer(2);
+    $cancelled = requestTransferForLog(2);
     $this->post(route('transferencias.cancel', $cancelled))->assertSessionHas('success');
     $this->delete(route('transferencias.destroy', $cancelled))->assertSessionHas('success');
 
@@ -112,7 +112,7 @@ it('ADM-33 registra el alta, el despacho, la recepción con faltante y la baja d
 });
 
 it('ADM-33 no registra nada cuando la transferencia se rechaza', function () {
-    $transfer = requestTransfer(20);
+    $transfer = requestTransferForLog(20);
     $before = Activity::query()->count();
 
     $this->post(route('transferencias.dispatch', $transfer))->assertSessionHas('error');
