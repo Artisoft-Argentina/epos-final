@@ -384,3 +384,34 @@ it('autoriza también desde el asistente de Telegram', function () {
     $rejected = (new AuthorizeInvoiceFunction)->execute([...$params, 'sale_id' => makeSale()->id], $this->admin);
     expect($rejected['message'])->toContain('Fecha fuera de rango');
 });
+
+it('autoriza desde el asistente de Telegram y manda la factura por correo al cliente', function () {
+    Illuminate\Support\Facades\Mail::fake();
+    $sale = makeSale(['email' => 'cliente@example.com']);
+
+    $result = (new AuthorizeInvoiceFunction)->execute(['sale_id' => $sale->id, 'send_email' => true], $this->admin);
+
+    expect($result)->toMatchArray(['success' => true, 'email_enviado' => true]);
+    Illuminate\Support\Facades\Mail::assertSent(App\Mail\InvoiceMail::class, fn ($mail) => $mail->hasTo('cliente@example.com') && $mail->saleId === $sale->id);
+});
+
+it('el correo de la factura lleva el PDF adjunto', function () {
+    $sale = makeSale(['email' => 'cliente@example.com'], sale: ['cae' => '75000000000001', 'afip_authorized' => true]);
+
+    $mail = new App\Mail\InvoiceMail($sale->id);
+
+    expect($mail->envelope()->subject)->toContain('Factura')
+        ->and($mail->attachments())->toHaveCount(1)
+        ->and($mail->render())->toContain('75000000000001');
+});
+
+it('autoriza igual y avisa si no se pudo mandar el correo de la factura', function () {
+    Illuminate\Support\Facades\Mail::shouldReceive('to')->andThrow(new Exception('SMTP caído'));
+    $sale = makeSale(['email' => 'cliente@example.com']);
+
+    $result = (new AuthorizeInvoiceFunction)->execute(['sale_id' => $sale->id, 'send_email' => true], $this->admin);
+
+    expect($result)->toMatchArray(['success' => true, 'email_enviado' => false])
+        ->and($result['message'])->toContain('SMTP caído')
+        ->and($sale->fresh()->afip_authorized)->toBeTruthy();
+});

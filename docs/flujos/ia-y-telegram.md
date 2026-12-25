@@ -94,7 +94,6 @@ Algunos de estos puntos son de **seguridad**: conviene atenderlos antes de usar 
 
 | Qué | Detalle |
 |---|---|
-| **El correo con la factura nunca sale** | `authorize_invoice` renderiza las vistas `facturas.pdf` y `emails.factura`, que **no existen** (la factura está en `pdf.factura`): la factura se autoriza, pero el envío falla y la respuesta lo informa como error |
 | **Una persona no puede usar los dos bots** | `telegram_id` es único en la base, pero el código busca por `telegram_id` y `bot_type`: el segundo `/start` falla |
 | **`AI_PROVIDER=openai` no funciona** | Figura en la configuración, pero el selector solo conoce `groq`, `custom` y `ollama`; cualquier otro valor cae a Ollama. `.env.example` trae `ollama` y la configuración, `groq` |
 | **El chat no usa las herramientas del sistema** | Es un reenvío a una API externa; no consulta ventas ni stock por su cuenta |
