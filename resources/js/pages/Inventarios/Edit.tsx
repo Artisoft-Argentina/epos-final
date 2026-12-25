@@ -1,13 +1,13 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { toast } from 'sonner';
-import { useEffect } from 'react';
+import AppLayout from '@/layouts/app-layout';
 import type { SharedData } from '@/types';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
+import { toast } from 'sonner';
 
 interface Inventario {
     id: string;
@@ -46,7 +46,7 @@ export default function Edit({ inventario, articulos }: Props) {
     return (
         <AppLayout>
             <Head title="Editar Inventario" />
-            <Card className="max-w-lg m-6">
+            <Card className="m-6 max-w-lg">
                 <CardHeader>
                     <CardTitle>Editar Inventario</CardTitle>
                 </CardHeader>
@@ -66,7 +66,7 @@ export default function Edit({ inventario, articulos }: Props) {
                                     ))}
                                 </SelectContent>
                             </Select>
-                            {errors.product_id && <p className="text-sm text-red-600 mt-1">{errors.product_id}</p>}
+                            {errors.product_id && <p className="mt-1 text-sm text-red-600">{errors.product_id}</p>}
                         </div>
                         <div>
                             <Label htmlFor="quantity">Cantidad *</Label>

@@ -1,20 +1,20 @@
-import { Head, Link, usePage, router } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { PageHeader } from '@/components/page-header';
+import { ActionButton } from '@/components/action-button';
 import { DataTable, type Column } from '@/components/data-table';
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog';
-import { ActionButton } from '@/components/action-button';
+import { PageHeader } from '@/components/page-header';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Edit, Package, AlertTriangle, SlidersHorizontal, History, Warehouse as WarehouseIcon } from 'lucide-react';
-import { toast } from 'sonner';
-import { useEffect, useState } from 'react';
 import { usePermission } from '@/hooks/use-permission';
+import AppLayout from '@/layouts/app-layout';
 import type { SharedData } from '@/types';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { AlertTriangle, Edit, History, Package, Plus, SlidersHorizontal, Warehouse as WarehouseIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface Stock {
     id: string;
@@ -63,13 +63,26 @@ export default function Index({ inventarios, warehouses, selected_warehouse_id }
 
     const handleAdjustSubmit = () => {
         if (!adjustModal) return;
-        if (!adjustModal.quantity || parseInt(adjustModal.quantity) <= 0) { toast.error('La cantidad debe ser mayor a 0.'); return; }
-        if (!adjustModal.reason.trim()) { toast.error('El motivo es obligatorio.'); return; }
+        if (!adjustModal.quantity || parseInt(adjustModal.quantity) <= 0) {
+            toast.error('La cantidad debe ser mayor a 0.');
+            return;
+        }
+        if (!adjustModal.reason.trim()) {
+            toast.error('El motivo es obligatorio.');
+            return;
+        }
         const quantity = adjustModal.type === 'entry' ? parseInt(adjustModal.quantity) : -parseInt(adjustModal.quantity);
         setAdjusting(true);
-        router.post(route('inventarios.adjust', adjustModal.stockId), { quantity, reason: adjustModal.reason }, {
-            onFinish: () => { setAdjusting(false); setAdjustModal(null); },
-        });
+        router.post(
+            route('inventarios.adjust', adjustModal.stockId),
+            { quantity, reason: adjustModal.reason },
+            {
+                onFinish: () => {
+                    setAdjusting(false);
+                    setAdjustModal(null);
+                },
+            },
+        );
     };
 
     const handleWarehouseChange = (value: string) => {
@@ -104,14 +117,14 @@ export default function Index({ inventarios, warehouses, selected_warehouse_id }
             render: (row) => (
                 <div className="flex items-center gap-2">
                     <Package className="size-4 text-muted-foreground" />
-                    <span className="font-semibold tabular-nums text-foreground">{row.quantity}</span>
+                    <span className="font-semibold text-foreground tabular-nums">{row.quantity}</span>
                 </div>
             ),
         },
         {
             key: 'calculated_quantity',
             header: 'Stock calculado',
-            render: (row) => <span className="font-semibold tabular-nums text-foreground">{row.calculated_quantity}</span>,
+            render: (row) => <span className="font-semibold text-foreground tabular-nums">{row.calculated_quantity}</span>,
         },
         {
             key: 'status',
@@ -131,21 +144,41 @@ export default function Index({ inventarios, warehouses, selected_warehouse_id }
                 return (
                     <div className="flex items-center gap-1">
                         {can('inventarios.reconcile') && diff !== 0 && (
-                            <ActionButton variant="outline" title="Conciliar" className="border-warning/30 text-warning hover:bg-warning-soft" onClick={() => router.post(route('inventarios.reconcile', row.id))}>
+                            <ActionButton
+                                variant="outline"
+                                title="Conciliar"
+                                className="border-warning/30 text-warning hover:bg-warning-soft"
+                                onClick={() => router.post(route('inventarios.reconcile', row.id))}
+                            >
                                 <AlertTriangle className="size-3.5" />
                             </ActionButton>
                         )}
                         {can('inventarios.adjust') && (
-                            <ActionButton title="Ajuste manual" onClick={() => setAdjustModal({ stockId: row.id, productName: row.product?.name ?? '-', type: 'entry', quantity: '', reason: '' })}>
+                            <ActionButton
+                                title="Ajuste manual"
+                                onClick={() =>
+                                    setAdjustModal({
+                                        stockId: row.id,
+                                        productName: row.product?.name ?? '-',
+                                        type: 'entry',
+                                        quantity: '',
+                                        reason: '',
+                                    })
+                                }
+                            >
                                 <SlidersHorizontal className="size-3.5" />
                             </ActionButton>
                         )}
                         <Link href={route('products.movements', row.product_id) + '?from=inventarios'}>
-                            <ActionButton title="Movimientos"><History className="size-3.5" /></ActionButton>
+                            <ActionButton title="Movimientos">
+                                <History className="size-3.5" />
+                            </ActionButton>
                         </Link>
                         {can('inventarios.edit') && (
                             <Link href={route('inventarios.edit', row.id)}>
-                                <ActionButton title="Editar"><Edit className="size-3.5" /></ActionButton>
+                                <ActionButton title="Editar">
+                                    <Edit className="size-3.5" />
+                                </ActionButton>
                             </Link>
                         )}
                         {can('inventarios.destroy') && (
@@ -170,13 +203,19 @@ export default function Index({ inventarios, warehouses, selected_warehouse_id }
                     actions={
                         <>
                             {can('inventarios.reconcile-all') && hasAnyDiff && (
-                                <Button variant="outline" className="border-warning/30 text-warning hover:bg-warning-soft" onClick={() => router.post(route('inventarios.reconcile-all'))}>
+                                <Button
+                                    variant="outline"
+                                    className="border-warning/30 text-warning hover:bg-warning-soft"
+                                    onClick={() => router.post(route('inventarios.reconcile-all'))}
+                                >
                                     <AlertTriangle className="size-4" /> Conciliar Todo
                                 </Button>
                             )}
                             {can('inventarios.create') && (
                                 <Link href={route('inventarios.create')}>
-                                    <Button><Plus className="size-4" /> Nuevo Inventario</Button>
+                                    <Button>
+                                        <Plus className="size-4" /> Nuevo Inventario
+                                    </Button>
                                 </Link>
                             )}
                         </>
@@ -184,7 +223,9 @@ export default function Index({ inventarios, warehouses, selected_warehouse_id }
                 />
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <Label htmlFor="warehouse-filter" className="sm:min-w-[120px]">Filtrar por almacén</Label>
+                    <Label htmlFor="warehouse-filter" className="sm:min-w-[120px]">
+                        Filtrar por almacén
+                    </Label>
                     <Select value={selected_warehouse_id ? String(selected_warehouse_id) : 'all'} onValueChange={handleWarehouseChange}>
                         <SelectTrigger id="warehouse-filter" className="sm:max-w-xs">
                             <SelectValue placeholder="Todos los almacenes" />
@@ -193,22 +234,23 @@ export default function Index({ inventarios, warehouses, selected_warehouse_id }
                             <SelectItem value="all">Todos los almacenes</SelectItem>
                             {warehouses.map((w) => (
                                 <SelectItem key={w.id} value={String(w.id)}>
-                                    {w.name}{w.is_default ? ' (default)' : ''}
+                                    {w.name}
+                                    {w.is_default ? ' (default)' : ''}
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
                 </div>
 
-                <DataTable
-                    columns={columns}
-                    data={inventarios}
-                    keyExtractor={(row) => row.id}
-                    emptyMessage="No hay inventarios registrados."
-                />
+                <DataTable columns={columns} data={inventarios} keyExtractor={(row) => row.id} emptyMessage="No hay inventarios registrados." />
             </div>
 
-            <Dialog open={!!adjustModal} onOpenChange={(open) => { if (!open) setAdjustModal(null); }}>
+            <Dialog
+                open={!!adjustModal}
+                onOpenChange={(open) => {
+                    if (!open) setAdjustModal(null);
+                }}
+            >
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Ajuste manual — {adjustModal?.productName}</DialogTitle>
@@ -216,27 +258,53 @@ export default function Index({ inventarios, warehouses, selected_warehouse_id }
                     <div className="space-y-4 py-2">
                         <div>
                             <Label>Tipo de ajuste</Label>
-                            <div className="flex gap-2 mt-1">
-                                <Button type="button" variant={adjustModal?.type === 'entry' ? 'default' : 'outline'} className="flex-1" onClick={() => setAdjustModal((p) => p ? { ...p, type: 'entry' } : null)}>
+                            <div className="mt-1 flex gap-2">
+                                <Button
+                                    type="button"
+                                    variant={adjustModal?.type === 'entry' ? 'default' : 'outline'}
+                                    className="flex-1"
+                                    onClick={() => setAdjustModal((p) => (p ? { ...p, type: 'entry' } : null))}
+                                >
                                     + Ingreso
                                 </Button>
-                                <Button type="button" variant={adjustModal?.type === 'exit' ? 'destructive' : 'outline'} className="flex-1" onClick={() => setAdjustModal((p) => p ? { ...p, type: 'exit' } : null)}>
+                                <Button
+                                    type="button"
+                                    variant={adjustModal?.type === 'exit' ? 'destructive' : 'outline'}
+                                    className="flex-1"
+                                    onClick={() => setAdjustModal((p) => (p ? { ...p, type: 'exit' } : null))}
+                                >
                                     − Egreso
                                 </Button>
                             </div>
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="adjust-quantity">Cantidad</Label>
-                            <Input id="adjust-quantity" type="number" min="1" placeholder="Ej: 5" value={adjustModal?.quantity ?? ''} onChange={(e) => setAdjustModal((p) => p ? { ...p, quantity: e.target.value } : null)} />
+                            <Input
+                                id="adjust-quantity"
+                                type="number"
+                                min="1"
+                                placeholder="Ej: 5"
+                                value={adjustModal?.quantity ?? ''}
+                                onChange={(e) => setAdjustModal((p) => (p ? { ...p, quantity: e.target.value } : null))}
+                            />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="adjust-reason">Motivo *</Label>
-                            <Input id="adjust-reason" placeholder="Ej: Rotura, merma, corrección..." value={adjustModal?.reason ?? ''} onChange={(e) => setAdjustModal((p) => p ? { ...p, reason: e.target.value } : null)} />
+                            <Input
+                                id="adjust-reason"
+                                placeholder="Ej: Rotura, merma, corrección..."
+                                value={adjustModal?.reason ?? ''}
+                                onChange={(e) => setAdjustModal((p) => (p ? { ...p, reason: e.target.value } : null))}
+                            />
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setAdjustModal(null)}>Cancelar</Button>
-                        <Button onClick={handleAdjustSubmit} disabled={adjusting}>{adjusting ? 'Aplicando...' : 'Aplicar ajuste'}</Button>
+                        <Button variant="outline" onClick={() => setAdjustModal(null)}>
+                            Cancelar
+                        </Button>
+                        <Button onClick={handleAdjustSubmit} disabled={adjusting}>
+                            {adjusting ? 'Aplicando...' : 'Aplicar ajuste'}
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

@@ -1,12 +1,12 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import AppLayout from '@/layouts/app-layout';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 interface Supplier {
     id: string;
@@ -49,9 +49,7 @@ export default function Create({ suppliers, warehouses }: Props) {
         detalles: [] as DetalleForm[],
     });
 
-    const [detalles, setDetalles] = useState<DetalleForm[]>([
-        { articulo_id: null, quantity: 1, unit_price: 0 }
-    ]);
+    const [detalles, setDetalles] = useState<DetalleForm[]>([{ articulo_id: null, quantity: 1, unit_price: 0 }]);
     const [articulos, setArticulos] = useState<Articulo[]>([]);
     const [loadingArticulos, setLoadingArticulos] = useState(false);
 
@@ -60,7 +58,7 @@ export default function Create({ suppliers, warehouses }: Props) {
             setArticulos([]);
             return;
         }
-        
+
         setLoadingArticulos(true);
         try {
             const response = await fetch(route('orders.products', supplierId));
@@ -92,21 +90,21 @@ export default function Create({ suppliers, warehouses }: Props) {
     const actualizarDetalle = (index: number, campo: keyof DetalleForm, valor: string | number) => {
         const nuevosDetalles = [...detalles];
         nuevosDetalles[index] = { ...nuevosDetalles[index], [campo]: valor };
-        
+
         if (campo === 'articulo_id') {
-            const articulo = articulos.find(a => a.id === valor);
+            const articulo = articulos.find((a) => a.id === valor);
             if (articulo) {
                 nuevosDetalles[index].unit_price = articulo.price;
             }
         }
-        
+
         setDetalles(nuevosDetalles);
         setData('detalles', nuevosDetalles);
     };
 
     const calcularTotal = () => {
         return detalles.reduce((total, detalle) => {
-            return total + (detalle.quantity * detalle.unit_price);
+            return total + detalle.quantity * detalle.unit_price;
         }, 0);
     };
 
@@ -118,10 +116,13 @@ export default function Create({ suppliers, warehouses }: Props) {
     return (
         <AppLayout>
             <Head title="Nueva Orden de Compra" />
-            
+
             <div className="p-6">
-                <div className="flex items-center gap-4 mb-6">
-                    <Link href={route('orders.index')} className="inline-flex items-center justify-center rounded-md border border-input bg-background p-2 text-sm hover:bg-accent">
+                <div className="mb-6 flex items-center gap-4">
+                    <Link
+                        href={route('orders.index')}
+                        className="inline-flex items-center justify-center rounded-md border border-input bg-background p-2 text-sm hover:bg-accent"
+                    >
                         <ArrowLeft className="h-4 w-4" />
                     </Link>
                     <h1 className="text-2xl font-bold">Nueva Orden de Compra</h1>
@@ -133,7 +134,7 @@ export default function Create({ suppliers, warehouses }: Props) {
                             <CardTitle>Información General</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                                 <div>
                                     <Label htmlFor="pos_number">Punto de Venta</Label>
                                     <Input
@@ -166,11 +167,14 @@ export default function Create({ suppliers, warehouses }: Props) {
                                 </div>
                                 <div>
                                     <Label htmlFor="supplier_id">Proveedor</Label>
-                                    <Select value={data.supplier_id} onValueChange={(value) => {
-                                        setData('supplier_id', value);
-                                        setDetalles([{ articulo_id: null, quantity: 1, unit_price: 0 }]);
-                                        setData('detalles', [{ articulo_id: null, quantity: 1, unit_price: 0 }]);
-                                    }}>
+                                    <Select
+                                        value={data.supplier_id}
+                                        onValueChange={(value) => {
+                                            setData('supplier_id', value);
+                                            setDetalles([{ articulo_id: null, quantity: 1, unit_price: 0 }]);
+                                            setData('detalles', [{ articulo_id: null, quantity: 1, unit_price: 0 }]);
+                                        }}
+                                    >
                                         <SelectTrigger>
                                             <SelectValue placeholder="Seleccionar proveedor" />
                                         </SelectTrigger>
@@ -182,7 +186,7 @@ export default function Create({ suppliers, warehouses }: Props) {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    {errors.supplier_id && <p className="text-sm text-red-600 mt-1">{errors.supplier_id}</p>}
+                                    {errors.supplier_id && <p className="mt-1 text-sm text-red-600">{errors.supplier_id}</p>}
                                 </div>
                             </div>
                             <div>
@@ -194,12 +198,13 @@ export default function Create({ suppliers, warehouses }: Props) {
                                     <SelectContent>
                                         {warehouses.map((w) => (
                                             <SelectItem key={w.id} value={String(w.id)}>
-                                                {w.name}{w.is_default ? ' (default)' : ''}
+                                                {w.name}
+                                                {w.is_default ? ' (default)' : ''}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.warehouse_id && <p className="text-sm text-red-600 mt-1">{errors.warehouse_id}</p>}
+                                {errors.warehouse_id && <p className="mt-1 text-sm text-red-600">{errors.warehouse_id}</p>}
                             </div>
                             <div>
                                 <Label htmlFor="notes">Observaciones</Label>
@@ -216,10 +221,10 @@ export default function Create({ suppliers, warehouses }: Props) {
 
                     <Card>
                         <CardHeader>
-                            <div className="flex justify-between items-center">
+                            <div className="flex items-center justify-between">
                                 <CardTitle>Artículos</CardTitle>
                                 <Button type="button" onClick={agregarDetalle} variant="outline" size="sm">
-                                    <Plus className="h-4 w-4 mr-2" />
+                                    <Plus className="mr-2 h-4 w-4" />
                                     Agregar Artículo
                                 </Button>
                             </div>
@@ -227,20 +232,24 @@ export default function Create({ suppliers, warehouses }: Props) {
                         <CardContent>
                             <div className="space-y-4">
                                 {detalles.map((detalle, index) => (
-                                    <div key={index} className="grid grid-cols-1 md:grid-cols-5 gap-4 p-4 border rounded-lg">
+                                    <div key={index} className="grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-5">
                                         <div className="md:col-span-2">
                                             <Label>Artículo</Label>
-                                            <Select 
-                                                value={detalle.articulo_id?.toString() || ''} 
+                                            <Select
+                                                value={detalle.articulo_id?.toString() || ''}
                                                 onValueChange={(value) => actualizarDetalle(index, 'articulo_id', value)}
                                                 disabled={!data.supplier_id || loadingArticulos}
                                             >
                                                 <SelectTrigger>
-                                                    <SelectValue placeholder={
-                                                        !data.supplier_id ? "Seleccione un proveedor primero" :
-                                                        loadingArticulos ? "Cargando artículos..." :
-                                                        "Seleccionar artículo"
-                                                    } />
+                                                    <SelectValue
+                                                        placeholder={
+                                                            !data.supplier_id
+                                                                ? 'Seleccione un proveedor primero'
+                                                                : loadingArticulos
+                                                                  ? 'Cargando artículos...'
+                                                                  : 'Seleccionar artículo'
+                                                        }
+                                                    />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {articulos.map((articulo) => (
@@ -284,9 +293,9 @@ export default function Create({ suppliers, warehouses }: Props) {
                                     </div>
                                 ))}
                             </div>
-                            
-                            <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-                                <div className="flex justify-between items-center">
+
+                            <div className="mt-4 rounded-lg bg-gray-50 p-4">
+                                <div className="flex items-center justify-between">
                                     <span className="font-semibold">Total:</span>
                                     <span className="text-xl font-bold">
                                         ${calcularTotal().toLocaleString('es-AR', { minimumFractionDigits: 2 })}
