@@ -21,8 +21,8 @@ class CreateAndSendInvoiceFunction
         try {
             // Paso 1: Buscar cliente
             $steps[] = 'Buscando cliente...';
-            $clienteTerm = $params['cliente'] ?? null;
-            if (! $clienteTerm) {
+            $customerTerm = $params['customer'] ?? null;
+            if (! $customerTerm) {
                 return [
                     'success' => false,
                     'message' => 'Debe especificar el cliente',
@@ -30,38 +30,38 @@ class CreateAndSendInvoiceFunction
                 ];
             }
 
-            $customer = Customer::where('business_name', 'LIKE', "%{$clienteTerm}%")
-                ->orWhere('tax_id', 'LIKE', "%{$clienteTerm}%")
+            $customer = Customer::where('business_name', 'LIKE', "%{$customerTerm}%")
+                ->orWhere('tax_id', 'LIKE', "%{$customerTerm}%")
                 ->first();
 
             if (! $customer) {
-                return ['success' => false, 'message' => "Cliente '{$clienteTerm}' no encontrado", 'steps' => $steps];
+                return ['success' => false, 'message' => "Cliente '{$customerTerm}' no encontrado", 'steps' => $steps];
             }
             $steps[] = "✓ Cliente encontrado: {$customer->business_name}";
 
             // Paso 2: Buscar productos
             $steps[] = 'Buscando productos...';
             $items = [];
-            foreach ($params['productos'] as $prod) {
-                $product = Product::where('name', 'LIKE', "%{$prod['nombre']}%")
-                    ->orWhere('sku', 'LIKE', "%{$prod['nombre']}%")
+            foreach ($params['products'] as $prod) {
+                $product = Product::where('name', 'LIKE', "%{$prod['name']}%")
+                    ->orWhere('sku', 'LIKE', "%{$prod['name']}%")
                     ->first();
 
                 if (! $product) {
-                    return ['success' => false, 'message' => "Producto '{$prod['nombre']}' no encontrado", 'steps' => $steps];
+                    return ['success' => false, 'message' => "Producto '{$prod['name']}' no encontrado", 'steps' => $steps];
                 }
 
                 $items[] = [
-                    'articulo_id' => $product->id,
-                    'cantidad' => $prod['cantidad'] ?? 1,
+                    'product_id' => $product->id,
+                    'quantity' => $prod['quantity'] ?? 1,
                 ];
-                $steps[] = "✓ Producto encontrado: {$product->name} x{$prod['cantidad']}";
+                $steps[] = "✓ Producto encontrado: {$product->name} x{$prod['quantity']}";
             }
 
             // Paso 3: Crear venta
             $steps[] = 'Creando factura...';
             $saleResult = CreateSaleFunction::execute([
-                'cliente_id' => $customer->id,
+                'customer_id' => $customer->id,
                 'items' => $items,
             ], $user);
 
@@ -78,8 +78,8 @@ class CreateAndSendInvoiceFunction
             $steps[] = 'Autorizando en AFIP...';
             $authorizeFunction = new AuthorizeInvoiceFunction;
             $afipResult = $authorizeFunction->execute([
-                'factura_id' => $saleResult['factura_id'],
-                'enviar_email' => true,
+                'sale_id' => $saleResult['sale_id'],
+                'send_email' => true,
             ], $user);
 
             if (! $afipResult['success']) {
@@ -87,7 +87,7 @@ class CreateAndSendInvoiceFunction
                     'success' => false,
                     'message' => $afipResult['message'],
                     'steps' => $steps,
-                    'factura_id' => $saleResult['factura_id'],
+                    'sale_id' => $saleResult['sale_id'],
                     'factura_creada' => true,
                 ];
             }
@@ -102,9 +102,9 @@ class CreateAndSendInvoiceFunction
 
             return [
                 'success' => true,
-                'factura_id' => $saleResult['factura_id'],
+                'sale_id' => $saleResult['sale_id'],
                 'numero' => $saleResult['numero'],
-                'cliente' => $customer->business_name,
+                'customer' => $customer->business_name,
                 'total' => $saleResult['total'],
                 'cae' => $afipResult['cae'],
                 'email_enviado' => $afipResult['email_enviado'] ?? false,
@@ -133,30 +133,30 @@ class CreateAndSendInvoiceFunction
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
-                        'cliente' => [
+                        'customer' => [
                             'type' => 'string',
                             'description' => 'Nombre o CUIT del cliente',
                         ],
-                        'productos' => [
+                        'products' => [
                             'type' => 'array',
                             'description' => 'Lista de productos a facturar',
                             'items' => [
                                 'type' => 'object',
                                 'properties' => [
-                                    'nombre' => [
+                                    'name' => [
                                         'type' => 'string',
                                         'description' => 'Nombre o código del producto',
                                     ],
-                                    'cantidad' => [
+                                    'quantity' => [
                                         'type' => 'integer',
                                         'description' => 'Cantidad (default: 1)',
                                     ],
                                 ],
-                                'required' => ['nombre'],
+                                'required' => ['name'],
                             ],
                         ],
                     ],
-                    'required' => ['cliente', 'productos'],
+                    'required' => ['customer', 'products'],
                 ],
             ],
         ];

@@ -16,19 +16,19 @@ class AuthorizeInvoiceFunction
             return ['success' => false, 'message' => 'No tenés permiso para autorizar facturas.'];
         }
         try {
-            $facturaId = $params['factura_id'] ?? null;
-            $enviarEmail = $params['enviar_email'] ?? true;
+            $saleId = $params['sale_id'] ?? null;
+            $sendEmail = $params['send_email'] ?? true;
 
-            if (! $facturaId) {
+            if (! $saleId) {
                 return [
                     'success' => false,
                     'message' => 'factura_id es requerido',
                 ];
             }
 
-            $sale = Sale::with(['customer', 'products'])->visibleTo($user)->find($facturaId);
+            $sale = Sale::with(['customer', 'products'])->visibleTo($user)->find($saleId);
             if (! $sale) {
-                return ['success' => false, 'message' => "Factura con ID {$facturaId} no encontrada"];
+                return ['success' => false, 'message' => "Factura con ID {$saleId} no encontrada"];
             }
 
             if ($sale->isCancelled()) {
@@ -47,14 +47,14 @@ class AuthorizeInvoiceFunction
 
             $response = [
                 'success' => true,
-                'factura_id' => $sale->id,
+                'sale_id' => $sale->id,
                 'numero' => $sale->invoice_number,
                 'cae' => $resultado['cae'],
                 'vencimiento_cae' => $resultado['vencimiento_cae'],
                 'message' => "Factura #{$sale->invoice_number} autorizada en AFIP. CAE: {$resultado['cae']}",
             ];
 
-            if ($enviarEmail && $sale->customer->email) {
+            if ($sendEmail && $sale->customer->email) {
                 try {
                     $pdf = Pdf::loadView('facturas.pdf', ['factura' => $sale]);
                     Mail::send('emails.factura', ['factura' => $sale], function ($message) use ($sale, $pdf) {
@@ -90,16 +90,16 @@ class AuthorizeInvoiceFunction
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
-                        'factura_id' => [
+                        'sale_id' => [
                             'type' => 'string',
                             'description' => 'ID de la factura a autorizar en AFIP',
                         ],
-                        'enviar_email' => [
+                        'send_email' => [
                             'type' => 'boolean',
                             'description' => 'Si se debe enviar el PDF por email al cliente (default: true)',
                         ],
                     ],
-                    'required' => ['factura_id'],
+                    'required' => ['sale_id'],
                 ],
             ],
         ];

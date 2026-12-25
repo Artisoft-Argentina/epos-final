@@ -374,13 +374,13 @@ it('no autoriza sin permiso', function () {
 
 it('autoriza también desde el asistente de Telegram', function () {
     $sale = makeSale();
-    $params = ['factura_id' => $sale->id, 'enviar_email' => false];
+    $params = ['sale_id' => $sale->id, 'send_email' => false];
 
     expect((new AuthorizeInvoiceFunction)->execute($params, $this->admin))->toMatchArray([
         'success' => true, 'numero' => 1, 'cae' => '75000000000000', 'vencimiento_cae' => '2026-12-25',
     ]);
 
     $this->arca->onRequest = 'reject';
-    $rejected = (new AuthorizeInvoiceFunction)->execute([...$params, 'factura_id' => makeSale()->id], $this->admin);
+    $rejected = (new AuthorizeInvoiceFunction)->execute([...$params, 'sale_id' => makeSale()->id], $this->admin);
     expect($rejected['message'])->toContain('Fecha fuera de rango');
 });
