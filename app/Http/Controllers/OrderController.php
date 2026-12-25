@@ -36,20 +36,22 @@ class OrderController extends Controller
         ]);
     }
 
+    private const RULES = [
+        'pos_number' => 'required|integer',
+        'order_number' => 'required|integer',
+        'date' => 'required|date',
+        'supplier_id' => 'required|exists:suppliers,id',
+        'warehouse_id' => 'nullable|exists:warehouses,id',
+        'notes' => 'nullable|string',
+        'details' => 'required|array|min:1',
+        'details.*.product_id' => 'required|exists:products,id',
+        'details.*.quantity' => 'required|integer|min:1',
+        'details.*.unit_price' => 'required|numeric|min:0',
+    ];
+
     public function store(Request $request)
     {
-        $request->validate([
-            'pos_number' => 'required|integer',
-            'order_number' => 'required|integer',
-            'date' => 'required|date',
-            'supplier_id' => 'required|exists:suppliers,id',
-            'warehouse_id' => 'nullable|exists:warehouses,id',
-            'notes' => 'nullable|string',
-            'details' => 'required|array|min:1',
-            'details.*.product_id' => 'required|exists:products,id',
-            'details.*.quantity' => 'required|integer|min:1',
-            'details.*.unit_price' => 'required|numeric|min:0',
-        ]);
+        $request->validate(self::RULES);
 
         $warehouseId = $request->warehouse_id ?? Warehouse::isDefault()->value('id');
 
@@ -67,28 +69,7 @@ class OrderController extends Controller
             'total' => 0,
         ]);
 
-        $subtotal = 0;
-        foreach ($request->details as $detail) {
-            $product = Product::find($detail['product_id']);
-            $itemSubtotal = $detail['quantity'] * $detail['unit_price'];
-
-            $order->products()->create([
-                'supplier_code' => $product->supplier_code,
-                'sku' => $product->sku,
-                'name' => $product->name,
-                'unit' => $product->unit,
-                'quantity' => $detail['quantity'],
-                'discount' => 0,
-                'tax_rate' => $product->tax_rate,
-                'unit_price' => $detail['unit_price'],
-                'subtotal' => $itemSubtotal,
-                'product_id' => $detail['product_id'],
-            ]);
-
-            $subtotal += $itemSubtotal;
-        }
-
-        $order->update(['subtotal' => $subtotal, 'total' => $subtotal]);
+        $this->saveDetails($order, $request->details);
         $this->recordActivity('created', $order);
 
         return redirect()->route('orders.index')->with('success', 'Orden creada exitosamente');
@@ -116,18 +97,7 @@ class OrderController extends Controller
             return redirect()->back()->with('error', self::ALREADY_RECEIVED);
         }
 
-        $request->validate([
-            'pos_number' => 'required|integer',
-            'order_number' => 'required|integer',
-            'date' => 'required|date',
-            'supplier_id' => 'required|exists:suppliers,id',
-            'warehouse_id' => 'nullable|exists:warehouses,id',
-            'notes' => 'nullable|string',
-            'details' => 'required|array|min:1',
-            'details.*.product_id' => 'required|exists:products,id',
-            'details.*.quantity' => 'required|integer|min:1',
-            'details.*.unit_price' => 'required|numeric|min:0',
-        ]);
+        $request->validate(self::RULES);
 
         $order->update([
             'pos_number' => $request->pos_number,
@@ -141,28 +111,7 @@ class OrderController extends Controller
         // Recrear los renglones
         $order->products()->delete();
 
-        $subtotal = 0;
-        foreach ($request->details as $detail) {
-            $product = Product::find($detail['product_id']);
-            $itemSubtotal = $detail['quantity'] * $detail['unit_price'];
-
-            $order->products()->create([
-                'supplier_code' => $product->supplier_code,
-                'sku' => $product->sku,
-                'name' => $product->name,
-                'unit' => $product->unit,
-                'quantity' => $detail['quantity'],
-                'discount' => 0,
-                'tax_rate' => $product->tax_rate,
-                'unit_price' => $detail['unit_price'],
-                'subtotal' => $itemSubtotal,
-                'product_id' => $detail['product_id'],
-            ]);
-
-            $subtotal += $itemSubtotal;
-        }
-
-        $order->update(['subtotal' => $subtotal, 'total' => $subtotal]);
+        $this->saveDetails($order, $request->details);
         $this->recordActivity('updated', $order);
 
         return redirect()->route('orders.show', $order)->with('success', 'Orden actualizada exitosamente');
@@ -220,6 +169,37 @@ class OrderController extends Controller
         }
 
         return redirect()->back()->with('success', 'Orden convertida a inventario exitosamente');
+    }
+
+    /**
+     * Crea los renglones de la orden con los datos actuales de cada artículo y deja el total calculado.
+     *
+     * @param  array<int, array{product_id: string, quantity: int|string, unit_price: float|int|string}>  $details
+     */
+    private function saveDetails(Order $order, array $details): void
+    {
+        $subtotal = 0;
+        foreach ($details as $detail) {
+            $product = Product::find($detail['product_id']);
+            $itemSubtotal = $detail['quantity'] * $detail['unit_price'];
+
+            $order->products()->create([
+                'supplier_code' => $product->supplier_code,
+                'sku' => $product->sku,
+                'name' => $product->name,
+                'unit' => $product->unit,
+                'quantity' => $detail['quantity'],
+                'discount' => 0,
+                'tax_rate' => $product->tax_rate,
+                'unit_price' => $detail['unit_price'],
+                'subtotal' => $itemSubtotal,
+                'product_id' => $detail['product_id'],
+            ]);
+
+            $subtotal += $itemSubtotal;
+        }
+
+        $order->update(['subtotal' => $subtotal, 'total' => $subtotal]);
     }
 
     /** Deja constancia de quién hizo qué con la orden; los renglones no se guardan. */
