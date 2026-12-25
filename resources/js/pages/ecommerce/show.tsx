@@ -5,7 +5,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Check, ChevronLeft, Minus, Plus, RotateCcw, Shield, ShoppingCart, Sparkles, Truck } from 'lucide-react';
 import { useState } from 'react';
 
-interface Articulo {
+interface Product {
     id: string;
     name: string;
     description?: string;
@@ -21,12 +21,12 @@ interface Articulo {
 }
 
 interface Props {
-    articulo: Articulo;
-    relacionados: Articulo[];
+    product: Product;
+    related: Product[];
     cartCount: number;
 }
 
-function ProductShowContent({ articulo, relacionados, cartCount }: Props) {
+function ProductShowContent({ product, related, cartCount }: Props) {
     const [quantity, setQuantity] = useState(1);
     const [selectedImage, setSelectedImage] = useState(0);
     const [isAdding, setIsAdding] = useState(false);
@@ -35,7 +35,7 @@ function ProductShowContent({ articulo, relacionados, cartCount }: Props) {
     const addToCart = () => {
         setIsAdding(true);
         router.post(
-            `/cart/${articulo.id}`,
+            `/cart/${product.id}`,
             {
                 quantity: quantity,
             },
@@ -55,11 +55,11 @@ function ProductShowContent({ articulo, relacionados, cartCount }: Props) {
         );
     };
 
-    const images = articulo.images && articulo.images.length > 0 ? articulo.images : [{ id: 0, path: '', url: '' }];
+    const images = product.images && product.images.length > 0 ? product.images : [{ id: 0, path: '', url: '' }];
 
     return (
-        <ShopLayout title={articulo.name} cartCount={cartCount}>
-            <Head title={articulo.name} />
+        <ShopLayout title={product.name} cartCount={cartCount}>
+            <Head title={product.name} />
 
             <div className="container mx-auto px-4 py-8">
                 {/* Breadcrumb */}
@@ -76,7 +76,7 @@ function ProductShowContent({ articulo, relacionados, cartCount }: Props) {
                         {/* Main Image */}
                         <div className="relative aspect-square overflow-hidden rounded-3xl bg-gradient-to-br from-gray-100 to-gray-50 shadow-lg">
                             {images[selectedImage]?.url ? (
-                                <img src={images[selectedImage].url} alt={articulo.name} className="h-full w-full object-cover" />
+                                <img src={images[selectedImage].url} alt={product.name} className="h-full w-full object-cover" />
                             ) : (
                                 <div className="absolute inset-0 flex items-center justify-center">
                                     <div className="text-center">
@@ -116,33 +116,33 @@ function ProductShowContent({ articulo, relacionados, cartCount }: Props) {
                     {/* Product Info */}
                     <div className="space-y-6">
                         {/* Category Badge */}
-                        {articulo.category && (
+                        {product.category && (
                             <span className="inline-flex items-center rounded-full bg-violet-100 px-3 py-1 text-xs font-medium text-violet-700">
-                                {articulo.category.name}
+                                {product.category.name}
                             </span>
                         )}
 
                         {/* Title */}
-                        <h1 className="text-3xl font-bold text-gray-900 md:text-4xl">{articulo.name}</h1>
+                        <h1 className="text-3xl font-bold text-gray-900 md:text-4xl">{product.name}</h1>
 
                         {/* Brand */}
-                        {articulo.brand && (
+                        {product.brand && (
                             <p className="text-gray-500">
-                                por <span className="font-medium text-gray-700">{articulo.brand.name}</span>
+                                por <span className="font-medium text-gray-700">{product.brand.name}</span>
                             </p>
                         )}
 
                         {/* Price */}
                         <div className="flex items-baseline gap-3">
                             <span className="bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-4xl font-bold text-transparent">
-                                ${Number(articulo.price).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                                ${Number(product.price).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                             </span>
                         </div>
 
                         {/* Description */}
-                        {articulo.description && (
+                        {product.description && (
                             <div className="prose prose-gray max-w-none">
-                                <p className="leading-relaxed text-gray-600">{articulo.description}</p>
+                                <p className="leading-relaxed text-gray-600">{product.description}</p>
                             </div>
                         )}
 
@@ -240,7 +240,7 @@ function ProductShowContent({ articulo, relacionados, cartCount }: Props) {
                 </div>
 
                 {/* Related Products */}
-                {relacionados.length > 0 && (
+                {related.length > 0 && (
                     <div className="mt-20">
                         <div className="mb-8 flex items-center justify-between">
                             <h2 className="text-2xl font-bold text-gray-900 md:text-3xl">Productos relacionados</h2>
@@ -250,7 +250,7 @@ function ProductShowContent({ articulo, relacionados, cartCount }: Props) {
                             </Link>
                         </div>
                         <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
-                            {relacionados.map((prod) => (
+                            {related.map((prod) => (
                                 <Link key={prod.id} href={`/shop/${prod.id}`} className="group">
                                     <div className="relative mb-4 aspect-square overflow-hidden rounded-2xl bg-gradient-to-br from-gray-100 to-gray-50 shadow-sm transition-all duration-500 group-hover:shadow-xl">
                                         {prod.images && prod.images.length > 0 && prod.images[0].url ? (

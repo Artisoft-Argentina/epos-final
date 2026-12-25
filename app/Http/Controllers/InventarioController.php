@@ -25,14 +25,14 @@ class InventarioController extends Controller
             $query->where('warehouse_id', $warehouseId);
         }
 
-        $inventarios = $query->get()->map(function ($stock) {
+        $stocks = $query->get()->map(function ($stock) {
             $stock->calculated_quantity = $stock->calculatedQuantity();
 
             return $stock;
         });
 
-        return Inertia::render('Inventarios/Index', [
-            'inventarios' => $inventarios,
+        return Inertia::render('Stocks/Index', [
+            'stocks' => $stocks,
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(),
             'selected_warehouse_id' => $warehouseId,
         ]);
@@ -40,8 +40,8 @@ class InventarioController extends Controller
 
     public function create()
     {
-        return Inertia::render('Inventarios/Create', [
-            'articulos' => Product::all(),
+        return Inertia::render('Stocks/Create', [
+            'products' => Product::all(),
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(),
         ]);
     }
@@ -78,9 +78,9 @@ class InventarioController extends Controller
 
     public function edit(Stock $inventario)
     {
-        return Inertia::render('Inventarios/Edit', [
-            'inventario' => $inventario,
-            'articulos' => Product::all(),
+        return Inertia::render('Stocks/Edit', [
+            'stock' => $inventario,
+            'products' => Product::all(),
         ]);
     }
 

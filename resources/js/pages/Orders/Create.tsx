@@ -13,7 +13,7 @@ interface Supplier {
     business_name: string;
 }
 
-interface Articulo {
+interface Product {
     id: string;
     sku: string;
     name: string;
@@ -31,8 +31,8 @@ interface Props {
     warehouses: Warehouse[];
 }
 
-interface DetalleForm {
-    articulo_id: string | null;
+interface DetailForm {
+    product_id: string | null;
     quantity: number;
     unit_price: number;
 }
@@ -46,16 +46,16 @@ export default function Create({ suppliers, warehouses }: Props) {
         supplier_id: '',
         warehouse_id: defaultWarehouse ? String(defaultWarehouse.id) : '',
         notes: '',
-        detalles: [] as DetalleForm[],
+        details: [] as DetailForm[],
     });
 
-    const [detalles, setDetalles] = useState<DetalleForm[]>([{ articulo_id: null, quantity: 1, unit_price: 0 }]);
-    const [articulos, setArticulos] = useState<Articulo[]>([]);
+    const [details, setDetails] = useState<DetailForm[]>([{ product_id: null, quantity: 1, unit_price: 0 }]);
+    const [products, setProducts] = useState<Product[]>([]);
     const [loadingArticulos, setLoadingArticulos] = useState(false);
 
     const cargarArticulos = async (supplierId: string) => {
         if (!supplierId) {
-            setArticulos([]);
+            setProducts([]);
             return;
         }
 
@@ -63,7 +63,7 @@ export default function Create({ suppliers, warehouses }: Props) {
         try {
             const response = await fetch(route('orders.products', supplierId));
             const data = await response.json();
-            setArticulos(data);
+            setProducts(data);
         } catch (error) {
             console.error('Error cargando artículos:', error);
         } finally {
@@ -78,33 +78,33 @@ export default function Create({ suppliers, warehouses }: Props) {
     }, [data.supplier_id]);
 
     const agregarDetalle = () => {
-        setDetalles([...detalles, { articulo_id: null, quantity: 1, unit_price: 0 }]);
+        setDetails([...details, { product_id: null, quantity: 1, unit_price: 0 }]);
     };
 
     const eliminarDetalle = (index: number) => {
-        const nuevosDetalles = detalles.filter((_, i) => i !== index);
-        setDetalles(nuevosDetalles);
-        setData('detalles', nuevosDetalles);
+        const newDetails = details.filter((_, i) => i !== index);
+        setDetails(newDetails);
+        setData('details', newDetails);
     };
 
-    const actualizarDetalle = (index: number, campo: keyof DetalleForm, valor: string | number) => {
-        const nuevosDetalles = [...detalles];
-        nuevosDetalles[index] = { ...nuevosDetalles[index], [campo]: valor };
+    const updateDetail = (index: number, field: keyof DetailForm, fieldValue: string | number) => {
+        const newDetails = [...details];
+        newDetails[index] = { ...newDetails[index], [field]: fieldValue };
 
-        if (campo === 'articulo_id') {
-            const articulo = articulos.find((a) => a.id === valor);
-            if (articulo) {
-                nuevosDetalles[index].unit_price = articulo.price;
+        if (field === 'product_id') {
+            const product = products.find((a) => a.id === fieldValue);
+            if (product) {
+                newDetails[index].unit_price = product.price;
             }
         }
 
-        setDetalles(nuevosDetalles);
-        setData('detalles', nuevosDetalles);
+        setDetails(newDetails);
+        setData('details', newDetails);
     };
 
     const calcularTotal = () => {
-        return detalles.reduce((total, detalle) => {
-            return total + detalle.quantity * detalle.unit_price;
+        return details.reduce((total, detail) => {
+            return total + detail.quantity * detail.unit_price;
         }, 0);
     };
 
@@ -171,8 +171,8 @@ export default function Create({ suppliers, warehouses }: Props) {
                                         value={data.supplier_id}
                                         onValueChange={(value) => {
                                             setData('supplier_id', value);
-                                            setDetalles([{ articulo_id: null, quantity: 1, unit_price: 0 }]);
-                                            setData('detalles', [{ articulo_id: null, quantity: 1, unit_price: 0 }]);
+                                            setDetails([{ product_id: null, quantity: 1, unit_price: 0 }]);
+                                            setData('details', [{ product_id: null, quantity: 1, unit_price: 0 }]);
                                         }}
                                     >
                                         <SelectTrigger>
@@ -231,13 +231,13 @@ export default function Create({ suppliers, warehouses }: Props) {
                         </CardHeader>
                         <CardContent>
                             <div className="space-y-4">
-                                {detalles.map((detalle, index) => (
+                                {details.map((detail, index) => (
                                     <div key={index} className="grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-5">
                                         <div className="md:col-span-2">
                                             <Label>Artículo</Label>
                                             <Select
-                                                value={detalle.articulo_id?.toString() || ''}
-                                                onValueChange={(value) => actualizarDetalle(index, 'articulo_id', value)}
+                                                value={detail.product_id?.toString() || ''}
+                                                onValueChange={(value) => updateDetail(index, 'product_id', value)}
                                                 disabled={!data.supplier_id || loadingArticulos}
                                             >
                                                 <SelectTrigger>
@@ -252,9 +252,9 @@ export default function Create({ suppliers, warehouses }: Props) {
                                                     />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {articulos.map((articulo) => (
-                                                        <SelectItem key={articulo.id} value={articulo.id.toString()}>
-                                                            {articulo.sku} - {articulo.name}
+                                                    {products.map((product) => (
+                                                        <SelectItem key={product.id} value={product.id.toString()}>
+                                                            {product.sku} - {product.name}
                                                         </SelectItem>
                                                     ))}
                                                 </SelectContent>
@@ -265,8 +265,8 @@ export default function Create({ suppliers, warehouses }: Props) {
                                             <Input
                                                 type="number"
                                                 min="1"
-                                                value={detalle.quantity}
-                                                onChange={(e) => actualizarDetalle(index, 'quantity', parseInt(e.target.value) || 1)}
+                                                value={detail.quantity}
+                                                onChange={(e) => updateDetail(index, 'quantity', parseInt(e.target.value) || 1)}
                                             />
                                         </div>
                                         <div>
@@ -275,8 +275,8 @@ export default function Create({ suppliers, warehouses }: Props) {
                                                 type="number"
                                                 step="0.01"
                                                 min="0"
-                                                value={detalle.unit_price}
-                                                onChange={(e) => actualizarDetalle(index, 'unit_price', parseFloat(e.target.value) || 0)}
+                                                value={detail.unit_price}
+                                                onChange={(e) => updateDetail(index, 'unit_price', parseFloat(e.target.value) || 0)}
                                             />
                                         </div>
                                         <div className="flex items-end">
@@ -285,7 +285,7 @@ export default function Create({ suppliers, warehouses }: Props) {
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() => eliminarDetalle(index)}
-                                                disabled={detalles.length === 1}
+                                                disabled={details.length === 1}
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>

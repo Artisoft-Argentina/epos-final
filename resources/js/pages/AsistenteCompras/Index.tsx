@@ -7,35 +7,35 @@ import { Camera, CheckCircle2, FileText, Image, Loader2, Package, Upload, XCircl
 import { useState } from 'react';
 
 interface PdfItem {
-    codigo: string;
-    encontrado?: boolean;
-    articulo_nombre?: string;
-    codarticulo?: string;
-    descripcion: string;
-    cantidad: number;
-    precio_unitario: number;
+    code: string;
+    found?: boolean;
+    product_name?: string;
+    product_code?: string;
+    description: string;
+    quantity: number;
+    unit_price: number;
     subtotal: number;
 }
 
 interface InventoryResult {
     success?: boolean;
-    added?: Array<{ articulo: string; cantidad: number }>;
+    added?: Array<{ product: string; quantity: number }>;
     errors?: string[];
 }
 
 interface PdfResult {
-    tipo_documento: string;
-    numero: string;
-    fecha: string;
-    proveedor: {
-        nombre: string;
-        cuit: string;
-        direccion: string;
-        telefono: string;
+    document_type: string;
+    number: string;
+    date: string;
+    supplier: {
+        name: string;
+        tax_id: string;
+        address: string;
+        phone: string;
     };
     items: PdfItem[];
     subtotal: number;
-    iva: number;
+    taxes: number;
     total: number;
 }
 
@@ -124,8 +124,8 @@ export default function AsistenteComprasIndex() {
         setAddingInventory(true);
         setInventoryResult(null);
 
-        const found = result.items.filter((item) => item.encontrado);
-        const skipped = found.filter((item) => item.cantidad === 0).map((item) => `«${item.descripcion}» tiene cantidad 0 y no se agregó.`);
+        const found = result.items.filter((item) => item.found);
+        const skipped = found.filter((item) => item.quantity === 0).map((item) => `«${item.description}» tiene cantidad 0 y no se agregó.`);
 
         try {
             const response = await fetch('/asistente-compras/add-inventory', {
@@ -136,7 +136,7 @@ export default function AsistenteComprasIndex() {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                 },
                 body: JSON.stringify({
-                    items: found.filter((item) => item.cantidad !== 0),
+                    items: found.filter((item) => item.quantity !== 0),
                     supplier_id: null,
                 }),
             });
@@ -265,20 +265,20 @@ export default function AsistenteComprasIndex() {
                                 <div className="space-y-3">
                                     <div>
                                         <p className="text-sm text-muted-foreground">Tipo</p>
-                                        <p className="font-medium capitalize">{result.tipo_documento}</p>
+                                        <p className="font-medium capitalize">{result.document_type}</p>
                                     </div>
                                     <div>
                                         <p className="text-sm text-muted-foreground">Número</p>
-                                        <p className="font-medium">{result.numero}</p>
+                                        <p className="font-medium">{result.number}</p>
                                     </div>
                                     <div>
                                         <p className="text-sm text-muted-foreground">Fecha</p>
-                                        <p className="font-medium">{result.fecha}</p>
+                                        <p className="font-medium">{result.date}</p>
                                     </div>
                                     <div>
                                         <p className="text-sm text-muted-foreground">Proveedor</p>
-                                        <p className="font-medium">{result.proveedor?.nombre}</p>
-                                        {result.proveedor?.cuit && <p className="text-sm">CUIT: {result.proveedor.cuit}</p>}
+                                        <p className="font-medium">{result.supplier?.name}</p>
+                                        {result.supplier?.tax_id && <p className="text-sm">CUIT: {result.supplier.tax_id}</p>}
                                     </div>
                                     <div>
                                         <p className="mb-2 text-sm text-muted-foreground">Items ({result.items?.length || 0})</p>
@@ -286,29 +286,29 @@ export default function AsistenteComprasIndex() {
                                             {result.items?.map((item, i) => (
                                                 <div
                                                     key={i}
-                                                    className={`rounded-lg border p-3 ${item.encontrado ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'}`}
+                                                    className={`rounded-lg border p-3 ${item.found ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'}`}
                                                 >
                                                     <div className="mb-2 flex items-center gap-2">
-                                                        <p className="text-sm font-medium">{item.descripcion}</p>
-                                                        {item.encontrado ? (
+                                                        <p className="text-sm font-medium">{item.description}</p>
+                                                        {item.found ? (
                                                             <CheckCircle2 className="h-4 w-4 text-green-600" />
                                                         ) : (
                                                             <XCircle className="h-4 w-4 text-red-600" />
                                                         )}
                                                     </div>
-                                                    {item.encontrado && item.articulo_nombre && (
+                                                    {item.found && item.product_name && (
                                                         <p className="mb-2 text-xs text-green-600">
-                                                            ✓ {item.articulo_nombre} ({item.codarticulo})
+                                                            ✓ {item.product_name} ({item.product_code})
                                                         </p>
                                                     )}
-                                                    {!item.encontrado && <p className="mb-2 text-xs text-red-600">✗ Artículo no encontrado</p>}
+                                                    {!item.found && <p className="mb-2 text-xs text-red-600">✗ Artículo no encontrado</p>}
                                                     <div className="grid grid-cols-3 gap-2">
                                                         <div>
                                                             <label className="text-xs text-muted-foreground">Código</label>
                                                             <Input
                                                                 type="text"
-                                                                value={item.codigo}
-                                                                onChange={(e) => handleItemChange(i, 'codigo', e.target.value)}
+                                                                value={item.code}
+                                                                onChange={(e) => handleItemChange(i, 'code', e.target.value)}
                                                                 className="h-8 text-sm"
                                                             />
                                                         </div>
@@ -316,8 +316,8 @@ export default function AsistenteComprasIndex() {
                                                             <label className="text-xs text-muted-foreground">Cantidad</label>
                                                             <Input
                                                                 type="number"
-                                                                value={item.cantidad}
-                                                                onChange={(e) => handleItemChange(i, 'cantidad', parseFloat(e.target.value) || 0)}
+                                                                value={item.quantity}
+                                                                onChange={(e) => handleItemChange(i, 'quantity', parseFloat(e.target.value) || 0)}
                                                                 className="h-8 text-sm"
                                                             />
                                                         </div>
@@ -325,10 +325,8 @@ export default function AsistenteComprasIndex() {
                                                             <label className="text-xs text-muted-foreground">Precio Unit.</label>
                                                             <Input
                                                                 type="number"
-                                                                value={item.precio_unitario}
-                                                                onChange={(e) =>
-                                                                    handleItemChange(i, 'precio_unitario', parseFloat(e.target.value) || 0)
-                                                                }
+                                                                value={item.unit_price}
+                                                                onChange={(e) => handleItemChange(i, 'unit_price', parseFloat(e.target.value) || 0)}
                                                                 className="h-8 text-sm"
                                                             />
                                                         </div>
@@ -344,7 +342,7 @@ export default function AsistenteComprasIndex() {
                                         </div>
                                         <div className="flex justify-between">
                                             <p className="text-sm">IVA</p>
-                                            <p className="font-medium">${result.iva}</p>
+                                            <p className="font-medium">${result.taxes}</p>
                                         </div>
                                         <div className="flex justify-between text-lg font-bold">
                                             <p>Total</p>
@@ -375,7 +373,7 @@ export default function AsistenteComprasIndex() {
                                                     <p className="mb-1 font-semibold text-green-700">✓ Agregados:</p>
                                                     {inventoryResult.added.map((item, i) => (
                                                         <p key={i} className="text-sm text-green-600">
-                                                            {item.articulo}: +{item.cantidad} unidades
+                                                            {item.product}: +{item.quantity} unidades
                                                         </p>
                                                     ))}
                                                 </div>

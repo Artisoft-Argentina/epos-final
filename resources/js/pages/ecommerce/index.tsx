@@ -6,7 +6,7 @@ import { Link, router } from '@inertiajs/react';
 import { ArrowRight, ShoppingCart, Sparkles, Star } from 'lucide-react';
 import { useState } from 'react';
 
-interface Articulo {
+interface Product {
     id: string;
     name: string;
     price: number;
@@ -20,8 +20,8 @@ interface Articulo {
 }
 
 interface Props {
-    articulos: {
-        data: Articulo[];
+    products: {
+        data: Product[];
         links: PaginationLink[];
         current_page: number;
         last_page: number;
@@ -29,7 +29,7 @@ interface Props {
     cartCount: number;
 }
 
-function ProductCard({ articulo, onAddToCart }: { articulo: Articulo; onAddToCart: (id: string) => void }) {
+function ProductCard({ product, onAddToCart }: { product: Product; onAddToCart: (id: string) => void }) {
     const [isHovered, setIsHovered] = useState(false);
     const [isAdding, setIsAdding] = useState(false);
 
@@ -37,18 +37,18 @@ function ProductCard({ articulo, onAddToCart }: { articulo: Articulo; onAddToCar
         e.preventDefault();
         e.stopPropagation();
         setIsAdding(true);
-        onAddToCart(articulo.id);
+        onAddToCart(product.id);
     };
 
     return (
         <div className="group relative" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
-            <Link href={`/shop/${articulo.id}`} className="block">
+            <Link href={`/shop/${product.id}`} className="block">
                 {/* Image Container */}
                 <div className="relative mb-4 aspect-square overflow-hidden rounded-2xl bg-gradient-to-br from-gray-100 to-gray-50 shadow-sm transition-all duration-500 group-hover:shadow-xl">
-                    {articulo.images && articulo.images.length > 0 ? (
+                    {product.images && product.images.length > 0 ? (
                         <img
-                            src={articulo.images[0].url || `/storage/${articulo.images[0].path}`}
-                            alt={articulo.name}
+                            src={product.images[0].url || `/storage/${product.images[0].path}`}
+                            alt={product.name}
                             className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                         />
                     ) : (
@@ -78,20 +78,20 @@ function ProductCard({ articulo, onAddToCart }: { articulo: Articulo; onAddToCar
                     </button>
 
                     {/* Category badge */}
-                    {articulo.category && (
+                    {product.category && (
                         <span className="absolute top-3 left-3 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm backdrop-blur-sm">
-                            {articulo.category.name}
+                            {product.category.name}
                         </span>
                     )}
                 </div>
 
                 {/* Product Info */}
                 <div className="space-y-2 px-1">
-                    <h3 className="line-clamp-2 font-semibold text-gray-900 transition-colors group-hover:text-violet-600">{articulo.name}</h3>
-                    {articulo.brand && <p className="text-xs tracking-wide text-gray-500 uppercase">{articulo.brand.name}</p>}
+                    <h3 className="line-clamp-2 font-semibold text-gray-900 transition-colors group-hover:text-violet-600">{product.name}</h3>
+                    {product.brand && <p className="text-xs tracking-wide text-gray-500 uppercase">{product.brand.name}</p>}
                     <div className="flex items-center justify-between pt-1">
                         <span className="bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-xl font-bold text-transparent">
-                            ${Number(articulo.price).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                            ${Number(product.price).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                         </span>
                     </div>
                 </div>
@@ -100,10 +100,10 @@ function ProductCard({ articulo, onAddToCart }: { articulo: Articulo; onAddToCar
     );
 }
 
-function EcommerceIndexContent({ articulos, cartCount }: Props) {
-    const addToCart = (articuloId: string) => {
+function EcommerceIndexContent({ products, cartCount }: Props) {
+    const addToCart = (productId: string) => {
         router.post(
-            `/cart/${articuloId}`,
+            `/cart/${productId}`,
             {
                 quantity: 1,
             },
@@ -192,19 +192,19 @@ function EcommerceIndexContent({ articulos, cartCount }: Props) {
                 <div className="mb-10 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
                     <div>
                         <h2 className="mb-2 text-3xl font-bold text-gray-900 md:text-4xl">Nuestros Productos</h2>
-                        <p className="text-gray-500">{articulos.data.length} productos disponibles</p>
+                        <p className="text-gray-500">{products.data.length} productos disponibles</p>
                     </div>
                 </div>
 
                 {/* Products Grid */}
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4 lg:gap-8">
-                    {articulos.data.map((articulo) => (
-                        <ProductCard key={articulo.id} articulo={articulo} onAddToCart={addToCart} />
+                    {products.data.map((product) => (
+                        <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
                     ))}
                 </div>
 
                 {/* Empty State */}
-                {articulos.data.length === 0 && (
+                {products.data.length === 0 && (
                     <div className="py-16 text-center">
                         <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-gray-100">
                             <ShoppingCart className="h-12 w-12 text-gray-400" />
@@ -215,10 +215,10 @@ function EcommerceIndexContent({ articulos, cartCount }: Props) {
                 )}
 
                 {/* Pagination */}
-                {articulos.last_page > 1 && (
+                {products.last_page > 1 && (
                     <div className="mt-12 flex justify-center">
                         <div className="flex items-center gap-2">
-                            {articulos.links.map((link, index) =>
+                            {products.links.map((link, index) =>
                                 link.url ? (
                                     <Link
                                         key={index}

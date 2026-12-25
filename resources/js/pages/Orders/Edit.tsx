@@ -52,8 +52,8 @@ interface Props {
     warehouses: Warehouse[];
 }
 
-interface DetalleForm {
-    articulo_id: string | null;
+interface DetailForm {
+    product_id: string | null;
     quantity: number;
     unit_price: number;
 }
@@ -67,17 +67,17 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
         supplier_id: order.supplier_id.toString(),
         warehouse_id: order.warehouse_id ? String(order.warehouse_id) : defaultWarehouse ? String(defaultWarehouse.id) : '',
         notes: order.notes || '',
-        detalles: [] as DetalleForm[],
+        details: [] as DetailForm[],
     });
 
-    const [detalles, setDetalles] = useState<DetalleForm[]>([]);
-    const [articulos, setArticulos] = useState<Product[]>([]);
+    const [details, setDetails] = useState<DetailForm[]>([]);
+    const [products, setProducts] = useState<Product[]>([]);
     const [loadingArticulos, setLoadingArticulos] = useState(false);
 
     // Cargar artículos del proveedor
     const cargarArticulos = async (supplierId: string) => {
         if (!supplierId) {
-            setArticulos([]);
+            setProducts([]);
             return;
         }
 
@@ -85,7 +85,7 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
         try {
             const response = await fetch(route('orders.products', supplierId));
             const data = await response.json();
-            setArticulos(data);
+            setProducts(data);
         } catch (error) {
             console.error('Error cargando artículos:', error);
         } finally {
@@ -93,15 +93,15 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
         }
     };
 
-    // Inicializar detalles desde la orden existente
+    // Inicializar details desde la orden existente
     useEffect(() => {
-        const detallesIniciales = order.products.map((p) => ({
-            articulo_id: p.product_id,
+        const initialDetails = order.products.map((p) => ({
+            product_id: p.product_id,
             quantity: p.quantity,
             unit_price: Number(p.unit_price),
         }));
-        setDetalles(detallesIniciales);
-        setData('detalles', detallesIniciales);
+        setDetails(initialDetails);
+        setData('details', initialDetails);
     }, []);
 
     useEffect(() => {
@@ -111,34 +111,34 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
     }, [data.supplier_id]);
 
     const agregarDetalle = () => {
-        const nuevos = [...detalles, { articulo_id: null, quantity: 1, unit_price: 0 }];
-        setDetalles(nuevos);
-        setData('detalles', nuevos);
+        const updated = [...details, { product_id: null, quantity: 1, unit_price: 0 }];
+        setDetails(updated);
+        setData('details', updated);
     };
 
     const eliminarDetalle = (index: number) => {
-        const nuevos = detalles.filter((_, i) => i !== index);
-        setDetalles(nuevos);
-        setData('detalles', nuevos);
+        const updated = details.filter((_, i) => i !== index);
+        setDetails(updated);
+        setData('details', updated);
     };
 
-    const actualizarDetalle = (index: number, campo: keyof DetalleForm, valor: string | number) => {
-        const nuevos = [...detalles];
-        nuevos[index] = { ...nuevos[index], [campo]: valor };
+    const updateDetail = (index: number, field: keyof DetailForm, fieldValue: string | number) => {
+        const updated = [...details];
+        updated[index] = { ...updated[index], [field]: fieldValue };
 
-        if (campo === 'articulo_id') {
-            const articulo = articulos.find((a) => a.id === valor);
-            if (articulo) {
-                nuevos[index].unit_price = articulo.price;
+        if (field === 'product_id') {
+            const product = products.find((a) => a.id === fieldValue);
+            if (product) {
+                updated[index].unit_price = product.price;
             }
         }
 
-        setDetalles(nuevos);
-        setData('detalles', nuevos);
+        setDetails(updated);
+        setData('details', updated);
     };
 
     const calcularTotal = () => {
-        return detalles.reduce((total, d) => total + d.quantity * d.unit_price, 0);
+        return details.reduce((total, d) => total + d.quantity * d.unit_price, 0);
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -206,8 +206,8 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                         value={data.supplier_id}
                                         onValueChange={(value) => {
                                             setData('supplier_id', value);
-                                            setDetalles([{ articulo_id: null, quantity: 1, unit_price: 0 }]);
-                                            setData('detalles', [{ articulo_id: null, quantity: 1, unit_price: 0 }]);
+                                            setDetails([{ product_id: null, quantity: 1, unit_price: 0 }]);
+                                            setData('details', [{ product_id: null, quantity: 1, unit_price: 0 }]);
                                         }}
                                     >
                                         <SelectTrigger>
@@ -266,13 +266,13 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                         </CardHeader>
                         <CardContent>
                             <div className="space-y-4">
-                                {detalles.map((detalle, index) => (
+                                {details.map((detail, index) => (
                                     <div key={index} className="grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-5">
                                         <div className="md:col-span-2">
                                             <Label>Artículo</Label>
                                             <Select
-                                                value={detalle.articulo_id?.toString() || ''}
-                                                onValueChange={(value) => actualizarDetalle(index, 'articulo_id', value)}
+                                                value={detail.product_id?.toString() || ''}
+                                                onValueChange={(value) => updateDetail(index, 'product_id', value)}
                                                 disabled={!data.supplier_id || loadingArticulos}
                                             >
                                                 <SelectTrigger>
@@ -287,9 +287,9 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                                     />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {articulos.map((articulo) => (
-                                                        <SelectItem key={articulo.id} value={articulo.id.toString()}>
-                                                            {articulo.sku} - {articulo.name}
+                                                    {products.map((product) => (
+                                                        <SelectItem key={product.id} value={product.id.toString()}>
+                                                            {product.sku} - {product.name}
                                                         </SelectItem>
                                                     ))}
                                                 </SelectContent>
@@ -300,8 +300,8 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                             <Input
                                                 type="number"
                                                 min="1"
-                                                value={detalle.quantity}
-                                                onChange={(e) => actualizarDetalle(index, 'quantity', parseInt(e.target.value) || 1)}
+                                                value={detail.quantity}
+                                                onChange={(e) => updateDetail(index, 'quantity', parseInt(e.target.value) || 1)}
                                             />
                                         </div>
                                         <div>
@@ -310,8 +310,8 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                                 type="number"
                                                 step="0.01"
                                                 min="0"
-                                                value={detalle.unit_price}
-                                                onChange={(e) => actualizarDetalle(index, 'unit_price', parseFloat(e.target.value) || 0)}
+                                                value={detail.unit_price}
+                                                onChange={(e) => updateDetail(index, 'unit_price', parseFloat(e.target.value) || 0)}
                                             />
                                         </div>
                                         <div className="flex items-end">
@@ -320,7 +320,7 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() => eliminarDetalle(index)}
-                                                disabled={detalles.length === 1}
+                                                disabled={details.length === 1}
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>

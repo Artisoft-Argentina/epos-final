@@ -34,7 +34,7 @@ interface WarehouseOption {
 }
 
 interface Props {
-    inventarios: Stock[];
+    stocks: Stock[];
     warehouses: WarehouseOption[];
     selected_warehouse_id: string | null;
 }
@@ -47,7 +47,7 @@ interface AdjustState {
     reason: string;
 }
 
-export default function Index({ inventarios, warehouses, selected_warehouse_id }: Props) {
+export default function Index({ stocks, warehouses, selected_warehouse_id }: Props) {
     const page = usePage<SharedData>();
     const { can } = usePermission();
     const [adjustModal, setAdjustModal] = useState<AdjustState | null>(null);
@@ -59,7 +59,7 @@ export default function Index({ inventarios, warehouses, selected_warehouse_id }
         if (page.props.flash?.error) toast.error(page.props.flash.error);
     }, [page.props.flash]);
 
-    const hasAnyDiff = inventarios.some((s) => s.quantity !== s.calculated_quantity);
+    const hasAnyDiff = stocks.some((s) => s.quantity !== s.calculated_quantity);
 
     const handleAdjustSubmit = () => {
         if (!adjustModal) return;
@@ -242,7 +242,7 @@ export default function Index({ inventarios, warehouses, selected_warehouse_id }
                     </Select>
                 </div>
 
-                <DataTable columns={columns} data={inventarios} keyExtractor={(row) => row.id} emptyMessage="No hay inventarios registrados." />
+                <DataTable columns={columns} data={stocks} keyExtractor={(row) => row.id} emptyMessage="No hay inventarios registrados." />
             </div>
 
             <Dialog

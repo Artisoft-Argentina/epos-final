@@ -9,7 +9,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 
-interface Inventario {
+interface Stock {
     id: string;
     quantity: number;
     product_id: string;
@@ -22,15 +22,15 @@ interface Product {
 }
 
 interface Props {
-    inventario: Inventario;
-    articulos: Product[];
+    stock: Stock;
+    products: Product[];
 }
 
-export default function Edit({ inventario, articulos }: Props) {
+export default function Edit({ stock, products }: Props) {
     const page = usePage<SharedData>();
     const { data, setData, put, processing, errors } = useForm({
-        quantity: inventario.quantity.toString(),
-        product_id: inventario.product_id.toString(),
+        quantity: stock.quantity.toString(),
+        product_id: stock.product_id.toString(),
     });
 
     useEffect(() => {
@@ -40,7 +40,7 @@ export default function Edit({ inventario, articulos }: Props) {
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(route('inventarios.update', inventario.id));
+        put(route('inventarios.update', stock.id));
     };
 
     return (
@@ -59,7 +59,7 @@ export default function Edit({ inventario, articulos }: Props) {
                                     <SelectValue placeholder="Seleccionar artículo" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {articulos.map((p) => (
+                                    {products.map((p) => (
                                         <SelectItem key={p.id} value={p.id.toString()}>
                                             {p.sku} - {p.name}
                                         </SelectItem>

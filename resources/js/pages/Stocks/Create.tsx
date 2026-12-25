@@ -20,11 +20,11 @@ interface Warehouse {
     is_default: boolean;
 }
 interface Props {
-    articulos: Product[];
+    products: Product[];
     warehouses: Warehouse[];
 }
 
-export default function Create({ articulos, warehouses }: Props) {
+export default function Create({ products, warehouses }: Props) {
     const page = usePage<SharedData>();
     const defaultWarehouse = warehouses.find((w) => w.is_default) ?? warehouses[0];
     const { data, setData, post, processing, errors } = useForm({
@@ -74,7 +74,7 @@ export default function Create({ articulos, warehouses }: Props) {
                                         <SelectValue placeholder="Seleccionar artículo" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {articulos.map((p) => (
+                                        {products.map((p) => (
                                             <SelectItem key={p.id} value={p.id.toString()}>
                                                 {p.sku} - {p.name}
                                             </SelectItem>

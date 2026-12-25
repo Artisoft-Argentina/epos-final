@@ -30,13 +30,13 @@ it('muestra el precio de la lista de la tienda sin mandar las demás listas', fu
 
     $this->get(route('shop.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('articulos.data.0.price', 1800)
-            ->missing('articulos.data.0.price_lists'));
+            ->where('products.data.0.price', 1800)
+            ->missing('products.data.0.price_lists'));
 
     $this->get(route('shop.show', $product))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('articulo.price', 1800)
-            ->missing('articulo.price_lists'));
+            ->where('product.price', 1800)
+            ->missing('product.price_lists'));
 });
 
 it('suma las cantidades al pasar el carrito del visitante a un cliente que ya tenía el artículo', function () {
@@ -57,7 +57,7 @@ it('TIE-10 la tienda no muestra ni deja comprar un artículo desactivado', funct
 
     $this->get(route('shop.show', $product))->assertNotFound();
     $this->post(route('cart.add', $product), ['quantity' => 1])->assertNotFound();
-    $this->get(route('shop.index'))->assertInertia(fn (AssertableInertia $page) => $page->has('articulos.data', 0));
+    $this->get(route('shop.index'))->assertInertia(fn (AssertableInertia $page) => $page->has('products.data', 0));
 
     expect(Cart::query()->count())->toBe(0);
 });

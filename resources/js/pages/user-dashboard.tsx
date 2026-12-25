@@ -5,81 +5,81 @@ import { paymentStatusMeta } from '@/lib/payment-status';
 import { formatCurrency } from '@/lib/utils';
 import { Head, Link } from '@inertiajs/react';
 
-interface Articulo {
-    nombre: string;
-    cantidad: number;
-    precio: number;
+interface Product {
+    name: string;
+    quantity: number;
+    price: number;
     subtotal: number;
 }
 
-interface Pago {
-    fecha: string;
-    monto: number;
-    metodo: string;
+interface Payment {
+    date: string;
+    amount: number;
+    method: string;
 }
 
-interface Entrega {
-    fecha: string;
-    estado: string;
-    direccion: string;
+interface Delivery {
+    date: string;
+    status: string;
+    address: string;
 }
 
-interface Factura {
+interface Invoice {
     id: string;
-    numero: number;
-    fecha: string;
+    number: number;
+    date: string;
     total: number;
-    pagada: string;
-    total_pagado: number;
-    saldo_pendiente: number;
-    cancelada: boolean;
-    articulos: Articulo[];
-    pagos: Pago[];
-    entregas: Entrega[];
+    paid: string;
+    total_paid: number;
+    pending_balance: number;
+    cancelled: boolean;
+    products: Product[];
+    payments: Payment[];
+    deliveries: Delivery[];
 }
 
-interface Resumen {
-    total_compras: number;
-    total_pagado: number;
-    saldo_pendiente: number;
-    credito: number;
-    entregas_pendientes: number;
-    total_facturas: number;
+interface Summary {
+    total_purchases: number;
+    total_paid: number;
+    pending_balance: number;
+    credit: number;
+    pending_deliveries: number;
+    total_invoices: number;
 }
 
-interface Cliente {
-    nombre: string;
+interface Customer {
+    name: string;
     email: string;
 }
 
-interface VentaReciente {
+interface RecentSale {
     id: string;
-    numero: number | null;
-    fecha: string;
-    cliente: string | null;
+    number: number | null;
+    date: string;
+    customer: string | null;
     total: number;
-    estado: string | null;
-    cancelada: boolean;
+    status: string | null;
+    cancelled: boolean;
 }
 
-interface Ventas {
-    vendido_mes: number;
-    cantidad_mes: number;
-    por_cobrar: number;
-    entregas_pendientes: number;
-    ultimas: VentaReciente[];
+interface SellerSummary {
+    sold_this_month: number;
+    sales_this_month: number;
+    to_collect: number;
+    pending_deliveries: number;
+    latest: RecentSale[];
 }
 
 export default function UserDashboard({
-    ventas,
-    facturas,
-    resumen,
-    cliente,
+    seller,
+    invoices,
+    summary,
+    customer,
 }: {
-    ventas: Ventas;
-    facturas: Factura[];
-    resumen: Resumen | null;
-    cliente: Cliente | null;
+    seller: SellerSummary;
+    invoices: Invoice[];
+    summary: Summary | null;
+    customer: Customer | null;
 }) {
     return (
         <AppLayout>
@@ -97,8 +97,8 @@ export default function UserDashboard({
                             <CardTitle className="text-sm font-medium">Vendido este mes</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{formatCurrency(ventas.vendido_mes)}</div>
-                            <p className="text-xs text-muted-foreground">{ventas.cantidad_mes} ventas</p>
+                            <div className="text-2xl font-bold">{formatCurrency(seller.sold_this_month)}</div>
+                            <p className="text-xs text-muted-foreground">{seller.sales_this_month} ventas</p>
                         </CardContent>
                     </Card>
 
@@ -107,7 +107,7 @@ export default function UserDashboard({
                             <CardTitle className="text-sm font-medium">Por cobrar</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold text-orange-600">{formatCurrency(ventas.por_cobrar)}</div>
+                            <div className="text-2xl font-bold text-orange-600">{formatCurrency(seller.to_collect)}</div>
                         </CardContent>
                     </Card>
 
@@ -116,33 +116,33 @@ export default function UserDashboard({
                             <CardTitle className="text-sm font-medium">Entregas pendientes</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{ventas.entregas_pendientes}</div>
+                            <div className="text-2xl font-bold">{seller.pending_deliveries}</div>
                         </CardContent>
                     </Card>
                 </div>
 
                 <div className="space-y-2">
                     <h2 className="text-xl font-semibold">Últimas ventas</h2>
-                    {ventas.ultimas.length === 0 ? (
+                    {seller.latest.length === 0 ? (
                         <Card>
                             <CardContent className="py-8 text-center text-muted-foreground">Todavía no registraste ventas</CardContent>
                         </Card>
                     ) : (
                         <Card>
                             <CardContent className="divide-y py-2">
-                                {ventas.ultimas.map((venta) => (
-                                    <div key={venta.id} className="flex items-center justify-between gap-4 py-2 text-sm">
+                                {seller.latest.map((sale) => (
+                                    <div key={sale.id} className="flex items-center justify-between gap-4 py-2 text-sm">
                                         <div>
-                                            <Link href={route('sales.show', venta.id)} className="font-medium hover:underline">
-                                                {venta.cliente ?? 'Sin cliente'}
+                                            <Link href={route('sales.show', sale.id)} className="font-medium hover:underline">
+                                                {sale.customer ?? 'Sin cliente'}
                                             </Link>
-                                            <p className="text-muted-foreground">{venta.fecha}</p>
+                                            <p className="text-muted-foreground">{sale.date}</p>
                                         </div>
                                         <div className="flex items-center gap-3">
-                                            <Badge variant={paymentStatusMeta(venta.estado ?? '').variant}>
-                                                {paymentStatusMeta(venta.estado ?? '').label}
+                                            <Badge variant={paymentStatusMeta(sale.status ?? '').variant}>
+                                                {paymentStatusMeta(sale.status ?? '').label}
                                             </Badge>
-                                            <span className="font-semibold">{formatCurrency(venta.total)}</span>
+                                            <span className="font-semibold">{formatCurrency(sale.total)}</span>
                                         </div>
                                     </div>
                                 ))}
@@ -151,24 +151,24 @@ export default function UserDashboard({
                     )}
                 </div>
 
-                {cliente && resumen && (
+                {customer && summary && (
                     <>
                         <div>
                             <h2 className="text-2xl font-bold">Mi cuenta como cliente</h2>
                             <p className="text-muted-foreground">
-                                {cliente.nombre} - {cliente.email}
+                                {customer.name} - {customer.email}
                             </p>
                         </div>
 
-                        {/* Resumen */}
+                        {/* Summary */}
                         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                             <Card>
                                 <CardHeader className="pb-2">
                                     <CardTitle className="text-sm font-medium">Total Compras</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="text-2xl font-bold">{formatCurrency(resumen.total_compras)}</div>
-                                    <p className="text-xs text-muted-foreground">{resumen.total_facturas} facturas</p>
+                                    <div className="text-2xl font-bold">{formatCurrency(summary.total_purchases)}</div>
+                                    <p className="text-xs text-muted-foreground">{summary.total_invoices} facturas</p>
                                 </CardContent>
                             </Card>
 
@@ -177,7 +177,7 @@ export default function UserDashboard({
                                     <CardTitle className="text-sm font-medium">Total Pagado</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="text-2xl font-bold text-green-600">{formatCurrency(resumen.total_pagado)}</div>
+                                    <div className="text-2xl font-bold text-green-600">{formatCurrency(summary.total_paid)}</div>
                                 </CardContent>
                             </Card>
 
@@ -186,7 +186,7 @@ export default function UserDashboard({
                                     <CardTitle className="text-sm font-medium">Saldo Pendiente</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="text-2xl font-bold text-orange-600">{formatCurrency(resumen.saldo_pendiente)}</div>
+                                    <div className="text-2xl font-bold text-orange-600">{formatCurrency(summary.pending_balance)}</div>
                                 </CardContent>
                             </Card>
 
@@ -195,7 +195,7 @@ export default function UserDashboard({
                                     <CardTitle className="text-sm font-medium">Entregas Pendientes</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="text-2xl font-bold">{resumen.entregas_pendientes}</div>
+                                    <div className="text-2xl font-bold">{summary.pending_deliveries}</div>
                                 </CardContent>
                             </Card>
                         </div>
@@ -204,23 +204,23 @@ export default function UserDashboard({
                         <div className="space-y-4">
                             <h2 className="text-xl font-semibold">Mis Facturas</h2>
 
-                            {facturas.length === 0 ? (
+                            {invoices.length === 0 ? (
                                 <Card>
                                     <CardContent className="py-8 text-center text-muted-foreground">No tienes facturas registradas</CardContent>
                                 </Card>
                             ) : (
-                                facturas.map((factura) => (
-                                    <Card key={factura.id}>
+                                invoices.map((invoice) => (
+                                    <Card key={invoice.id}>
                                         <CardHeader>
                                             <div className="flex items-center justify-between">
                                                 <div>
-                                                    <CardTitle>Factura #{factura.numero}</CardTitle>
-                                                    <p className="text-sm text-muted-foreground">{factura.fecha}</p>
+                                                    <CardTitle>Factura #{invoice.number}</CardTitle>
+                                                    <p className="text-sm text-muted-foreground">{invoice.date}</p>
                                                 </div>
                                                 <div className="text-right">
-                                                    <div className="text-2xl font-bold">{formatCurrency(factura.total)}</div>
-                                                    <Badge variant={paymentStatusMeta(factura.pagada).variant}>
-                                                        {paymentStatusMeta(factura.pagada).label}
+                                                    <div className="text-2xl font-bold">{formatCurrency(invoice.total)}</div>
+                                                    <Badge variant={paymentStatusMeta(invoice.paid).variant}>
+                                                        {paymentStatusMeta(invoice.paid).label}
                                                     </Badge>
                                                 </div>
                                             </div>
@@ -230,52 +230,52 @@ export default function UserDashboard({
                                             <div>
                                                 <h4 className="mb-2 font-semibold">Productos</h4>
                                                 <div className="space-y-1">
-                                                    {factura.articulos.map((art, idx) => (
+                                                    {invoice.products.map((item, idx) => (
                                                         <div key={idx} className="flex justify-between text-sm">
                                                             <span>
-                                                                {art.nombre} x{art.cantidad}
+                                                                {item.name} x{item.quantity}
                                                             </span>
-                                                            <span>{formatCurrency(art.subtotal)}</span>
+                                                            <span>{formatCurrency(item.subtotal)}</span>
                                                         </div>
                                                     ))}
                                                 </div>
                                             </div>
 
                                             {/* Pagos */}
-                                            {factura.pagos.length > 0 && (
+                                            {invoice.payments.length > 0 && (
                                                 <div>
                                                     <h4 className="mb-2 font-semibold">Pagos</h4>
                                                     <div className="space-y-1">
-                                                        {factura.pagos.map((pago, idx) => (
+                                                        {invoice.payments.map((payment, idx) => (
                                                             <div key={idx} className="flex justify-between text-sm">
                                                                 <span>
-                                                                    {pago.fecha} - {pago.metodo}
+                                                                    {payment.date} - {payment.method}
                                                                 </span>
-                                                                <span className="text-green-600">{formatCurrency(pago.monto)}</span>
+                                                                <span className="text-green-600">{formatCurrency(payment.amount)}</span>
                                                             </div>
                                                         ))}
                                                         <div className="flex justify-between border-t pt-1 font-semibold">
                                                             <span>Saldo Pendiente</span>
-                                                            <span className="text-orange-600">{formatCurrency(factura.saldo_pendiente)}</span>
+                                                            <span className="text-orange-600">{formatCurrency(invoice.pending_balance)}</span>
                                                         </div>
                                                     </div>
                                                 </div>
                                             )}
 
                                             {/* Entregas */}
-                                            {factura.entregas.length > 0 && (
+                                            {invoice.deliveries.length > 0 && (
                                                 <div>
                                                     <h4 className="mb-2 font-semibold">Entregas</h4>
                                                     <div className="space-y-1">
-                                                        {factura.entregas.map((entrega, idx) => (
+                                                        {invoice.deliveries.map((delivery, idx) => (
                                                             <div key={idx} className="text-sm">
                                                                 <div className="flex justify-between">
-                                                                    <span>{entrega.fecha}</span>
-                                                                    <Badge variant={entrega.estado === 'entregada' ? 'default' : 'secondary'}>
-                                                                        {entrega.estado}
+                                                                    <span>{delivery.date}</span>
+                                                                    <Badge variant={delivery.status === 'entregada' ? 'default' : 'secondary'}>
+                                                                        {delivery.status}
                                                                     </Badge>
                                                                 </div>
-                                                                <p className="text-muted-foreground">{entrega.direccion}</p>
+                                                                <p className="text-muted-foreground">{delivery.address}</p>
                                                             </div>
                                                         ))}
                                                     </div>

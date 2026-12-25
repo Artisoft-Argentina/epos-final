@@ -570,12 +570,12 @@ it('VEN-4.6b muestra en el inicio del vendedor que también es cliente el resume
     $this->patch(route('sales.cancel', $cancelled))->assertRedirect(route('sales.index'));
 
     $this->get(route('user.dashboard'))->assertInertia(fn (Assert $page) => $page
-        ->where('resumen.total_facturas', 1)
-        ->where('resumen.total_compras', 1500)
-        ->where('resumen.total_pagado', 500)
-        ->where('resumen.saldo_pendiente', 1000)
-        ->where('resumen.credito', 1500)
-        ->has('facturas', 2));
+        ->where('summary.total_invoices', 1)
+        ->where('summary.total_purchases', 1500)
+        ->where('summary.total_paid', 500)
+        ->where('summary.pending_balance', 1000)
+        ->where('summary.credit', 1500)
+        ->has('invoices', 2));
 });
 
 // 6. Repetir la misma operación (el servidor decide con el estado ya guardado)
