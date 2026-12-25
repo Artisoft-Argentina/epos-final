@@ -31,10 +31,10 @@ class SearchClientFunction
 
         return [
             'success' => true,
-            'clientes' => $customers->map(fn ($c) => [
+            'customers' => $customers->map(fn ($c) => [
                 'id' => $c->id,
-                'nombre' => $c->business_name,
-                'documento' => $c->tax_id,
+                'name' => $c->business_name,
+                'tax_id' => $c->tax_id,
                 'email' => $c->email,
             ])->toArray(),
         ];

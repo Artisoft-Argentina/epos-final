@@ -61,12 +61,12 @@ it('la venta creada desde Telegram lleva letra C', function () {
     $this->product->priceLists()->attach($this->priceList->id, ['price' => 150, 'is_manual' => false]);
 
     $result = CreateSaleFunction::execute([
-        'cliente_id' => $this->customer->id,
-        'items' => [['articulo_id' => $this->product->id, 'cantidad' => 1]],
+        'customer_id' => $this->customer->id,
+        'items' => [['product_id' => $this->product->id, 'quantity' => 1]],
     ], $this->user);
 
     expect($result['success'])->toBeTrue($result['message'])
-        ->and(Sale::find($result['factura_id']))->voucher_letter->toBe('C')->invoice_number->toBe(28);
+        ->and(Sale::find($result['sale_id']))->voucher_letter->toBe('C')->invoice_number->toBe(28);
 });
 
 it('el presupuesto convertido lleva letra C', function () {

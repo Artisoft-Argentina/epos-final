@@ -57,12 +57,12 @@ it('ADM-36 las búsquedas respetan los permisos del usuario', function () {
 it('ADM-36 no crea ventas sin el permiso y usa el precio de la lista, no el del modelo', function () {
     $client = $this->signIn('cliente');
     $seller = $this->signIn('vendedor');
-    $items = [['articulo_id' => $this->product->id, 'cantidad' => 2, 'precio' => 1]];
+    $items = [['product_id' => $this->product->id, 'quantity' => 2, 'price' => 1]];
 
-    expect(CreateSaleFunction::execute(['cliente_id' => $this->customer->id, 'items' => $items], $client))->toMatchArray(['success' => false])
+    expect(CreateSaleFunction::execute(['customer_id' => $this->customer->id, 'items' => $items], $client))->toMatchArray(['success' => false])
         ->and(Sale::query()->count())->toBe(0);
 
-    $result = CreateSaleFunction::execute(['cliente_id' => $this->customer->id, 'items' => $items], $seller);
+    $result = CreateSaleFunction::execute(['customer_id' => $this->customer->id, 'items' => $items], $seller);
 
     $sale = Sale::query()->sole();
     expect($result)->toMatchArray(['success' => true])
@@ -81,9 +81,9 @@ it('ADM-36 no autoriza ventas ajenas, canceladas ni sin el permiso, y no llama a
     $client = $this->signIn('cliente');
     $function = new AuthorizeInvoiceFunction;
 
-    expect($function->execute(['factura_id' => $own->id], $other))->toMatchArray(['success' => false])
-        ->and($function->execute(['factura_id' => $cancelled->id], $owner))->toMatchArray(['success' => false])
-        ->and($function->execute(['factura_id' => $own->id], $client))->toMatchArray(['success' => false])
+    expect($function->execute(['sale_id' => $own->id], $other))->toMatchArray(['success' => false])
+        ->and($function->execute(['sale_id' => $cancelled->id], $owner))->toMatchArray(['success' => false])
+        ->and($function->execute(['sale_id' => $own->id], $client))->toMatchArray(['success' => false])
         ->and($own->fresh()->afip_authorized)->toBeFalsy();
     Http::assertNothingSent();
 });
@@ -92,7 +92,7 @@ it('ADM-36 la factura en un solo paso exige los tres permisos antes de crear nad
     Http::preventStrayRequests();
     $client = $this->signIn('cliente');
 
-    $result = CreateAndSendInvoiceFunction::execute(['cliente' => 'Ferretería', 'productos' => [['nombre' => 'Martillo', 'cantidad' => 1]]], $client);
+    $result = CreateAndSendInvoiceFunction::execute(['customer' => 'Ferretería', 'products' => [['name' => 'Martillo', 'quantity' => 1]]], $client);
 
     expect($result)->toMatchArray(['success' => false])->and(Sale::query()->count())->toBe(0);
     Http::assertNothingSent();
@@ -105,7 +105,7 @@ it('ADM-36 busca clientes sin importar los acentos ni las mayúsculas', function
         $result = SearchClientFunction::execute(['query' => $term], $seller);
 
         expect($result)->toMatchArray(['success' => true])
-            ->and($result['clientes'][0]['nombre'])->toBe('Ferretería Sur');
+            ->and($result['customers'][0]['name'])->toBe('Ferretería Sur');
     }
 });
 
@@ -197,7 +197,7 @@ it('ADM-37 responde con un error si la IA falla a mitad de la conversación', fu
 
 it('ADM-37 ejecuta todas las herramientas y corta después de cinco vueltas', function () {
     $calls = fn (array $tools) => ['role' => 'assistant', 'content' => null, 'tool_calls' => array_map(
-        fn (string $name) => ['id' => "call-{$name}", 'type' => 'function', 'function' => ['name' => $name, 'arguments' => json_encode(['query' => 'Martillo', 'factura_id' => '00000000-0000-0000-0000-000000000000', 'cliente' => 'Ferretería', 'productos' => [['nombre' => 'Martillo']]])]],
+        fn (string $name) => ['id' => "call-{$name}", 'type' => 'function', 'function' => ['name' => $name, 'arguments' => json_encode(['query' => 'Martillo', 'sale_id' => '00000000-0000-0000-0000-000000000000', 'customer' => 'Ferretería', 'products' => [['name' => 'Martillo']]])]],
         $tools,
     )];
     $round = $calls(['search_product', 'authorize_invoice', 'create_and_send_invoice', 'inexistente']);

@@ -99,4 +99,3 @@ Algunos de estos puntos son de **seguridad**: conviene atenderlos antes de usar 
 | **`AI_PROVIDER=openai` no funciona** | Figura en la configuración, pero el selector solo conoce `groq`, `custom` y `ollama`; cualquier otro valor cae a Ollama. `.env.example` trae `ollama` y la configuración, `groq` |
 | **El chat no usa las herramientas del sistema** | Es un reenvío a una API externa; no consulta ventas ni stock por su cuenta |
 | **Código sin uso** | `FunctionCallingService`, `TextToSqlService` (una IA que arma consultas SQL) y `App\Services\OllamaService` no los llama nadie. Conviene eliminarlos |
-| **Nombres en español** | Las herramientas reciben `cliente_id`, `articulo_id`, `cantidad` y `precio` |

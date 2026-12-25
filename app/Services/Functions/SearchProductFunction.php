@@ -30,11 +30,11 @@ class SearchProductFunction
 
         return [
             'success' => true,
-            'productos' => $products->map(fn ($p) => [
+            'products' => $products->map(fn ($p) => [
                 'id' => $p->id,
-                'nombre' => $p->name,
-                'codigo' => $p->sku,
-                'precio' => $p->sale_price,
+                'name' => $p->name,
+                'sku' => $p->sku,
+                'price' => $p->sale_price,
                 'stock' => $p->stock?->quantity ?? 0,
             ])->toArray(),
         ];

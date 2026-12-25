@@ -22,19 +22,19 @@ class CreateSaleFunction
         }
 
         try {
-            $clienteId = $params['cliente_id'] ?? null;
+            $customerId = $params['customer_id'] ?? null;
             $items = $params['items'] ?? [];
 
-            if (! $clienteId || empty($items)) {
+            if (! $customerId || empty($items)) {
                 return [
                     'success' => false,
                     'message' => 'Faltan datos: cliente_id e items son requeridos',
                 ];
             }
 
-            $customer = Customer::find($clienteId);
+            $customer = Customer::find($customerId);
             if (! $customer) {
-                return ['success' => false, 'message' => "Cliente con ID {$clienteId} no encontrado"];
+                return ['success' => false, 'message' => "Cliente con ID {$customerId} no encontrado"];
             }
 
             DB::beginTransaction();
@@ -43,14 +43,14 @@ class CreateSaleFunction
             $productsData = [];
 
             foreach ($items as $item) {
-                $product = Product::with('stock')->find($item['articulo_id'] ?? null);
+                $product = Product::with('stock')->find($item['product_id'] ?? null);
                 if (! $product) {
                     DB::rollBack();
 
-                    return ['success' => false, 'message' => "Producto con ID {$item['articulo_id']} no encontrado"];
+                    return ['success' => false, 'message' => "Producto con ID {$item['product_id']} no encontrado"];
                 }
 
-                $quantity = max(1, (int) ($item['cantidad'] ?? 1));
+                $quantity = max(1, (int) ($item['quantity'] ?? 1));
                 $price = $product->sale_price;
                 $itemTotal = $quantity * $price;
                 $subtotal += $itemTotal;
@@ -77,7 +77,7 @@ class CreateSaleFunction
             $invoiceNumber = app(InvoiceNumberService::class)->next($pos, $letter);
 
             $sale = Sale::create([
-                'customer_id' => $clienteId,
+                'customer_id' => $customerId,
                 'user_id' => $user->id,
                 'tax_id' => $customer->tax_id,
                 'date' => now()->format('Y-m-d'),
@@ -114,9 +114,9 @@ class CreateSaleFunction
 
             return [
                 'success' => true,
-                'factura_id' => $sale->id,
+                'sale_id' => $sale->id,
                 'numero' => $invoiceNumber,
-                'cliente' => $customer->business_name,
+                'customer' => $customer->business_name,
                 'total' => $sale->total,
                 'message' => "Factura {$letter} #{$invoiceNumber} creada exitosamente para {$customer->business_name}. Total: \${$sale->total}",
             ];
@@ -131,6 +131,28 @@ class CreateSaleFunction
         }
     }
 
+    /**
+     * Parámetro de lista de productos a facturar, compartido con la factura en un solo paso.
+     *
+     * @param  array<string, array<string, string>>  $properties
+     * @param  list<string>  $required
+     * @return array<string, mixed>
+     */
+    public static function lineItemsSchema(array $properties, array $required): array
+    {
+        return [
+            'type' => 'array',
+            'description' => 'Lista de productos a facturar',
+            'items' => ['type' => 'object', 'properties' => $properties, 'required' => $required],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function quantitySchema(): array
+    {
+        return ['type' => 'integer', 'description' => 'Cantidad (por defecto 1)'];
+    }
+
     public static function definition(): array
     {
         return [
@@ -141,30 +163,16 @@ class CreateSaleFunction
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
-                        'cliente_id' => [
+                        'customer_id' => [
                             'type' => 'integer',
                             'description' => 'ID del cliente (usar search_client primero para obtenerlo)',
                         ],
-                        'items' => [
-                            'type' => 'array',
-                            'description' => 'Lista de productos a facturar',
-                            'items' => [
-                                'type' => 'object',
-                                'properties' => [
-                                    'articulo_id' => [
-                                        'type' => 'integer',
-                                        'description' => 'ID del producto',
-                                    ],
-                                    'cantidad' => [
-                                        'type' => 'integer',
-                                        'description' => 'Cantidad del producto',
-                                    ],
-                                ],
-                                'required' => ['articulo_id', 'cantidad'],
-                            ],
-                        ],
+                        'items' => self::lineItemsSchema([
+                            'product_id' => ['type' => 'integer', 'description' => 'ID del producto'],
+                            'quantity' => self::quantitySchema(),
+                        ], ['product_id', 'quantity']),
                     ],
-                    'required' => ['cliente_id', 'items'],
+                    'required' => ['customer_id', 'items'],
                 ],
             ],
         ];
