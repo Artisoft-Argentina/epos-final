@@ -63,7 +63,7 @@ export default function Index({ stocks, warehouses, selected_warehouse_id }: Pro
 
     const handleAdjustSubmit = () => {
         if (!adjustModal) return;
-        if (!adjustModal.quantity || parseInt(adjustModal.quantity) <= 0) {
+        if (!adjustModal.quantity || Number.parseInt(adjustModal.quantity) <= 0) {
             toast.error('La cantidad debe ser mayor a 0.');
             return;
         }
@@ -71,7 +71,7 @@ export default function Index({ stocks, warehouses, selected_warehouse_id }: Pro
             toast.error('El motivo es obligatorio.');
             return;
         }
-        const quantity = adjustModal.type === 'entry' ? parseInt(adjustModal.quantity) : -parseInt(adjustModal.quantity);
+        const quantity = adjustModal.type === 'entry' ? Number.parseInt(adjustModal.quantity) : -Number.parseInt(adjustModal.quantity);
         setAdjusting(true);
         router.post(
             route('inventarios.adjust', adjustModal.stockId),

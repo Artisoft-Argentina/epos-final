@@ -249,3 +249,14 @@ it('STK-05 el vendedor no concilia', function () {
 
     expect($stock->refresh()->quantity)->toBe(7);
 });
+
+it('STK-06 las pantallas de stock reciben el listado, los artículos y el registro a editar', function () {
+    $stock = mainStock();
+
+    $this->get(route('inventarios.index'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Stocks/Index')->has('stocks'));
+    $this->get(route('inventarios.create'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Stocks/Create')->has('products'));
+    $this->get(route('inventarios.edit', $stock))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Stocks/Edit')->where('stock.id', $stock->id)->has('products'));
+});

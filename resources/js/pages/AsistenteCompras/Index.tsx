@@ -317,7 +317,9 @@ export default function AsistenteComprasIndex() {
                                                             <Input
                                                                 type="number"
                                                                 value={item.quantity}
-                                                                onChange={(e) => handleItemChange(i, 'quantity', parseFloat(e.target.value) || 0)}
+                                                                onChange={(e) =>
+                                                                    handleItemChange(i, 'quantity', Number.parseFloat(e.target.value) || 0)
+                                                                }
                                                                 className="h-8 text-sm"
                                                             />
                                                         </div>
@@ -326,7 +328,9 @@ export default function AsistenteComprasIndex() {
                                                             <Input
                                                                 type="number"
                                                                 value={item.unit_price}
-                                                                onChange={(e) => handleItemChange(i, 'unit_price', parseFloat(e.target.value) || 0)}
+                                                                onChange={(e) =>
+                                                                    handleItemChange(i, 'unit_price', Number.parseFloat(e.target.value) || 0)
+                                                                }
                                                                 className="h-8 text-sm"
                                                             />
                                                         </div>

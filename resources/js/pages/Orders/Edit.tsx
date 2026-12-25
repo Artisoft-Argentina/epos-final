@@ -1,12 +1,12 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface Supplier {
     id: string;
@@ -52,8 +52,8 @@ interface Props {
     warehouses: Warehouse[];
 }
 
-interface DetailForm {
-    product_id: string | null;
+interface DetalleForm {
+    articulo_id: string | null;
     quantity: number;
     unit_price: number;
 }
@@ -65,19 +65,19 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
         order_number: order.order_number.toString(),
         date: order.date,
         supplier_id: order.supplier_id.toString(),
-        warehouse_id: order.warehouse_id ? String(order.warehouse_id) : defaultWarehouse ? String(defaultWarehouse.id) : '',
+        warehouse_id: order.warehouse_id ? String(order.warehouse_id) : (defaultWarehouse ? String(defaultWarehouse.id) : ''),
         notes: order.notes || '',
-        details: [] as DetailForm[],
+        detalles: [] as DetalleForm[],
     });
 
-    const [details, setDetails] = useState<DetailForm[]>([]);
-    const [products, setProducts] = useState<Product[]>([]);
+    const [detalles, setDetalles] = useState<DetalleForm[]>([]);
+    const [articulos, setArticulos] = useState<Product[]>([]);
     const [loadingArticulos, setLoadingArticulos] = useState(false);
 
     // Cargar artículos del proveedor
     const cargarArticulos = async (supplierId: string) => {
         if (!supplierId) {
-            setProducts([]);
+            setArticulos([]);
             return;
         }
 
@@ -85,7 +85,7 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
         try {
             const response = await fetch(route('orders.products', supplierId));
             const data = await response.json();
-            setProducts(data);
+            setArticulos(data);
         } catch (error) {
             console.error('Error cargando artículos:', error);
         } finally {
@@ -93,15 +93,15 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
         }
     };
 
-    // Inicializar details desde la orden existente
+    // Inicializar detalles desde la orden existente
     useEffect(() => {
-        const initialDetails = order.products.map((p) => ({
-            product_id: p.product_id,
+        const detallesIniciales = order.products.map(p => ({
+            articulo_id: p.product_id,
             quantity: p.quantity,
             unit_price: Number(p.unit_price),
         }));
-        setDetails(initialDetails);
-        setData('details', initialDetails);
+        setDetalles(detallesIniciales);
+        setData('detalles', detallesIniciales);
     }, []);
 
     useEffect(() => {
@@ -111,34 +111,34 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
     }, [data.supplier_id]);
 
     const agregarDetalle = () => {
-        const updated = [...details, { product_id: null, quantity: 1, unit_price: 0 }];
-        setDetails(updated);
-        setData('details', updated);
+        const nuevos = [...detalles, { articulo_id: null, quantity: 1, unit_price: 0 }];
+        setDetalles(nuevos);
+        setData('detalles', nuevos);
     };
 
     const eliminarDetalle = (index: number) => {
-        const updated = details.filter((_, i) => i !== index);
-        setDetails(updated);
-        setData('details', updated);
+        const nuevos = detalles.filter((_, i) => i !== index);
+        setDetalles(nuevos);
+        setData('detalles', nuevos);
     };
 
-    const updateDetail = (index: number, field: keyof DetailForm, fieldValue: string | number) => {
-        const updated = [...details];
-        updated[index] = { ...updated[index], [field]: fieldValue };
+    const actualizarDetalle = (index: number, campo: keyof DetalleForm, valor: string | number) => {
+        const nuevos = [...detalles];
+        nuevos[index] = { ...nuevos[index], [campo]: valor };
 
-        if (field === 'product_id') {
-            const product = products.find((a) => a.id === fieldValue);
-            if (product) {
-                updated[index].unit_price = product.price;
+        if (campo === 'articulo_id') {
+            const articulo = articulos.find(a => a.id === valor);
+            if (articulo) {
+                nuevos[index].unit_price = articulo.price;
             }
         }
 
-        setDetails(updated);
-        setData('details', updated);
+        setDetalles(nuevos);
+        setData('detalles', nuevos);
     };
 
     const calcularTotal = () => {
-        return details.reduce((total, d) => total + d.quantity * d.unit_price, 0);
+        return detalles.reduce((total, d) => total + (d.quantity * d.unit_price), 0);
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -153,11 +153,8 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
             <Head title={`Editar Orden ${numeroCompleto}`} />
 
             <div className="p-6">
-                <div className="mb-6 flex items-center gap-4">
-                    <Link
-                        href={route('orders.show', order.id)}
-                        className="inline-flex items-center justify-center rounded-md border border-input bg-background p-2 text-sm hover:bg-accent"
-                    >
+                <div className="flex items-center gap-4 mb-6">
+                    <Link href={route('orders.show', order.id)} className="inline-flex items-center justify-center rounded-md border border-input bg-background p-2 text-sm hover:bg-accent">
                         <ArrowLeft className="h-4 w-4" />
                     </Link>
                     <h1 className="text-2xl font-bold">Editar Orden {numeroCompleto}</h1>
@@ -169,7 +166,7 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                             <CardTitle>Información General</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                 <div>
                                     <Label htmlFor="pos_number">Punto de Venta</Label>
                                     <Input
@@ -202,14 +199,11 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                 </div>
                                 <div>
                                     <Label htmlFor="supplier_id">Proveedor</Label>
-                                    <Select
-                                        value={data.supplier_id}
-                                        onValueChange={(value) => {
-                                            setData('supplier_id', value);
-                                            setDetails([{ product_id: null, quantity: 1, unit_price: 0 }]);
-                                            setData('details', [{ product_id: null, quantity: 1, unit_price: 0 }]);
-                                        }}
-                                    >
+                                    <Select value={data.supplier_id} onValueChange={(value) => {
+                                        setData('supplier_id', value);
+                                        setDetalles([{ articulo_id: null, quantity: 1, unit_price: 0 }]);
+                                        setData('detalles', [{ articulo_id: null, quantity: 1, unit_price: 0 }]);
+                                    }}>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Seleccionar proveedor" />
                                         </SelectTrigger>
@@ -221,7 +215,7 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    {errors.supplier_id && <p className="mt-1 text-sm text-red-600">{errors.supplier_id}</p>}
+                                    {errors.supplier_id && <p className="text-sm text-red-600 mt-1">{errors.supplier_id}</p>}
                                 </div>
                             </div>
                             <div>
@@ -233,13 +227,12 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                     <SelectContent>
                                         {warehouses.map((w) => (
                                             <SelectItem key={w.id} value={String(w.id)}>
-                                                {w.name}
-                                                {w.is_default ? ' (default)' : ''}
+                                                {w.name}{w.is_default ? ' (default)' : ''}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.warehouse_id && <p className="mt-1 text-sm text-red-600">{errors.warehouse_id}</p>}
+                                {errors.warehouse_id && <p className="text-sm text-red-600 mt-1">{errors.warehouse_id}</p>}
                             </div>
                             <div>
                                 <Label htmlFor="notes">Observaciones</Label>
@@ -256,40 +249,36 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
 
                     <Card>
                         <CardHeader>
-                            <div className="flex items-center justify-between">
+                            <div className="flex justify-between items-center">
                                 <CardTitle>Artículos</CardTitle>
                                 <Button type="button" onClick={agregarDetalle} variant="outline" size="sm">
-                                    <Plus className="mr-2 h-4 w-4" />
+                                    <Plus className="h-4 w-4 mr-2" />
                                     Agregar Artículo
                                 </Button>
                             </div>
                         </CardHeader>
                         <CardContent>
                             <div className="space-y-4">
-                                {details.map((detail, index) => (
-                                    <div key={index} className="grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-5">
+                                {detalles.map((detalle, index) => (
+                                    <div key={index} className="grid grid-cols-1 md:grid-cols-5 gap-4 p-4 border rounded-lg">
                                         <div className="md:col-span-2">
                                             <Label>Artículo</Label>
                                             <Select
-                                                value={detail.product_id?.toString() || ''}
-                                                onValueChange={(value) => updateDetail(index, 'product_id', value)}
+                                                value={detalle.articulo_id?.toString() || ''}
+                                                onValueChange={(value) => actualizarDetalle(index, 'articulo_id', value)}
                                                 disabled={!data.supplier_id || loadingArticulos}
                                             >
                                                 <SelectTrigger>
-                                                    <SelectValue
-                                                        placeholder={
-                                                            !data.supplier_id
-                                                                ? 'Seleccione un proveedor primero'
-                                                                : loadingArticulos
-                                                                  ? 'Cargando artículos...'
-                                                                  : 'Seleccionar artículo'
-                                                        }
-                                                    />
+                                                    <SelectValue placeholder={
+                                                        !data.supplier_id ? "Seleccione un proveedor primero" :
+                                                        loadingArticulos ? "Cargando artículos..." :
+                                                        "Seleccionar artículo"
+                                                    } />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {products.map((product) => (
-                                                        <SelectItem key={product.id} value={product.id.toString()}>
-                                                            {product.sku} - {product.name}
+                                                    {articulos.map((articulo) => (
+                                                        <SelectItem key={articulo.id} value={articulo.id.toString()}>
+                                                            {articulo.sku} - {articulo.name}
                                                         </SelectItem>
                                                     ))}
                                                 </SelectContent>
@@ -300,8 +289,8 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                             <Input
                                                 type="number"
                                                 min="1"
-                                                value={detail.quantity}
-                                                onChange={(e) => updateDetail(index, 'quantity', parseInt(e.target.value) || 1)}
+                                                value={detalle.quantity}
+                                                onChange={(e) => actualizarDetalle(index, 'quantity', parseInt(e.target.value) || 1)}
                                             />
                                         </div>
                                         <div>
@@ -310,8 +299,8 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                                 type="number"
                                                 step="0.01"
                                                 min="0"
-                                                value={detail.unit_price}
-                                                onChange={(e) => updateDetail(index, 'unit_price', parseFloat(e.target.value) || 0)}
+                                                value={detalle.unit_price}
+                                                onChange={(e) => actualizarDetalle(index, 'unit_price', parseFloat(e.target.value) || 0)}
                                             />
                                         </div>
                                         <div className="flex items-end">
@@ -320,7 +309,7 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() => eliminarDetalle(index)}
-                                                disabled={details.length === 1}
+                                                disabled={detalles.length === 1}
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
@@ -329,8 +318,8 @@ export default function Edit({ order, suppliers, warehouses }: Props) {
                                 ))}
                             </div>
 
-                            <div className="mt-4 rounded-lg bg-gray-50 p-4">
-                                <div className="flex items-center justify-between">
+                            <div className="mt-4 p-4 bg-gray-50 rounded-lg">
+                                <div className="flex justify-between items-center">
                                     <span className="font-semibold">Total:</span>
                                     <span className="text-xl font-bold">
                                         ${calcularTotal().toLocaleString('es-AR', { minimumFractionDigits: 2 })}

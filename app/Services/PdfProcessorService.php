@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Product;
-use App\Models\Stock;
 use App\Services\AI\GroqService;
 use Illuminate\Support\Facades\Log;
 use Smalot\PdfParser\Parser;
@@ -165,66 +164,6 @@ class PdfProcessorService
                 $enrichedItem['product_name'] = $product->name;
                 $enrichedItem['product_code'] = $product->sku;
                 $enrichedItem['codprov'] = $product->supplier_code;
-            }
-
-            $enrichedItems[] = $enrichedItem;
-        }
-
-        return $enrichedItems;
-    }
-
-    private function updateInventory(array $items): array
-    {
-        $enrichedItems = [];
-
-        foreach ($items as $item) {
-            $enrichedItem = $item;
-            $enrichedItem['found'] = false;
-            $enrichedItem['product_id'] = null;
-            $enrichedItem['product_name'] = null;
-            $enrichedItem['product_code'] = null;
-
-            if (! isset($item['quantity']) || $item['quantity'] <= 0) {
-                $enrichedItems[] = $enrichedItem;
-
-                continue;
-            }
-
-            $product = null;
-
-            if (isset($item['code']) && ! empty($item['code'])) {
-                $product = Product::where('supplier_code', $item['code'])->first();
-                if ($product) {
-                    Log::info('Artículo encontrado por supplier_code', ['supplier_code' => $item['code'], 'name' => $product->name]);
-                }
-            }
-            if (! $product && isset($item['code']) && ! empty($item['code'])) {
-                $product = Product::where('sku', $item['code'])->first();
-                if ($product) {
-                    Log::info('Artículo encontrado por sku', ['sku' => $item['code'], 'name' => $product->name]);
-                }
-            }
-            if (! $product && isset($item['description']) && ! empty($item['description'])) {
-                $product = Product::where('name', 'LIKE', '%'.$item['description'].'%')->first();
-                if ($product) {
-                    Log::info('Artículo encontrado por descripción', ['description' => $item['description'], 'name' => $product->name]);
-                }
-            }
-
-            if ($product) {
-                $stock = Stock::firstOrCreate(
-                    ['product_id' => $product->id],
-                    ['quantity' => 0]
-                );
-                $stock->quantity += $item['quantity'];
-                $stock->save();
-
-                $enrichedItem['found'] = true;
-                $enrichedItem['product_id'] = $product->id;
-                $enrichedItem['product_name'] = $product->name;
-                $enrichedItem['product_code'] = $product->sku;
-            } else {
-                Log::warning('Artículo no encontrado', ['code' => $item['code'] ?? null, 'description' => $item['description'] ?? null]);
             }
 
             $enrichedItems[] = $enrichedItem;

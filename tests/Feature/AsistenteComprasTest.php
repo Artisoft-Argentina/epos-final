@@ -88,3 +88,18 @@ it('COM-05 avisa que falta la clave de IA sin llamar al servicio', function () {
 
     Http::assertNothingSent();
 });
+
+it('COM-05 interpreta la respuesta de la IA, con o sin texto alrededor del JSON', function (string $reply, bool $valid) {
+    config(['telegram-agents.groq.api_key' => 'clave-groq']);
+    Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['content' => $reply]]]])]);
+    $process = new ReflectionMethod(PdfProcessorService::class, 'processWithCustomAPI');
+
+    $result = $process->invoke(app(PdfProcessorService::class), 'Factura 0001-00000001');
+
+    expect(isset($result['error']))->toBe(! $valid)
+        ->and($result['items'][0]['code'] ?? null)->toBe($valid ? 'ABC' : null);
+})->with([
+    'JSON directo' => ['{"items":[{"code":"ABC","quantity":2}]}', true],
+    'JSON dentro de texto' => ['Acá va: {"items":[{"code":"ABC","quantity":2}]} listo', true],
+    'texto sin JSON' => ['no sé', false],
+]);
