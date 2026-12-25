@@ -45,10 +45,10 @@ class OrderController extends Controller
             'supplier_id' => 'required|exists:suppliers,id',
             'warehouse_id' => 'nullable|exists:warehouses,id',
             'notes' => 'nullable|string',
-            'detalles' => 'required|array|min:1',
-            'detalles.*.articulo_id' => 'required|exists:products,id',
-            'detalles.*.quantity' => 'required|integer|min:1',
-            'detalles.*.unit_price' => 'required|numeric|min:0',
+            'details' => 'required|array|min:1',
+            'details.*.product_id' => 'required|exists:products,id',
+            'details.*.quantity' => 'required|integer|min:1',
+            'details.*.unit_price' => 'required|numeric|min:0',
         ]);
 
         $warehouseId = $request->warehouse_id ?? Warehouse::isDefault()->value('id');
@@ -68,21 +68,21 @@ class OrderController extends Controller
         ]);
 
         $subtotal = 0;
-        foreach ($request->detalles as $detalle) {
-            $product = Product::find($detalle['articulo_id']);
-            $itemSubtotal = $detalle['quantity'] * $detalle['unit_price'];
+        foreach ($request->details as $detail) {
+            $product = Product::find($detail['product_id']);
+            $itemSubtotal = $detail['quantity'] * $detail['unit_price'];
 
             $order->products()->create([
                 'supplier_code' => $product->supplier_code,
                 'sku' => $product->sku,
                 'name' => $product->name,
                 'unit' => $product->unit,
-                'quantity' => $detalle['quantity'],
+                'quantity' => $detail['quantity'],
                 'discount' => 0,
                 'tax_rate' => $product->tax_rate,
-                'unit_price' => $detalle['unit_price'],
+                'unit_price' => $detail['unit_price'],
                 'subtotal' => $itemSubtotal,
-                'product_id' => $detalle['articulo_id'],
+                'product_id' => $detail['product_id'],
             ]);
 
             $subtotal += $itemSubtotal;
@@ -123,10 +123,10 @@ class OrderController extends Controller
             'supplier_id' => 'required|exists:suppliers,id',
             'warehouse_id' => 'nullable|exists:warehouses,id',
             'notes' => 'nullable|string',
-            'detalles' => 'required|array|min:1',
-            'detalles.*.articulo_id' => 'required|exists:products,id',
-            'detalles.*.quantity' => 'required|integer|min:1',
-            'detalles.*.unit_price' => 'required|numeric|min:0',
+            'details' => 'required|array|min:1',
+            'details.*.product_id' => 'required|exists:products,id',
+            'details.*.quantity' => 'required|integer|min:1',
+            'details.*.unit_price' => 'required|numeric|min:0',
         ]);
 
         $order->update([
@@ -138,25 +138,25 @@ class OrderController extends Controller
             'notes' => $request->notes,
         ]);
 
-        // Recrear detalles
+        // Recrear los renglones
         $order->products()->delete();
 
         $subtotal = 0;
-        foreach ($request->detalles as $detalle) {
-            $product = Product::find($detalle['articulo_id']);
-            $itemSubtotal = $detalle['quantity'] * $detalle['unit_price'];
+        foreach ($request->details as $detail) {
+            $product = Product::find($detail['product_id']);
+            $itemSubtotal = $detail['quantity'] * $detail['unit_price'];
 
             $order->products()->create([
                 'supplier_code' => $product->supplier_code,
                 'sku' => $product->sku,
                 'name' => $product->name,
                 'unit' => $product->unit,
-                'quantity' => $detalle['quantity'],
+                'quantity' => $detail['quantity'],
                 'discount' => 0,
                 'tax_rate' => $product->tax_rate,
-                'unit_price' => $detalle['unit_price'],
+                'unit_price' => $detail['unit_price'],
                 'subtotal' => $itemSubtotal,
-                'product_id' => $detalle['articulo_id'],
+                'product_id' => $detail['product_id'],
             ]);
 
             $subtotal += $itemSubtotal;

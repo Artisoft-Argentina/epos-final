@@ -38,7 +38,7 @@ function orderForm(Order $order): array
 {
     return [
         'pos_number' => 1, 'order_number' => 26, 'date' => now()->toDateString(), 'supplier_id' => $order->supplier_id,
-        'detalles' => [['articulo_id' => test()->product->id, 'quantity' => 2, 'unit_price' => 1000]],
+        'details' => [['product_id' => test()->product->id, 'quantity' => 2, 'unit_price' => 1000]],
     ];
 }
 
