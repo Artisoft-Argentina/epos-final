@@ -8,14 +8,19 @@ use App\Models\PointOfSale;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\DeliveryService;
 use App\Services\InvoiceNumberService;
 use Illuminate\Support\Facades\DB;
 
 class CreateSaleFunction
 {
-    public static function execute(array $params, string $userId): array
+    public static function execute(array $params, User $user): array
     {
+        if (! $user->can('ventas.store')) {
+            return ['success' => false, 'message' => 'No tenés permiso para crear ventas.'];
+        }
+
         try {
             $clienteId = $params['cliente_id'] ?? null;
             $items = $params['items'] ?? [];
@@ -38,15 +43,15 @@ class CreateSaleFunction
             $productsData = [];
 
             foreach ($items as $item) {
-                $product = Product::with('stock')->find($item['articulo_id']);
+                $product = Product::with('stock')->find($item['articulo_id'] ?? null);
                 if (! $product) {
                     DB::rollBack();
 
                     return ['success' => false, 'message' => "Producto con ID {$item['articulo_id']} no encontrado"];
                 }
 
-                $quantity = $item['cantidad'] ?? 1;
-                $price = $item['precio'] ?? $product->sale_price;
+                $quantity = max(1, (int) ($item['cantidad'] ?? 1));
+                $price = $product->sale_price;
                 $itemTotal = $quantity * $price;
                 $subtotal += $itemTotal;
 
@@ -62,7 +67,7 @@ class CreateSaleFunction
                 ];
             }
 
-            $pos = PointOfSale::getDefault();
+            $pos = ($user->point_of_sale_id ? PointOfSale::find($user->point_of_sale_id) : null) ?? PointOfSale::getDefault();
             if (! $pos) {
                 DB::rollBack();
 
@@ -73,7 +78,7 @@ class CreateSaleFunction
 
             $sale = Sale::create([
                 'customer_id' => $clienteId,
-                'user_id' => $userId,
+                'user_id' => $user->id,
                 'tax_id' => $customer->tax_id,
                 'date' => now()->format('Y-m-d'),
                 'voucher_letter' => $letter,
@@ -153,10 +158,6 @@ class CreateSaleFunction
                                     'cantidad' => [
                                         'type' => 'integer',
                                         'description' => 'Cantidad del producto',
-                                    ],
-                                    'precio' => [
-                                        'type' => 'number',
-                                        'description' => 'Precio unitario (opcional, usa el precio del producto por defecto)',
                                     ],
                                 ],
                                 'required' => ['articulo_id', 'cantidad'],

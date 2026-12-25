@@ -3,14 +3,18 @@
 namespace App\Services\Functions;
 
 use App\Models\Sale;
+use App\Models\User;
 use App\Services\AfipService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Mail;
 
 class AuthorizeInvoiceFunction
 {
-    public function execute(array $params): array
+    public function execute(array $params, User $user): array
     {
+        if (! $user->can('afip.authorize')) {
+            return ['success' => false, 'message' => 'No tenés permiso para autorizar facturas.'];
+        }
         try {
             $facturaId = $params['factura_id'] ?? null;
             $enviarEmail = $params['enviar_email'] ?? true;
@@ -22,9 +26,13 @@ class AuthorizeInvoiceFunction
                 ];
             }
 
-            $sale = Sale::with(['customer', 'products'])->find($facturaId);
+            $sale = Sale::with(['customer', 'products'])->visibleTo($user)->find($facturaId);
             if (! $sale) {
                 return ['success' => false, 'message' => "Factura con ID {$facturaId} no encontrada"];
+            }
+
+            if ($sale->isCancelled()) {
+                return ['success' => false, 'message' => 'La venta está cancelada.'];
             }
 
             if ($sale->afip_authorized) {

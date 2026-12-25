@@ -3,18 +3,18 @@
 return [
     'admin_token' => env('TELEGRAM_BOT_ADMIN_TOKEN'),
     'vendedor_token' => env('TELEGRAM_BOT_VENDEDOR_TOKEN'),
-    'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET', 'secret'),
+    'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
 
     'ai_provider' => env('AI_PROVIDER', 'groq'), // 'ollama', 'openai', 'custom', 'groq'
-    
+
     'groq' => [
         'api_key' => env('GROQ_API_KEY'),
     ],
-    
+
     'custom_api' => [
         'url' => env('CUSTOM_API_URL', 'http://localhost:81'),
     ],
-    
+
     'ollama' => [
         'api_url' => env('OLLAMA_API_URL', 'http://localhost:11434'),
         'model' => env('OLLAMA_MODEL', 'llama3.2:3b'),

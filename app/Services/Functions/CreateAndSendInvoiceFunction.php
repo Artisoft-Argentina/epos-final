@@ -4,12 +4,19 @@ namespace App\Services\Functions;
 
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\User;
 
 class CreateAndSendInvoiceFunction
 {
-    public static function execute(array $params, string $userId): array
+    public static function execute(array $params, User $user): array
     {
         $steps = [];
+
+        foreach (['customers.index' => 'buscar clientes', 'ventas.store' => 'crear ventas', 'afip.authorize' => 'autorizar facturas'] as $permission => $action) {
+            if (! $user->can($permission)) {
+                return ['success' => false, 'message' => "No tenés permiso para {$action}.", 'steps' => $steps];
+            }
+        }
 
         try {
             // Paso 1: Buscar cliente
@@ -47,7 +54,6 @@ class CreateAndSendInvoiceFunction
                 $items[] = [
                     'articulo_id' => $product->id,
                     'cantidad' => $prod['cantidad'] ?? 1,
-                    'precio' => $prod['precio'] ?? null,
                 ];
                 $steps[] = "✓ Producto encontrado: {$product->name} x{$prod['cantidad']}";
             }
@@ -57,7 +63,7 @@ class CreateAndSendInvoiceFunction
             $saleResult = CreateSaleFunction::execute([
                 'cliente_id' => $customer->id,
                 'items' => $items,
-            ], $userId);
+            ], $user);
 
             if (! $saleResult['success']) {
                 return [
@@ -74,7 +80,7 @@ class CreateAndSendInvoiceFunction
             $afipResult = $authorizeFunction->execute([
                 'factura_id' => $saleResult['factura_id'],
                 'enviar_email' => true,
-            ]);
+            ], $user);
 
             if (! $afipResult['success']) {
                 return [
@@ -144,10 +150,6 @@ class CreateAndSendInvoiceFunction
                                     'cantidad' => [
                                         'type' => 'integer',
                                         'description' => 'Cantidad (default: 1)',
-                                    ],
-                                    'precio' => [
-                                        'type' => 'number',
-                                        'description' => 'Precio unitario (opcional)',
                                     ],
                                 ],
                                 'required' => ['nombre'],

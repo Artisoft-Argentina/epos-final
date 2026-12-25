@@ -3,11 +3,16 @@
 namespace App\Services\Functions;
 
 use App\Models\Product;
+use App\Models\User;
 
 class SearchProductFunction
 {
-    public static function execute(array $params): array
+    public static function execute(array $params, User $user): array
     {
+        if (! $user->canAny(['products.index', 'ventas.create'])) {
+            return ['success' => false, 'message' => 'No tenés permiso para buscar artículos.'];
+        }
+
         $query = $params['query'] ?? '';
 
         $products = Product::where('name', 'like', "%{$query}%")
@@ -26,11 +31,11 @@ class SearchProductFunction
         return [
             'success' => true,
             'productos' => $products->map(fn ($p) => [
-                'id'     => $p->id,
+                'id' => $p->id,
                 'nombre' => $p->name,
                 'codigo' => $p->sku,
                 'precio' => $p->sale_price,
-                'stock'  => $p->stock?->quantity ?? 0,
+                'stock' => $p->stock?->quantity ?? 0,
             ])->toArray(),
         ];
     }

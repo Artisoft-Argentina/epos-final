@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\TelegramUser;
 use App\Models\TelegramConversation;
+use App\Models\TelegramUser;
 use App\Services\AI\OllamaService;
 use App\Services\Telegram\TelegramBotService;
 use Illuminate\Http\Request;
@@ -23,11 +23,15 @@ class TelegramWebhookController extends Controller
 
     private function handleWebhook(Request $request, string $botType)
     {
+        if (! $this->comesFromTelegram($request)) {
+            return response()->json(['ok' => false], 403);
+        }
+
         $update = $request->all();
         \Log::info("Telegram webhook recibido [{$botType}]", ['update' => $update]);
 
         $message = $update['message'] ?? null;
-        if (!$message) {
+        if (! $message) {
             return response()->json(['ok' => true]);
         }
 
@@ -48,8 +52,9 @@ class TelegramWebhookController extends Controller
             ->where('bot_type', $botType)
             ->first();
 
-        if (!$telegramUser || !$telegramUser->is_verified) {
+        if (! $telegramUser || ! $telegramUser->is_verified) {
             $bot->sendMessage($chatId, "⚠️ Debes vincular tu cuenta primero.\nUsa el comando /start para obtener tu código de verificación.");
+
             return response()->json(['ok' => true]);
         }
 
@@ -69,6 +74,14 @@ class TelegramWebhookController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** Telegram manda la clave configurada en cada aviso; sin clave en el servidor no se atiende a nadie. */
+    private function comesFromTelegram(Request $request): bool
+    {
+        $secret = config('telegram-agents.webhook_secret');
+
+        return filled($secret) && hash_equals((string) $secret, (string) $request->header('X-Telegram-Bot-Api-Secret-Token'));
+    }
+
     private function handleStartCommand($chatId, $telegramId, $username, $firstName, $lastName, $botType, $bot)
     {
         $telegramUser = TelegramUser::where('telegram_id', $telegramId)
@@ -77,13 +90,14 @@ class TelegramWebhookController extends Controller
 
         if ($telegramUser && $telegramUser->is_verified) {
             $bot->sendMessage($chatId, "✅ Tu cuenta ya está vinculada.\n\n¿En qué puedo ayudarte?");
+
             return response()->json(['ok' => true]);
         }
 
-        if (!$telegramUser) {
+        if (! $telegramUser) {
             try {
                 $telegramUser = TelegramUser::create([
-                    'user_id' => 1,
+                    'user_id' => null,
                     'telegram_id' => $telegramId,
                     'telegram_username' => $username,
                     'telegram_first_name' => $firstName,
@@ -94,8 +108,8 @@ class TelegramWebhookController extends Controller
                 $telegramUser = TelegramUser::where('telegram_id', $telegramId)
                     ->where('bot_type', $botType)
                     ->first();
-                
-                if (!$telegramUser) {
+
+                if (! $telegramUser) {
                     throw $e;
                 }
             }
@@ -103,12 +117,12 @@ class TelegramWebhookController extends Controller
 
         $code = $telegramUser->generateVerificationCode();
 
-        $message = "👋 ¡Hola! Soy el asistente " . ($botType === 'admin' ? 'Administrador' : 'de Ventas') . " de EPOS.\n\n";
+        $message = '👋 ¡Hola! Soy el asistente '.($botType === 'admin' ? 'Administrador' : 'de Ventas')." de EPOS.\n\n";
         $message .= "Para usar este bot, necesitas vincular tu cuenta.\n\n";
         $message .= "🔑 <b>Tu código de verificación es:</b> <code>{$code}</code>\n\n";
         $message .= "📱 Ingresa este código en:\n";
         $message .= "EPOS → Configuración → Telegram\n\n";
-        $message .= "Una vez vinculado, podrás usar todas las funciones del bot.";
+        $message .= 'Una vez vinculado, podrás usar todas las funciones del bot.';
 
         $bot->sendMessage($chatId, $message);
 
@@ -119,14 +133,14 @@ class TelegramWebhookController extends Controller
     {
         $provider = config('telegram-agents.ai_provider');
 
-        $ai = match($provider) {
-            'custom' => new \App\Services\AI\CustomApiService(),
-            'groq' => new \App\Services\AI\GroqService(),
-            default => new OllamaService(),
+        $ai = match ($provider) {
+            'custom' => new \App\Services\AI\CustomApiService,
+            'groq' => new \App\Services\AI\GroqService,
+            default => new OllamaService,
         };
 
-        if (!$ai->isAvailable()) {
-            return "⚠️ El servicio de IA no está disponible en este momento.";
+        if (! $ai->isAvailable()) {
+            return '⚠️ El servicio de IA no está disponible en este momento.';
         }
 
         $previousConversations = $telegramUser->conversations()
@@ -134,7 +148,7 @@ class TelegramWebhookController extends Controller
             ->take(5)
             ->get()
             ->reverse()
-            ->map(fn($conv) => [
+            ->map(fn ($conv) => [
                 ['role' => 'user', 'content' => $conv->user_message],
                 ['role' => 'assistant', 'content' => $conv->bot_response],
             ])
@@ -157,15 +171,16 @@ class TelegramWebhookController extends Controller
 
         try {
             $response = $ai->chat($messages, $tools);
-            
-            if (!empty($response['tool_calls'])) {
+
+            if (! empty($response['tool_calls'])) {
                 return $this->handleToolCalls($response['tool_calls'], $telegramUser, $messages, $ai, $tools);
             }
-            
+
             return $response['content'] ?? 'Sin respuesta';
         } catch (\Exception $e) {
             Log::error('AI error', ['error' => $e->getMessage()]);
-            return "❌ Error al procesar tu mensaje. Por favor, intenta de nuevo.";
+
+            return '❌ Error al procesar tu mensaje. Por favor, intenta de nuevo.';
         }
     }
 
@@ -177,14 +192,15 @@ class TelegramWebhookController extends Controller
         while ($iteration < $maxIterations) {
             foreach ($toolCalls as $toolCall) {
                 $functionName = $toolCall['function']['name'];
-                $arguments = json_decode($toolCall['function']['arguments'], true);
+                $arguments = json_decode($toolCall['function']['arguments'], true) ?: [];
+                $user = $telegramUser->user;
 
-                $result = match($functionName) {
-                    'search_client' => (new \App\Services\Functions\SearchClientFunction())->execute($arguments),
-                    'search_product' => (new \App\Services\Functions\SearchProductFunction())->execute($arguments),
-                    'create_sale' => (new \App\Services\Functions\CreateSaleFunction())->execute($arguments, $telegramUser->user_id),
-                    'authorize_invoice' => (new \App\Services\Functions\AuthorizeInvoiceFunction())->execute($arguments),
-                    'create_and_send_invoice' => \App\Services\Functions\CreateAndSendInvoiceFunction::execute($arguments, $telegramUser->user_id),
+                $result = match ($functionName) {
+                    'search_client' => (new \App\Services\Functions\SearchClientFunction)->execute($arguments, $user),
+                    'search_product' => (new \App\Services\Functions\SearchProductFunction)->execute($arguments, $user),
+                    'create_sale' => (new \App\Services\Functions\CreateSaleFunction)->execute($arguments, $user),
+                    'authorize_invoice' => (new \App\Services\Functions\AuthorizeInvoiceFunction)->execute($arguments, $user),
+                    'create_and_send_invoice' => \App\Services\Functions\CreateAndSendInvoiceFunction::execute($arguments, $user),
                     default => ['success' => false, 'message' => 'Función no encontrada'],
                 };
 
@@ -202,20 +218,22 @@ class TelegramWebhookController extends Controller
 
             try {
                 $finalResponse = $ai->chat($messages, $tools);
-                
-                if (!empty($finalResponse['tool_calls'])) {
+
+                if (! empty($finalResponse['tool_calls'])) {
                     $toolCalls = $finalResponse['tool_calls'];
                     $iteration++;
+
                     continue;
                 }
-                
+
                 return $finalResponse['content'] ?? 'Operación completada';
             } catch (\Exception $e) {
                 Log::error('AI error in tool response', ['error' => $e->getMessage()]);
-                return "✅ Operación completada";
+
+                return '✅ Operación completada';
             }
         }
 
-        return "✅ Operación completada";
+        return '✅ Operación completada';
     }
 }
