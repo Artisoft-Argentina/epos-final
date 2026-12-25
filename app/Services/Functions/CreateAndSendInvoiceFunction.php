@@ -137,24 +137,10 @@ class CreateAndSendInvoiceFunction
                             'type' => 'string',
                             'description' => 'Nombre o CUIT del cliente',
                         ],
-                        'products' => [
-                            'type' => 'array',
-                            'description' => 'Lista de productos a facturar',
-                            'items' => [
-                                'type' => 'object',
-                                'properties' => [
-                                    'name' => [
-                                        'type' => 'string',
-                                        'description' => 'Nombre o código del producto',
-                                    ],
-                                    'quantity' => [
-                                        'type' => 'integer',
-                                        'description' => 'Cantidad (default: 1)',
-                                    ],
-                                ],
-                                'required' => ['name'],
-                            ],
-                        ],
+                        'products' => CreateSaleFunction::lineItemsSchema([
+                            'name' => ['type' => 'string', 'description' => 'Nombre o código del producto'],
+                            'quantity' => CreateSaleFunction::quantitySchema(),
+                        ], ['name']),
                     ],
                     'required' => ['customer', 'products'],
                 ],

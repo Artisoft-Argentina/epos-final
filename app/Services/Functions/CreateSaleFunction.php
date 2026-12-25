@@ -131,6 +131,28 @@ class CreateSaleFunction
         }
     }
 
+    /**
+     * Parámetro de lista de productos a facturar, compartido con la factura en un solo paso.
+     *
+     * @param  array<string, array<string, string>>  $properties
+     * @param  list<string>  $required
+     * @return array<string, mixed>
+     */
+    public static function lineItemsSchema(array $properties, array $required): array
+    {
+        return [
+            'type' => 'array',
+            'description' => 'Lista de productos a facturar',
+            'items' => ['type' => 'object', 'properties' => $properties, 'required' => $required],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function quantitySchema(): array
+    {
+        return ['type' => 'integer', 'description' => 'Cantidad (por defecto 1)'];
+    }
+
     public static function definition(): array
     {
         return [
@@ -145,24 +167,10 @@ class CreateSaleFunction
                             'type' => 'integer',
                             'description' => 'ID del cliente (usar search_client primero para obtenerlo)',
                         ],
-                        'items' => [
-                            'type' => 'array',
-                            'description' => 'Lista de productos a facturar',
-                            'items' => [
-                                'type' => 'object',
-                                'properties' => [
-                                    'product_id' => [
-                                        'type' => 'integer',
-                                        'description' => 'ID del producto',
-                                    ],
-                                    'quantity' => [
-                                        'type' => 'integer',
-                                        'description' => 'Cantidad del producto',
-                                    ],
-                                ],
-                                'required' => ['product_id', 'quantity'],
-                            ],
-                        ],
+                        'items' => self::lineItemsSchema([
+                            'product_id' => ['type' => 'integer', 'description' => 'ID del producto'],
+                            'quantity' => self::quantitySchema(),
+                        ], ['product_id', 'quantity']),
                     ],
                     'required' => ['customer_id', 'items'],
                 ],
