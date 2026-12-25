@@ -2,10 +2,10 @@
 
 namespace App\Services\Functions;
 
+use App\Mail\InvoiceMail;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\AfipService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Mail;
 
 class AuthorizeInvoiceFunction
@@ -56,12 +56,7 @@ class AuthorizeInvoiceFunction
 
             if ($sendEmail && $sale->customer->email) {
                 try {
-                    $pdf = Pdf::loadView('facturas.pdf', ['factura' => $sale]);
-                    Mail::send('emails.factura', ['factura' => $sale], function ($message) use ($sale, $pdf) {
-                        $message->to($sale->customer->email)
-                            ->subject("Factura #{$sale->invoice_number} - ".config('app.name'))
-                            ->attachData($pdf->output(), "factura_{$sale->invoice_number}.pdf");
-                    });
+                    Mail::to($sale->customer->email)->send(new InvoiceMail($sale->id));
                     $response['email_enviado'] = true;
                     $response['message'] .= " Email enviado a {$sale->customer->email}";
                 } catch (\Exception $e) {
