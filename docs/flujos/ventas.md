@@ -195,8 +195,8 @@ flowchart TD
   cancelan (`VEN-3.2`).
 - **Crédito del cliente:** se suma exactamente lo cobrado en esa venta (`VEN-3.3`, `VEN-3.4`). Los pagos quedan
   como histórico. Cancelar dos veces se rechaza para no acreditar dos veces (`VEN-3.5`).
-- **Una venta autorizada en ARCA no se cancela** (`VEN-3.10`): hay que emitir una nota de crédito, que EPOS
-  todavía no soporta.
+- **Una venta autorizada en ARCA no se cancela** (`VEN-3.10`): se anula con una nota de crédito total, que
+  repone el stock y acredita lo pagado ([facturacion-arca.md](facturacion-arca.md#flujo-4-nota-de-crédito)).
 - Después de cancelar, la venta no acepta pagos (`VEN-3.6`), edición (`VEN-3.7`) ni entregas (`VEN-3.8`).
 
 El diálogo de cancelación nombra comprobante, cliente e importe y avisa que no se puede deshacer (`VEN-5.6`).
@@ -247,4 +247,4 @@ Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../
 | **El crédito a favor es informativo** | Queda en el cliente y se ve en el estado de cuenta, pero no se descuenta solo en una venta futura |
 | **El cliente no ve su saldo** | El portal lista sus compras y estados, sin saldo ni crédito |
 | **Carreras simultáneas sin verificación automática** | `VEN-6.*` prueban que repetir una operación se rechaza con el estado ya guardado. Que dos pedidos al mismo instante no se pisen depende de `lockForUpdate` y no se puede simular en un test de un solo proceso |
-| **Sin notas de crédito** | Una factura autorizada no se puede cancelar ni corregir |
+| **Notas de crédito solo totales** | No hay notas parciales ni de débito, y solo las emite el administrador |
