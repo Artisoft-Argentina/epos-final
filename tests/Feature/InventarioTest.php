@@ -68,17 +68,17 @@ it('STK-04 el historial junta los movimientos de todos los almacenes y suma el s
     $this->post(route('transferencias.receive', $transfer));
     $props = AssertableInertia::fromTestResponse($this->get(route('products.movements', $this->product))->assertOk())->toArray()['props'];
 
-    $types = collect($props['movimientos']['data'])->pluck('type');
+    $types = collect($props['movements']['data'])->pluck('type');
     expect($types)->toContain(StockMovement::TYPE_TRANSFER_OUT, StockMovement::TYPE_TRANSFER_IN)
-        ->and($props['stockCalculado'])->toBe(10)
-        ->and($props['inventario']['quantity'])->toBe(10);
+        ->and($props['calculatedStock'])->toBe(10)
+        ->and($props['stock']['quantity'])->toBe(10);
 });
 
 it('STK-04 un artículo sin stock se ve con historial vacío', function () {
     $empty = $this->createProduct(stock: 0, attributes: ['name' => 'Sin stock', 'sku' => 'SIN-1']);
     $props = AssertableInertia::fromTestResponse($this->get(route('products.movements', $empty))->assertOk())->toArray()['props'];
 
-    expect($props['movimientos']['data'])->toBeEmpty()->and($props['stockCalculado'])->toBe(0);
+    expect($props['movements']['data'])->toBeEmpty()->and($props['calculatedStock'])->toBe(0);
 });
 
 it('STK-06 cargar stock inicial deja el movimiento con quien lo hizo', function () {
@@ -248,4 +248,15 @@ it('STK-05 el vendedor no concilia', function () {
     $this->post(route('inventarios.reconcile-all'))->assertForbidden();
 
     expect($stock->refresh()->quantity)->toBe(7);
+});
+
+it('STK-06 las pantallas de stock reciben el listado, los artículos y el registro a editar', function () {
+    $stock = mainStock();
+
+    $this->get(route('inventarios.index'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Stocks/Index')->has('stocks'));
+    $this->get(route('inventarios.create'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Stocks/Create')->has('products'));
+    $this->get(route('inventarios.edit', $stock))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Stocks/Edit')->where('stock.id', $stock->id)->has('products'));
 });

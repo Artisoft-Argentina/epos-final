@@ -1,15 +1,15 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { toast } from 'sonner';
-import { useEffect } from 'react';
+import AppLayout from '@/layouts/app-layout';
 import type { SharedData } from '@/types';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
+import { toast } from 'sonner';
 
-interface Inventario {
+interface Stock {
     id: string;
     quantity: number;
     product_id: string;
@@ -22,15 +22,15 @@ interface Product {
 }
 
 interface Props {
-    inventario: Inventario;
-    articulos: Product[];
+    stock: Stock;
+    products: Product[];
 }
 
-export default function Edit({ inventario, articulos }: Props) {
+export default function Edit({ stock, products }: Props) {
     const page = usePage<SharedData>();
     const { data, setData, put, processing, errors } = useForm({
-        quantity: inventario.quantity.toString(),
-        product_id: inventario.product_id.toString(),
+        quantity: stock.quantity.toString(),
+        product_id: stock.product_id.toString(),
     });
 
     useEffect(() => {
@@ -40,13 +40,13 @@ export default function Edit({ inventario, articulos }: Props) {
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(route('inventarios.update', inventario.id));
+        put(route('inventarios.update', stock.id));
     };
 
     return (
         <AppLayout>
             <Head title="Editar Inventario" />
-            <Card className="max-w-lg m-6">
+            <Card className="m-6 max-w-lg">
                 <CardHeader>
                     <CardTitle>Editar Inventario</CardTitle>
                 </CardHeader>
@@ -59,14 +59,14 @@ export default function Edit({ inventario, articulos }: Props) {
                                     <SelectValue placeholder="Seleccionar artículo" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {articulos.map((p) => (
+                                    {products.map((p) => (
                                         <SelectItem key={p.id} value={p.id.toString()}>
                                             {p.sku} - {p.name}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
-                            {errors.product_id && <p className="text-sm text-red-600 mt-1">{errors.product_id}</p>}
+                            {errors.product_id && <p className="mt-1 text-sm text-red-600">{errors.product_id}</p>}
                         </div>
                         <div>
                             <Label htmlFor="quantity">Cantidad *</Label>

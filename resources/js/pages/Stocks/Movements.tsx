@@ -1,14 +1,14 @@
-import { Head, Link } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ArrowLeft, TrendingDown, TrendingUp, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Pagination } from '@/components/pagination';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import AppLayout from '@/layouts/app-layout';
 import type { PaginationLink } from '@/types';
+import { Head, Link } from '@inertiajs/react';
+import { AlertTriangle, ArrowLeft, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react';
 
-interface Articulo {
+interface Product {
     id: string;
     sku: string;
     name: string;
@@ -16,7 +16,7 @@ interface Articulo {
     brand?: { name: string };
 }
 
-interface Inventario {
+interface Stock {
     id: string;
     quantity: number;
 }
@@ -26,13 +26,13 @@ interface User {
     name: string;
 }
 
-interface Referenciable {
+interface Referenceable {
     id: string;
     // campos comunes según el tipo
     [key: string]: unknown;
 }
 
-interface Movimiento {
+interface Movement {
     id: string;
     type: string;
     quantity: number;
@@ -42,95 +42,94 @@ interface Movimiento {
     user: User | null;
     referenceable_type: string | null;
     referenceable_id: string | null;
-    referenceable: Referenciable | null;
+    referenceable: Referenceable | null;
 }
 
-interface PaginatedMovimientos {
-    data: Movimiento[];
+interface PaginatedMovements {
+    data: Movement[];
     links: PaginationLink[];
     current_page: number;
     last_page: number;
 }
 
 interface Props {
-    articulo: Articulo;
-    inventario: Inventario | null;
-    movimientos: PaginatedMovimientos;
-    stockCalculado: number;
-    tipos: Record<string, string>;
+    product: Product;
+    stock: Stock | null;
+    movements: PaginatedMovements;
+    calculatedStock: number;
+    types: Record<string, string>;
     backUrl: string;
     backLabel: string;
 }
 
-const TIPOS_ENTRADA = ['purchase_entry', 'assistant_entry', 'adjustment_entry', 'return', 'reconciliation_entry'];
-const TIPOS_SALIDA  = ['delivery_exit', 'pos_sale_exit', 'adjustment_exit', 'reconciliation_exit'];
+const ENTRY_TYPES = ['purchase_entry', 'assistant_entry', 'adjustment_entry', 'return', 'reconciliation_entry'];
+const EXIT_TYPES = ['delivery_exit', 'pos_sale_exit', 'adjustment_exit', 'reconciliation_exit'];
 
-function TipoBadge({ tipo, tipos }: { tipo: string; tipos: Record<string, string> }) {
-    const esEntrada = TIPOS_ENTRADA.includes(tipo);
-    const esSalida  = TIPOS_SALIDA.includes(tipo);
-    const esDevolucion = tipo === 'return';
-    const variant = esDevolucion ? 'warning' : esEntrada ? 'success' : esSalida ? 'destructive' : 'secondary';
-    const Icon = esDevolucion ? RefreshCw : esEntrada ? TrendingUp : TrendingDown;
+function TypeBadge({ type, types }: { type: string; types: Record<string, string> }) {
+    const isEntry = ENTRY_TYPES.includes(type);
+    const isExit = EXIT_TYPES.includes(type);
+    const isReturn = type === 'return';
+    const variant = isReturn ? 'warning' : isEntry ? 'success' : isExit ? 'destructive' : 'secondary';
+    const Icon = isReturn ? RefreshCw : isEntry ? TrendingUp : TrendingDown;
     return (
         <Badge variant={variant}>
             <Icon className="size-3" />
-            {tipos[tipo] ?? tipo}
+            {types[type] ?? type}
         </Badge>
     );
 }
 
-function CantidadCell({ tipo, cantidad }: { tipo: string; cantidad: number }) {
-    const esEntrada = TIPOS_ENTRADA.includes(tipo);
+function QuantityCell({ type, quantity }: { type: string; quantity: number }) {
+    const isEntry = ENTRY_TYPES.includes(type);
     return (
-        <span className={`font-semibold tabular-nums ${esEntrada ? 'text-success' : 'text-destructive'}`}>
-            {esEntrada ? '+' : '-'}{cantidad}
+        <span className={`font-semibold tabular-nums ${isEntry ? 'text-success' : 'text-destructive'}`}>
+            {isEntry ? '+' : '-'}
+            {quantity}
         </span>
     );
 }
 
-function referenciaLabel(movimiento: Movimiento): string {
-    if (!movimiento.referenceable_type) return '—';
+function referenceLabel(movement: Movement): string {
+    if (!movement.referenceable_type) return '—';
 
-    const parts = movimiento.referenceable_type.split('\\');
+    const parts = movement.referenceable_type.split('\\');
     const model = parts[parts.length - 1];
-    return `${model} #${movimiento.referenceable_id}`;
+    return `${model} #${movement.referenceable_id}`;
 }
 
-export default function Movimientos({ articulo, inventario, movimientos, stockCalculado, tipos, backUrl, backLabel }: Props) {
-    const stockActual = inventario?.quantity ?? 0;
-    const inconsistente = inventario && movimientos.data.length > 0 && stockActual !== stockCalculado;
+export default function Movements({ product, stock, movements, calculatedStock, types, backUrl, backLabel }: Props) {
+    const currentStock = stock?.quantity ?? 0;
+    const inconsistent = stock && movements.data.length > 0 && currentStock !== calculatedStock;
 
     return (
         <AppLayout>
-            <Head title={`Movimientos — ${articulo.name}`} />
+            <Head title={`Movimientos — ${product.name}`} />
 
-            <div className="p-6 space-y-6">
+            <div className="space-y-6 p-6">
                 {/* Cabecera */}
                 <div className="flex items-center gap-4">
                     <Link href={backUrl}>
                         <Button variant="outline" size="sm">
-                            <ArrowLeft className="w-4 h-4 mr-1" />
+                            <ArrowLeft className="mr-1 h-4 w-4" />
                             {backLabel}
                         </Button>
                     </Link>
                     <div>
-                        <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                            Movimientos de stock
-                        </h1>
+                        <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">Movimientos de stock</h1>
                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                            {articulo.sku} — {articulo.name}
+                            {product.sku} — {product.name}
                         </p>
                     </div>
                 </div>
 
                 {/* Resumen de stock */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <Card>
                         <CardHeader className="pb-2">
                             <CardTitle className="text-sm font-medium text-gray-500">Stock actual</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <p className="text-3xl font-bold">{stockActual}</p>
+                            <p className="text-3xl font-bold">{currentStock}</p>
                         </CardContent>
                     </Card>
 
@@ -139,7 +138,7 @@ export default function Movimientos({ articulo, inventario, movimientos, stockCa
                             <CardTitle className="text-sm font-medium text-gray-500">Stock calculado (movimientos)</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <p className="text-3xl font-bold">{stockCalculado}</p>
+                            <p className="text-3xl font-bold">{calculatedStock}</p>
                         </CardContent>
                     </Card>
 
@@ -148,19 +147,20 @@ export default function Movimientos({ articulo, inventario, movimientos, stockCa
                             <CardTitle className="text-sm font-medium text-gray-500">Total movimientos</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <p className="text-3xl font-bold">{movimientos.data.length > 0 ? movimientos.last_page > 1 ? `${movimientos.data.length}+` : movimientos.data.length : 0}</p>
+                            <p className="text-3xl font-bold">
+                                {movements.data.length > 0 ? (movements.last_page > 1 ? `${movements.data.length}+` : movements.data.length) : 0}
+                            </p>
                         </CardContent>
                     </Card>
                 </div>
 
                 {/* Alerta de inconsistencia */}
-                {inconsistente && (
+                {inconsistent && (
                     <Alert variant="warning">
                         <AlertTriangle className="size-4" />
                         <AlertDescription>
-                            <strong>Inconsistencia detectada:</strong> el stock actual ({stockActual}) difiere del stock calculado
-                            a partir de movimientos ({stockCalculado}). Puede haber modificaciones de stock anteriores a la
-                            implementación de trazabilidad.
+                            <strong>Inconsistencia detectada:</strong> el stock actual ({currentStock}) difiere del stock calculado a partir de
+                            movimientos ({calculatedStock}). Puede haber modificaciones de stock anteriores a la implementación de trazabilidad.
                         </AlertDescription>
                     </Alert>
                 )}
@@ -171,10 +171,8 @@ export default function Movimientos({ articulo, inventario, movimientos, stockCa
                         <CardTitle>Historial de movimientos</CardTitle>
                     </CardHeader>
                     <CardContent className="p-0">
-                        {movimientos.data.length === 0 ? (
-                            <div className="py-12 text-center text-sm text-gray-500">
-                                No hay movimientos registrados para este artículo.
-                            </div>
+                        {movements.data.length === 0 ? (
+                            <div className="py-12 text-center text-sm text-gray-500">No hay movimientos registrados para este artículo.</div>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
@@ -189,9 +187,9 @@ export default function Movimientos({ articulo, inventario, movimientos, stockCa
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                                        {movimientos.data.map((mov) => (
-                                            <tr key={mov.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
-                                                <td className="px-4 py-3 text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                                        {movements.data.map((mov) => (
+                                            <tr key={mov.id} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/30">
+                                                <td className="px-4 py-3 whitespace-nowrap text-gray-600 dark:text-gray-300">
                                                     {new Date(mov.created_at).toLocaleDateString('es-AR', {
                                                         day: '2-digit',
                                                         month: '2-digit',
@@ -201,20 +199,14 @@ export default function Movimientos({ articulo, inventario, movimientos, stockCa
                                                     })}
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    <TipoBadge tipo={mov.type} tipos={tipos} />
+                                                    <TypeBadge type={mov.type} types={types} />
                                                 </td>
                                                 <td className="px-4 py-3 text-right">
-                                                    <CantidadCell tipo={mov.type} cantidad={mov.quantity} />
+                                                    <QuantityCell type={mov.type} quantity={mov.quantity} />
                                                 </td>
-                                                <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
-                                                    {mov.user?.name ?? '—'}
-                                                </td>
-                                                <td className="px-4 py-3 text-gray-500 dark:text-gray-400 text-xs">
-                                                    {referenciaLabel(mov)}
-                                                </td>
-                                                <td className="px-4 py-3 text-gray-500 dark:text-gray-400 text-xs">
-                                                    {mov.reason ?? '—'}
-                                                </td>
+                                                <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{mov.user?.name ?? '—'}</td>
+                                                <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">{referenceLabel(mov)}</td>
+                                                <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">{mov.reason ?? '—'}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -224,9 +216,7 @@ export default function Movimientos({ articulo, inventario, movimientos, stockCa
                     </CardContent>
                 </Card>
 
-                {movimientos.last_page > 1 && (
-                    <Pagination links={movimientos.links} />
-                )}
+                {movements.last_page > 1 && <Pagination links={movements.links} />}
             </div>
         </AppLayout>
     );

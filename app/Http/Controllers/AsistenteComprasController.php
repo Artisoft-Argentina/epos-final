@@ -87,17 +87,17 @@ class AsistenteComprasController extends Controller
     {
         $request->validate([
             'items' => 'required|array',
-            'items.*.articulo_id' => 'required|exists:products,id',
-            'items.*.cantidad' => 'required|integer|min:1',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.quantity' => 'required|integer|min:1',
             'supplier_id' => 'nullable|exists:suppliers,id',
         ], [
             'items.required' => 'No hay artículos con cantidad para agregar.',
-            'items.*.articulo_id.*' => 'El artículo :attribute no existe.',
-            'items.*.cantidad.*' => 'La cantidad de :attribute tiene que ser un número entero mayor a 0.',
+            'items.*.product_id.*' => 'El artículo :attribute no existe.',
+            'items.*.quantity.*' => 'La cantidad de :attribute tiene que ser un número entero mayor a 0.',
         ], collect($request->input('items'))->flatMap(function ($item, $i) {
-            $name = '«'.(data_get($item, 'descripcion') ?: 'ítem '.((int) $i + 1)).'»';
+            $name = '«'.(data_get($item, 'description') ?: 'ítem '.((int) $i + 1)).'»';
 
-            return ["items.{$i}.articulo_id" => $name, "items.{$i}.cantidad" => $name];
+            return ["items.{$i}.product_id" => $name, "items.{$i}.quantity" => $name];
         })->all());
 
         $warehouse = Warehouse::getDefault();
@@ -114,21 +114,21 @@ class AsistenteComprasController extends Controller
 
         foreach ($request->input('items') as $item) {
             try {
-                $product = Product::findOrFail($item['articulo_id']);
+                $product = Product::findOrFail($item['product_id']);
 
                 // registrar() ya actualiza la cantidad del stock.
                 DB::transaction(fn () => $this->movimientoService->registrar(
                     Stock::forProductInWarehouse($product->id, $warehouse->id),
                     StockMovement::TYPE_ASSISTANT_ENTRY,
-                    (int) $item['cantidad'],
+                    (int) $item['quantity'],
                     null,
                     null,
                     'Ingreso por asistente IA'
                 ));
 
                 $added[] = [
-                    'articulo' => $product->name,
-                    'cantidad' => (int) $item['cantidad'],
+                    'product' => $product->name,
+                    'quantity' => (int) $item['quantity'],
                 ];
             } catch (\Exception $e) {
                 $errors[] = "Error: {$e->getMessage()}";

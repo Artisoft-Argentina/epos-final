@@ -18,10 +18,10 @@ class UserDashboardController extends Controller
 
         if (! $customer) {
             return Inertia::render('user-dashboard', [
-                'ventas' => $this->sellerSummary($user),
-                'facturas' => [],
-                'resumen' => null,
-                'cliente' => null,
+                'seller' => $this->sellerSummary($user),
+                'invoices' => [],
+                'summary' => null,
+                'customer' => null,
             ]);
         }
 
@@ -44,45 +44,45 @@ class UserDashboardController extends Controller
             ->count();
 
         return Inertia::render('user-dashboard', [
-            'ventas' => $this->sellerSummary($user),
-            'facturas' => $sales->map(fn ($sale) => [
+            'seller' => $this->sellerSummary($user),
+            'invoices' => $sales->map(fn ($sale) => [
                 'id' => $sale->id,
-                'numero' => $sale->invoice_number,
-                'fecha' => $sale->date,
+                'number' => $sale->invoice_number,
+                'date' => $sale->date,
                 'total' => (float) $sale->total,
-                'pagada' => $sale->payment_status?->value,
-                'total_pagado' => (float) $sale->payments->sum('amount'),
+                'paid' => $sale->payment_status?->value,
+                'total_paid' => (float) $sale->payments->sum('amount'),
                 // Una venta cancelada no deja saldo a cobrar.
-                'saldo_pendiente' => $sale->isCancelled()
+                'pending_balance' => $sale->isCancelled()
                     ? 0.0
                     : round((float) $sale->total - (float) $sale->payments->sum('amount'), 2),
-                'cancelada' => $sale->isCancelled(),
-                'articulos' => $sale->products->map(fn ($p) => [
-                    'nombre' => $p->name,
-                    'cantidad' => (int) $p->pivot->quantity,
-                    'precio' => (float) $p->pivot->unit_price,
+                'cancelled' => $sale->isCancelled(),
+                'products' => $sale->products->map(fn ($p) => [
+                    'name' => $p->name,
+                    'quantity' => (int) $p->pivot->quantity,
+                    'price' => (float) $p->pivot->unit_price,
                     'subtotal' => (float) $p->pivot->subtotal,
                 ]),
-                'pagos' => $sale->payments->map(fn ($p) => [
-                    'fecha' => $p->payment_date,
-                    'monto' => (float) $p->amount,
-                    'metodo' => $p->payment_method,
+                'payments' => $sale->payments->map(fn ($p) => [
+                    'date' => $p->payment_date,
+                    'amount' => (float) $p->amount,
+                    'method' => $p->payment_method,
                 ]),
-                'entregas' => $sale->deliveries->map(fn ($d) => [
-                    'fecha' => $d->delivery_date,
-                    'estado' => $d->status,
+                'deliveries' => $sale->deliveries->map(fn ($d) => [
+                    'date' => $d->delivery_date,
+                    'status' => $d->status,
                 ]),
             ]),
-            'resumen' => [
-                'total_compras' => $totalCompras,
-                'total_pagado' => $totalPagado,
-                'saldo_pendiente' => $saldoPendiente,
-                'credito' => (float) $customer->credit,
-                'entregas_pendientes' => $entregasPendientes,
-                'total_facturas' => $ventasVigentes->count(),
+            'summary' => [
+                'total_purchases' => $totalCompras,
+                'total_paid' => $totalPagado,
+                'pending_balance' => $saldoPendiente,
+                'credit' => (float) $customer->credit,
+                'pending_deliveries' => $entregasPendientes,
+                'total_invoices' => $ventasVigentes->count(),
             ],
-            'cliente' => [
-                'nombre' => $customer->business_name,
+            'customer' => [
+                'name' => $customer->business_name,
                 'email' => $customer->email,
             ],
         ]);
@@ -104,21 +104,21 @@ class UserDashboardController extends Controller
             ->sum(fn (Sale $sale) => (float) $sale->total - (float) $sale->payments->sum('amount'));
 
         return [
-            'vendido_mes' => (float) (clone $monthSales)->sum('sales.total'),
-            'cantidad_mes' => (clone $monthSales)->count(),
-            'por_cobrar' => round($toCollect, 2),
-            'entregas_pendientes' => Delivery::query()->pending()
+            'sold_this_month' => (float) (clone $monthSales)->sum('sales.total'),
+            'sales_this_month' => (clone $monthSales)->count(),
+            'to_collect' => round($toCollect, 2),
+            'pending_deliveries' => Delivery::query()->pending()
                 ->whereHas('sale', fn ($query) => $query->notCancelled()->visibleTo($user)->where('sales.user_id', $user->id))
                 ->count(),
-            'ultimas' => $own()->with('customer')->orderByDesc('sales.date')->orderByDesc('sales.created_at')->limit(5)->get()
+            'latest' => $own()->with('customer')->orderByDesc('sales.date')->orderByDesc('sales.created_at')->limit(5)->get()
                 ->map(fn (Sale $sale) => [
                     'id' => $sale->id,
-                    'numero' => $sale->invoice_number,
-                    'fecha' => $sale->date,
-                    'cliente' => $sale->customer?->business_name,
+                    'number' => $sale->invoice_number,
+                    'date' => $sale->date,
+                    'customer' => $sale->customer?->business_name,
                     'total' => (float) $sale->total,
-                    'estado' => $sale->payment_status?->value,
-                    'cancelada' => $sale->isCancelled(),
+                    'status' => $sale->payment_status?->value,
+                    'cancelled' => $sale->isCancelled(),
                 ])->values(),
         ];
     }

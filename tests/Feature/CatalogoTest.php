@@ -125,7 +125,7 @@ it('ART-07 reordena las imágenes y la tienda muestra primero la principal', fun
 
     $this->signIn('cliente');
     $shown = Inertia\Testing\AssertableInertia::fromTestResponse($this->get(route('shop.show', $product)))->toArray()['props'];
-    expect($shown['articulo']['images'][0]['id'])->toBe($b->id);
+    expect($shown['product']['images'][0]['id'])->toBe($b->id);
 });
 
 it('ART-07 no reordena imágenes de otro artículo', function () {

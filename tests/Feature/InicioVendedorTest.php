@@ -29,10 +29,10 @@ it('ADM-27 resume lo vendido este mes sin las canceladas, lo por cobrar y las en
     $this->patch(route('sales.cancel', $cancelled))->assertRedirect(route('sales.index'));
 
     $this->get(route('user.dashboard'))->assertInertia(fn (Assert $page) => $page
-        ->where('ventas.vendido_mes', 4500)
-        ->where('ventas.cantidad_mes', 2)
-        ->where('ventas.por_cobrar', 1000)
-        ->where('ventas.entregas_pendientes', Delivery::query()->pending()->whereHas('sale', fn ($q) => $q->notCancelled())->count()));
+        ->where('seller.sold_this_month', 4500)
+        ->where('seller.sales_this_month', 2)
+        ->where('seller.to_collect', 1000)
+        ->where('seller.pending_deliveries', Delivery::query()->pending()->whereHas('sale', fn ($q) => $q->notCancelled())->count()));
 });
 
 it('ADM-27 no suma las ventas de otro vendedor ni las de otro mes', function () {
@@ -43,10 +43,10 @@ it('ADM-27 no suma las ventas de otro vendedor ni las de otro mes', function () 
     $this->createSale($this->seller, $this->customer, $this->product, 1, ['payment_amount' => 1500]);
 
     $this->get(route('user.dashboard'))->assertInertia(fn (Assert $page) => $page
-        ->where('ventas.vendido_mes', 1500)
-        ->where('ventas.cantidad_mes', 1)
-        ->where('ventas.por_cobrar', 0)
-        ->has('ventas.ultimas', 2));
+        ->where('seller.sold_this_month', 1500)
+        ->where('seller.sales_this_month', 1)
+        ->where('seller.to_collect', 0)
+        ->has('seller.latest', 2));
 });
 
 it('ADM-28 lista las 5 últimas ventas, con la cancelada marcada, y solo las propias', function () {
@@ -60,15 +60,15 @@ it('ADM-28 lista las 5 últimas ventas, con la cancelada marcada, y solo las pro
     Sale::query()->whereKey($cancelled->id)->update(['created_at' => now()->addMinute()]);
 
     $this->get(route('user.dashboard'))->assertInertia(fn (Assert $page) => $page
-        ->has('ventas.ultimas', 5)
-        ->where('ventas.ultimas', fn ($ventas) => collect($ventas)->every(fn ($v) => $v['cliente'] === 'Ferretería Sur')
-            && collect($ventas)->contains(fn ($v) => $v['id'] === $cancelled->id && $v['cancelada'] === true)));
+        ->has('seller.latest', 5)
+        ->where('seller.latest', fn ($ventas) => collect($ventas)->every(fn ($v) => $v['customer'] === 'Ferretería Sur')
+            && collect($ventas)->contains(fn ($v) => $v['id'] === $cancelled->id && $v['cancelled'] === true)));
 });
 
 it('ADM-27 sin cliente vinculado no avisa de nada y no trae el bloque de compras', function () {
     $this->get(route('user.dashboard'))->assertInertia(fn (Assert $page) => $page
         ->component('user-dashboard')
-        ->where('cliente', null)
+        ->where('customer', null)
         ->missing('mensaje')
-        ->has('ventas'));
+        ->has('seller'));
 });

@@ -1,41 +1,41 @@
-import { useState } from 'react';
-import { Head } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Upload, FileText, Loader2, CheckCircle2, XCircle, Package, Camera, Image } from 'lucide-react';
+import AppLayout from '@/layouts/app-layout';
+import { Head } from '@inertiajs/react';
+import { Camera, CheckCircle2, FileText, Image, Loader2, Package, Upload, XCircle } from 'lucide-react';
+import { useState } from 'react';
 
 interface PdfItem {
-    codigo: string;
-    encontrado?: boolean;
-    articulo_nombre?: string;
-    codarticulo?: string;
-    descripcion: string;
-    cantidad: number;
-    precio_unitario: number;
+    code: string;
+    found?: boolean;
+    product_name?: string;
+    product_code?: string;
+    description: string;
+    quantity: number;
+    unit_price: number;
     subtotal: number;
 }
 
 interface InventoryResult {
     success?: boolean;
-    added?: Array<{ articulo: string; cantidad: number }>;
+    added?: Array<{ product: string; quantity: number }>;
     errors?: string[];
 }
 
 interface PdfResult {
-    tipo_documento: string;
-    numero: string;
-    fecha: string;
-    proveedor: {
-        nombre: string;
-        cuit: string;
-        direccion: string;
-        telefono: string;
+    document_type: string;
+    number: string;
+    date: string;
+    supplier: {
+        name: string;
+        tax_id: string;
+        address: string;
+        phone: string;
     };
     items: PdfItem[];
     subtotal: number;
-    iva: number;
+    taxes: number;
     total: number;
 }
 
@@ -62,7 +62,7 @@ export default function AsistenteComprasIndex() {
             setResult(null);
             setError(null);
             setInventoryResult(null);
-            
+
             // Preview para imágenes
             if (selectedFile.type.startsWith('image/')) {
                 const reader = new FileReader();
@@ -91,7 +91,7 @@ export default function AsistenteComprasIndex() {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                    'Accept': 'application/json',
+                    Accept: 'application/json',
                 },
                 body: formData,
             });
@@ -104,7 +104,7 @@ export default function AsistenteComprasIndex() {
             }
 
             const data = await response.json();
-            
+
             if (response.ok && data.success) {
                 setResult(data.data);
             } else {
@@ -124,8 +124,8 @@ export default function AsistenteComprasIndex() {
         setAddingInventory(true);
         setInventoryResult(null);
 
-        const found = result.items.filter((item) => item.encontrado);
-        const skipped = found.filter((item) => item.cantidad === 0).map((item) => `«${item.descripcion}» tiene cantidad 0 y no se agregó.`);
+        const found = result.items.filter((item) => item.found);
+        const skipped = found.filter((item) => item.quantity === 0).map((item) => `«${item.description}» tiene cantidad 0 y no se agregó.`);
 
         try {
             const response = await fetch('/asistente-compras/add-inventory', {
@@ -136,7 +136,7 @@ export default function AsistenteComprasIndex() {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                 },
                 body: JSON.stringify({
-                    items: found.filter((item) => item.cantidad !== 0),
+                    items: found.filter((item) => item.quantity !== 0),
                     supplier_id: null,
                 }),
             });
@@ -157,17 +157,17 @@ export default function AsistenteComprasIndex() {
     return (
         <AppLayout>
             <Head title="Asistente Compras" />
-            <div className="p-6 max-w-6xl mx-auto">
+            <div className="mx-auto max-w-6xl p-6">
                 <div className="mb-6">
                     <h1 className="text-3xl font-bold">Asistente de Compras</h1>
-                    <p className="text-muted-foreground mt-2">
+                    <p className="mt-2 text-muted-foreground">
                         Sube un PDF o toma una foto de la factura/orden de compra para procesarlo automáticamente con IA
                     </p>
-                    <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4">
                         <div className="flex items-start gap-3">
-                            <Image className="w-5 h-5 text-blue-600 mt-0.5" />
+                            <Image className="mt-0.5 h-5 w-5 text-blue-600" />
                             <div className="text-sm text-blue-800">
-                                <p className="font-medium mb-1">✨ Procesamiento inteligente con IA</p>
+                                <p className="mb-1 font-medium">✨ Procesamiento inteligente con IA</p>
                                 <ul className="space-y-1 text-blue-700">
                                     <li>• Extrae automáticamente datos de facturas y órdenes de compra</li>
                                     <li>• Reconoce texto en imágenes usando OCR</li>
@@ -179,17 +179,11 @@ export default function AsistenteComprasIndex() {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     <Card className="p-6">
                         <div className="space-y-6">
-                            <div className="border-2 border-dashed rounded-lg p-8 text-center">
-                                <input
-                                    type="file"
-                                    accept=".pdf,image/*"
-                                    onChange={handleFileChange}
-                                    className="hidden"
-                                    id="file-upload"
-                                />
+                            <div className="rounded-lg border-2 border-dashed p-8 text-center">
+                                <input type="file" accept=".pdf,image/*" onChange={handleFileChange} className="hidden" id="file-upload" />
                                 <input
                                     type="file"
                                     accept="image/*"
@@ -198,30 +192,28 @@ export default function AsistenteComprasIndex() {
                                     className="hidden"
                                     id="camera-capture"
                                 />
-                                
+
                                 {file ? (
                                     <div className="flex flex-col items-center gap-2">
                                         {preview ? (
                                             <img src={preview} alt="Preview" className="max-h-32 rounded" />
                                         ) : (
-                                            <FileText className="w-12 h-12 text-primary" />
+                                            <FileText className="h-12 w-12 text-primary" />
                                         )}
                                         <p className="font-medium">{file.name}</p>
-                                        <p className="text-sm text-muted-foreground">
-                                            {(file.size / 1024 / 1024).toFixed(2)} MB
-                                        </p>
+                                        <p className="text-sm text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-4">
                                         <div className="flex flex-col items-center gap-2">
-                                            <Upload className="w-12 h-12 text-muted-foreground" />
+                                            <Upload className="h-12 w-12 text-muted-foreground" />
                                             <p className="font-medium">Sube un archivo</p>
                                         </div>
-                                        <div className="flex gap-2 justify-center">
+                                        <div className="flex justify-center gap-2">
                                             <label htmlFor="file-upload">
                                                 <Button type="button" variant="outline" size="sm" asChild>
                                                     <span className="cursor-pointer">
-                                                        <FileText className="w-4 h-4 mr-2" />
+                                                        <FileText className="mr-2 h-4 w-4" />
                                                         Seleccionar archivo
                                                     </span>
                                                 </Button>
@@ -229,27 +221,21 @@ export default function AsistenteComprasIndex() {
                                             <label htmlFor="camera-capture">
                                                 <Button type="button" variant="outline" size="sm" asChild>
                                                     <span className="cursor-pointer">
-                                                        <Camera className="w-4 h-4 mr-2" />
+                                                        <Camera className="mr-2 h-4 w-4" />
                                                         Tomar foto
                                                     </span>
                                                 </Button>
                                             </label>
                                         </div>
-                                        <p className="text-sm text-muted-foreground">
-                                            PDF o imagen (JPG, PNG, etc.) - máx. 10MB
-                                        </p>
+                                        <p className="text-sm text-muted-foreground">PDF o imagen (JPG, PNG, etc.) - máx. 10MB</p>
                                     </div>
                                 )}
                             </div>
 
-                            <Button
-                                onClick={handleUpload}
-                                disabled={!file || loading}
-                                className="w-full"
-                            >
+                            <Button onClick={handleUpload} disabled={!file || loading} className="w-full">
                                 {loading ? (
                                     <>
-                                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                         Procesando...
                                     </>
                                 ) : (
@@ -258,9 +244,9 @@ export default function AsistenteComprasIndex() {
                             </Button>
 
                             {error && (
-                                <Card className="p-4 bg-destructive/10 border-destructive">
+                                <Card className="border-destructive bg-destructive/10 p-4">
                                     <div className="flex items-center gap-2 text-destructive">
-                                        <XCircle className="w-5 h-5" />
+                                        <XCircle className="h-5 w-5" />
                                         <p className="text-sm">{error}</p>
                                     </div>
                                 </Card>
@@ -271,57 +257,58 @@ export default function AsistenteComprasIndex() {
                     {result && (
                         <Card className="p-6">
                             <div className="space-y-4">
-                                <div className="flex items-center gap-2 text-green-600 mb-4">
-                                    <CheckCircle2 className="w-5 h-5" />
+                                <div className="mb-4 flex items-center gap-2 text-green-600">
+                                    <CheckCircle2 className="h-5 w-5" />
                                     <h3 className="font-semibold">Documento procesado</h3>
                                 </div>
 
                                 <div className="space-y-3">
                                     <div>
                                         <p className="text-sm text-muted-foreground">Tipo</p>
-                                        <p className="font-medium capitalize">{result.tipo_documento}</p>
+                                        <p className="font-medium capitalize">{result.document_type}</p>
                                     </div>
                                     <div>
                                         <p className="text-sm text-muted-foreground">Número</p>
-                                        <p className="font-medium">{result.numero}</p>
+                                        <p className="font-medium">{result.number}</p>
                                     </div>
                                     <div>
                                         <p className="text-sm text-muted-foreground">Fecha</p>
-                                        <p className="font-medium">{result.fecha}</p>
+                                        <p className="font-medium">{result.date}</p>
                                     </div>
                                     <div>
                                         <p className="text-sm text-muted-foreground">Proveedor</p>
-                                        <p className="font-medium">{result.proveedor?.nombre}</p>
-                                        {result.proveedor?.cuit && (
-                                            <p className="text-sm">CUIT: {result.proveedor.cuit}</p>
-                                        )}
+                                        <p className="font-medium">{result.supplier?.name}</p>
+                                        {result.supplier?.tax_id && <p className="text-sm">CUIT: {result.supplier.tax_id}</p>}
                                     </div>
                                     <div>
-                                        <p className="text-sm text-muted-foreground mb-2">Items ({result.items?.length || 0})</p>
-                                        <div className="space-y-3 max-h-96 overflow-y-auto">
+                                        <p className="mb-2 text-sm text-muted-foreground">Items ({result.items?.length || 0})</p>
+                                        <div className="max-h-96 space-y-3 overflow-y-auto">
                                             {result.items?.map((item, i) => (
-                                                <div key={i} className={`border rounded-lg p-3 ${item.encontrado ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'}`}>
-                                                    <div className="flex items-center gap-2 mb-2">
-                                                        <p className="font-medium text-sm">{item.descripcion}</p>
-                                                        {item.encontrado ? (
-                                                            <CheckCircle2 className="w-4 h-4 text-green-600" />
+                                                <div
+                                                    key={i}
+                                                    className={`rounded-lg border p-3 ${item.found ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'}`}
+                                                >
+                                                    <div className="mb-2 flex items-center gap-2">
+                                                        <p className="text-sm font-medium">{item.description}</p>
+                                                        {item.found ? (
+                                                            <CheckCircle2 className="h-4 w-4 text-green-600" />
                                                         ) : (
-                                                            <XCircle className="w-4 h-4 text-red-600" />
+                                                            <XCircle className="h-4 w-4 text-red-600" />
                                                         )}
                                                     </div>
-                                                    {item.encontrado && item.articulo_nombre && (
-                                                        <p className="text-xs text-green-600 mb-2">✓ {item.articulo_nombre} ({item.codarticulo})</p>
+                                                    {item.found && item.product_name && (
+                                                        <p className="mb-2 text-xs text-green-600">
+                                                            ✓ {item.product_name} ({item.product_code})
+                                                        </p>
                                                     )}
-                                                    {!item.encontrado && (
-                                                        <p className="text-xs text-red-600 mb-2">✗ Artículo no encontrado</p>
-                                                    )}
+                                                    {!item.found && <p className="mb-2 text-xs text-red-600">✗ Artículo no encontrado</p>}
                                                     <div className="grid grid-cols-3 gap-2">
                                                         <div>
                                                             <label className="text-xs text-muted-foreground">Código</label>
                                                             <Input
                                                                 type="text"
-                                                                value={item.codigo}
-                                                                onChange={(e) => handleItemChange(i, 'codigo', e.target.value)}
+                                                                value={item.code}
+                                                                onChange={(e) => handleItemChange(i, 'code', e.target.value)}
                                                                 className="h-8 text-sm"
                                                             />
                                                         </div>
@@ -329,8 +316,10 @@ export default function AsistenteComprasIndex() {
                                                             <label className="text-xs text-muted-foreground">Cantidad</label>
                                                             <Input
                                                                 type="number"
-                                                                value={item.cantidad}
-                                                                onChange={(e) => handleItemChange(i, 'cantidad', parseFloat(e.target.value) || 0)}
+                                                                value={item.quantity}
+                                                                onChange={(e) =>
+                                                                    handleItemChange(i, 'quantity', Number.parseFloat(e.target.value) || 0)
+                                                                }
                                                                 className="h-8 text-sm"
                                                             />
                                                         </div>
@@ -338,8 +327,10 @@ export default function AsistenteComprasIndex() {
                                                             <label className="text-xs text-muted-foreground">Precio Unit.</label>
                                                             <Input
                                                                 type="number"
-                                                                value={item.precio_unitario}
-                                                                onChange={(e) => handleItemChange(i, 'precio_unitario', parseFloat(e.target.value) || 0)}
+                                                                value={item.unit_price}
+                                                                onChange={(e) =>
+                                                                    handleItemChange(i, 'unit_price', Number.parseFloat(e.target.value) || 0)
+                                                                }
                                                                 className="h-8 text-sm"
                                                             />
                                                         </div>
@@ -348,14 +339,14 @@ export default function AsistenteComprasIndex() {
                                             ))}
                                         </div>
                                     </div>
-                                    <div className="pt-3 border-t">
+                                    <div className="border-t pt-3">
                                         <div className="flex justify-between">
                                             <p className="text-sm">Subtotal</p>
                                             <p className="font-medium">${result.subtotal}</p>
                                         </div>
                                         <div className="flex justify-between">
                                             <p className="text-sm">IVA</p>
-                                            <p className="font-medium">${result.iva}</p>
+                                            <p className="font-medium">${result.taxes}</p>
                                         </div>
                                         <div className="flex justify-between text-lg font-bold">
                                             <p>Total</p>
@@ -363,41 +354,41 @@ export default function AsistenteComprasIndex() {
                                         </div>
                                     </div>
 
-                                    <Button
-                                        onClick={handleAddToInventory}
-                                        disabled={addingInventory}
-                                        className="w-full mt-4"
-                                    >
+                                    <Button onClick={handleAddToInventory} disabled={addingInventory} className="mt-4 w-full">
                                         {addingInventory ? (
                                             <>
-                                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                                 Agregando...
                                             </>
                                         ) : (
                                             <>
-                                                <Package className="w-4 h-4 mr-2" />
+                                                <Package className="mr-2 h-4 w-4" />
                                                 Agregar al Inventario
                                             </>
                                         )}
                                     </Button>
 
                                     {inventoryResult && (
-                                        <Card className={`p-4 mt-4 ${inventoryResult.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
+                                        <Card
+                                            className={`mt-4 p-4 ${inventoryResult.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}
+                                        >
                                             {inventoryResult.added && inventoryResult.added.length > 0 && (
                                                 <div className="mb-2">
-                                                    <p className="font-semibold text-green-700 mb-1">✓ Agregados:</p>
+                                                    <p className="mb-1 font-semibold text-green-700">✓ Agregados:</p>
                                                     {inventoryResult.added.map((item, i) => (
                                                         <p key={i} className="text-sm text-green-600">
-                                                            {item.articulo}: +{item.cantidad} unidades
+                                                            {item.product}: +{item.quantity} unidades
                                                         </p>
                                                     ))}
                                                 </div>
                                             )}
                                             {inventoryResult.errors && inventoryResult.errors.length > 0 && (
                                                 <div>
-                                                    <p className="font-semibold text-red-700 mb-1">✗ Errores:</p>
+                                                    <p className="mb-1 font-semibold text-red-700">✗ Errores:</p>
                                                     {inventoryResult.errors.map((err, i) => (
-                                                        <p key={i} className="text-sm text-red-600">{err}</p>
+                                                        <p key={i} className="text-sm text-red-600">
+                                                            {err}
+                                                        </p>
                                                     ))}
                                                 </div>
                                             )}

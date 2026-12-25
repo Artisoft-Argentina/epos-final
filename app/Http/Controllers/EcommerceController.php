@@ -11,46 +11,46 @@ class EcommerceController extends Controller
 {
     public function index()
     {
-        $articulos = Product::onSale()
+        $products = Product::onSale()
             ->with(['category', 'brand', 'priceLists', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
             ->paginate(12)
             ->through(fn (Product $product) => $product->exposeEcommercePrice());
 
         $cartCount = $this->getCartCount();
 
-        return Inertia::render('ecommerce/index', compact('articulos', 'cartCount'));
+        return Inertia::render('ecommerce/index', compact('products', 'cartCount'));
     }
 
-    public function show(Product $articulo)
+    public function show(Product $product)
     {
-        abort_unless($articulo->isOnSale(), 404);
+        abort_unless($product->isOnSale(), 404);
 
-        $articulo->load(['category', 'brand', 'priceLists', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
+        $product->load(['category', 'brand', 'priceLists', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
             ->exposeEcommercePrice();
 
-        $relacionados = Product::onSale()
+        $related = Product::onSale()
             ->with(['priceLists', 'images' => fn ($q) => $q->reorder()->orderByDesc('is_primary')->orderBy('sort_order')])
-            ->where('category_id', $articulo->category_id)
-            ->where('id', '!=', $articulo->id)
+            ->where('category_id', $product->category_id)
+            ->where('id', '!=', $product->id)
             ->limit(4)
             ->get()
             ->each->exposeEcommercePrice();
 
         $cartCount = $this->getCartCount();
 
-        return Inertia::render('ecommerce/show', compact('articulo', 'relacionados', 'cartCount'));
+        return Inertia::render('ecommerce/show', compact('product', 'related', 'cartCount'));
     }
 
-    public function addToCart(Request $request, Product $articulo)
+    public function addToCart(Request $request, Product $product)
     {
-        abort_unless($articulo->isOnSale(), 404);
+        abort_unless($product->isOnSale(), 404);
 
         $request->validate(['quantity' => 'required|integer|min:1']);
 
         $sessionId = session()->getId();
         $userId = auth()->id();
 
-        $cart = Cart::where('product_id', $articulo->id)
+        $cart = Cart::where('product_id', $product->id)
             ->where(function ($q) use ($userId, $sessionId) {
                 $userId ? $q->where('user_id', $userId) : $q->where('session_id', $sessionId);
             })
@@ -62,7 +62,7 @@ class EcommerceController extends Controller
             Cart::create([
                 'user_id' => $userId,
                 'session_id' => $userId ? null : $sessionId,
-                'product_id' => $articulo->id,
+                'product_id' => $product->id,
                 'quantity' => $request->quantity,
             ]);
         }
