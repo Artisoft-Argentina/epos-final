@@ -12,7 +12,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Eye, Pencil, Plus, Search, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 
-interface Presupuesto {
+interface Quote {
     id: string;
     quote_number: number;
     date: string;
@@ -23,14 +23,14 @@ interface Presupuesto {
 }
 
 interface Props {
-    presupuestos: { data: Presupuesto[]; links: PaginationLink[]; meta: PaginationMeta };
+    quotes: { data: Quote[]; links: PaginationLink[]; meta: PaginationMeta };
 }
 
-export default function Index({ presupuestos }: Props) {
+export default function Index({ quotes }: Props) {
     const { can } = usePermission();
     const [search, setSearch] = useState('');
 
-    const filtered = presupuestos.data.filter(
+    const filtered = quotes.data.filter(
         (p) =>
             (p.customer?.business_name ?? '').toLowerCase().includes(search.toLowerCase()) ||
             p.quote_number.toString().includes(search) ||
@@ -38,10 +38,10 @@ export default function Index({ presupuestos }: Props) {
     );
 
     const convertirAVenta = (id: string) => {
-        if (confirm('¿Convertir este presupuesto en una venta?')) router.post(route('quotes.convert-to-sale', id));
+        if (confirm('¿Convertir este quote en una venta?')) router.post(route('quotes.convert-to-sale', id));
     };
 
-    const columns: Column<Presupuesto>[] = [
+    const columns: Column<Quote>[] = [
         {
             key: 'quote_number',
             header: 'Presupuesto',
@@ -113,7 +113,7 @@ export default function Index({ presupuestos }: Props) {
                         <DeleteConfirmationDialog
                             url={route('quotes.destroy', row.id)}
                             title="Eliminar presupuesto"
-                            description={`¿Está seguro que desea eliminar el presupuesto #${row.quote_number}?`}
+                            description={`¿Está seguro que desea eliminar el quote #${row.quote_number}?`}
                         />
                     )}
                 </div>
@@ -145,8 +145,8 @@ export default function Index({ presupuestos }: Props) {
                         onChange={(e) => setSearch(e.target.value)}
                     />
                 </div>
-                <DataTable columns={columns} data={filtered} keyExtractor={(row) => row.id} emptyMessage="No se encontraron presupuestos." />
-                <Pagination links={presupuestos.links} />
+                <DataTable columns={columns} data={filtered} keyExtractor={(row) => row.id} emptyMessage="No se encontraron quotes." />
+                <Pagination links={quotes.links} />
             </div>
         </AppLayout>
     );

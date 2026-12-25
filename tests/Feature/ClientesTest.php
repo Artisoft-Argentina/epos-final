@@ -126,7 +126,7 @@ it('CLI-05 no se puede hacer un presupuesto a un cliente inactivo', function () 
 
     $this->post(route('quotes.store'), [
         'customer_id' => $customer->id,
-        'articulos' => [['articulo_id' => $this->product->id, 'cantidad' => 1, 'precio' => 1500]],
+        'products' => [['product_id' => $this->product->id, 'quantity' => 1, 'price' => 1500]],
     ])->assertSessionHasErrors('customer_id');
 });
 

@@ -17,7 +17,7 @@ class QuoteController extends Controller
     public function index()
     {
         return Inertia::render('Quotes/Index', [
-            'presupuestos' => Quote::with(['customer', 'user'])->visibleTo(auth()->user())->latest()->paginate(10),
+            'quotes' => Quote::with(['customer', 'user'])->visibleTo(auth()->user())->latest()->paginate(10),
         ]);
     }
 
@@ -34,8 +34,8 @@ class QuoteController extends Controller
     private function formProps(): array
     {
         return [
-            'clientes' => Customer::all(),
-            'articulos' => Product::with(['category', 'brand', 'priceLists'])->get()
+            'customers' => Customer::all(),
+            'products' => Product::with(['category', 'brand', 'priceLists'])->get()
                 ->each(fn (Product $product) => $product->setAttribute('price', $product->sale_price)),
         ];
     }
@@ -45,26 +45,26 @@ class QuoteController extends Controller
     {
         return [
             'customer_id' => ['required', Rule::exists('customers', 'id')->where('active', true)->whereNull('deleted_at')],
-            'articulos' => 'required|array|min:1',
-            'articulos.*.articulo_id' => 'required|exists:products,id',
-            'articulos.*.cantidad' => 'required|integer|min:1',
-            'articulos.*.precio' => 'required|numeric|min:0',
+            'products' => 'required|array|min:1',
+            'products.*.product_id' => 'required|exists:products,id',
+            'products.*.quantity' => 'required|integer|min:1',
+            'products.*.price' => 'required|numeric|min:0',
         ];
     }
 
     /**
      * Guarda las líneas del presupuesto y deja el subtotal y el total en la suma de sus importes.
      *
-     * @param  array<int, array{articulo_id: string, cantidad: int|string, precio: float|int|string}>  $items
+     * @param  array<int, array{product_id: string, quantity: int|string, price: float|int|string}>  $items
      */
     private function syncLines(Quote $quote, array $items): void
     {
         $subtotal = 0;
 
         foreach ($items as $item) {
-            $product = Product::find($item['articulo_id']);
-            $quantity = $item['cantidad'];
-            $price = $item['precio'];
+            $product = Product::find($item['product_id']);
+            $quantity = $item['quantity'];
+            $price = $item['price'];
             $itemSubtotal = $quantity * $price;
 
             $quote->products()->attach($product->id, [
@@ -107,7 +107,7 @@ class QuoteController extends Controller
                 'user_id' => auth()->id(),
             ]);
 
-            $this->syncLines($quote, $request->articulos);
+            $this->syncLines($quote, $request->products);
         });
 
         return redirect()->route('quotes.index')->with('success', 'Presupuesto creado exitosamente');
@@ -131,7 +131,7 @@ class QuoteController extends Controller
         $this->ensureVisible($quote);
 
         return Inertia::render('Quotes/Show', [
-            'presupuesto' => $quote->load(['customer', 'user', 'products']),
+            'quote' => $quote->load(['customer', 'user', 'products']),
         ]);
     }
 
@@ -141,7 +141,7 @@ class QuoteController extends Controller
 
         return Inertia::render('Quotes/Edit', [
             ...$this->formProps(),
-            'presupuesto' => $quote->load('products'),
+            'quote' => $quote->load('products'),
         ]);
     }
 
@@ -160,7 +160,7 @@ class QuoteController extends Controller
             $customer = Customer::find($request->customer_id);
             $quote->update(['customer_id' => $customer->id, 'tax_id' => $customer->tax_id ?? $customer->dni]);
             $quote->products()->detach();
-            $this->syncLines($quote, $request->articulos);
+            $this->syncLines($quote, $request->products);
 
             return true;
         });

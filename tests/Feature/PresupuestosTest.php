@@ -46,11 +46,11 @@ it('PRE-1.4 muestra al vendedor solo sus presupuestos', function () {
     quoteOf(anotherSeller(), 2);
 
     $this->get(route('quotes.index'))->assertInertia(fn (AssertableInertia $page) => $page
-        ->has('presupuestos.data', 1)
-        ->where('presupuestos.data.0.id', $own->id));
+        ->has('quotes.data', 1)
+        ->where('quotes.data.0.id', $own->id));
 
     $this->signIn('admin');
-    $this->get(route('quotes.index'))->assertInertia(fn (AssertableInertia $page) => $page->has('presupuestos.data', 2));
+    $this->get(route('quotes.index'))->assertInertia(fn (AssertableInertia $page) => $page->has('quotes.data', 2));
 });
 
 it('PRE-1.5 no deja operar el presupuesto de otro vendedor', function (string $method, string $route, int $adminStatus) {
@@ -91,7 +91,7 @@ it('el formulario de presupuesto recibe el precio de la lista del mostrador', fu
     $this->get(route('quotes.create'))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Quotes/Create')
-            ->where('articulos.0.price', 1500));
+            ->where('products.0.price', 1500));
 });
 
 it('guarda el presupuesto con el cliente elegido', function () {
@@ -100,7 +100,7 @@ it('guarda el presupuesto con el cliente elegido', function () {
 
     $this->post(route('quotes.store'), [
         'customer_id' => $customer->id,
-        'articulos' => [['articulo_id' => $product->id, 'cantidad' => 2, 'precio' => 1500]],
+        'products' => [['product_id' => $product->id, 'quantity' => 2, 'price' => 1500]],
     ])->assertRedirect(route('quotes.index'));
 
     $this->assertDatabaseHas('quotes', ['customer_id' => $customer->id, 'total' => 3000]);
@@ -118,7 +118,7 @@ it('PRE-1.6 convierte el presupuesto una sola vez', function () {
         ->and((float) $sale->customer->fresh()->sales()->notCancelled()->sum('total'))->toBe(1500.0);
 
     $this->get(route('quotes.index'))->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('presupuestos.data.0.sale_id', $sale->id));
+        ->where('quotes.data.0.sale_id', $sale->id));
 });
 
 it('PRE-1.7 numera la venta convertida con el contador del punto de venta y deja las entregas pendientes', function () {
@@ -153,10 +153,10 @@ it('PRE-1.3 el detalle muestra el cliente, las líneas y el total', function () 
 
     $props = AssertableInertia::fromTestResponse($this->get(route('quotes.show', $quote))->assertOk())->toArray()['props'];
 
-    expect($props['presupuesto']['customer']['business_name'])->toBe(Customer::query()->first()->business_name)
-        ->and($props['presupuesto']['products'])->toHaveCount(1)
-        ->and($props['presupuesto']['products'][0]['pivot']['name'])->toBe('Martillo')
-        ->and((float) $props['presupuesto']['total'])->toBe(1500.0);
+    expect($props['quote']['customer']['business_name'])->toBe(Customer::query()->first()->business_name)
+        ->and($props['quote']['products'])->toHaveCount(1)
+        ->and($props['quote']['products'][0]['pivot']['name'])->toBe('Martillo')
+        ->and((float) $props['quote']['total'])->toBe(1500.0);
 });
 
 it('PRE-1.3 eliminar un presupuesto lo saca de la lista sin tocar el stock ni crear ventas', function () {
@@ -166,7 +166,7 @@ it('PRE-1.3 eliminar un presupuesto lo saca de la lista sin tocar el stock ni cr
 
     $this->delete(route('quotes.destroy', $quote))->assertRedirect(route('quotes.index'))->assertSessionHas('success');
 
-    $listed = AssertableInertia::fromTestResponse($this->get(route('quotes.index')))->toArray()['props']['presupuestos']['data'];
+    $listed = AssertableInertia::fromTestResponse($this->get(route('quotes.index')))->toArray()['props']['quotes']['data'];
     expect($listed)->toBeEmpty()
         ->and($this->stockOf(Product::query()->first()))->toBe($stock)
         ->and(Sale::query()->count())->toBe(0);
@@ -187,10 +187,10 @@ it('PRE-1.10 el formulario de edición trae el presupuesto con sus líneas', fun
     $this->get(route('quotes.edit', $quote))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Quotes/Edit')
-            ->where('presupuesto.id', $quote->id)
-            ->has('presupuesto.products', 1)
-            ->has('clientes')
-            ->has('articulos'));
+            ->where('quote.id', $quote->id)
+            ->has('quote.products', 1)
+            ->has('customers')
+            ->has('products'));
 });
 
 it('PRE-1.10 editar cambia cliente, líneas y total, y conserva el número', function () {
@@ -200,7 +200,7 @@ it('PRE-1.10 editar cambia cliente, líneas y total, y conserva el número', fun
 
     $this->put(route('quotes.update', $quote), [
         'customer_id' => $other->id,
-        'articulos' => [['articulo_id' => $product->id, 'cantidad' => 3, 'precio' => 200]],
+        'products' => [['product_id' => $product->id, 'quantity' => 3, 'price' => 200]],
     ])->assertRedirect(route('quotes.index'));
 
     $quote->refresh();
@@ -224,8 +224,8 @@ it('PRE-1.10 no edita un presupuesto sin líneas ni con un cliente inexistente',
     expect((float) $quote->fresh()->total)->toBe(1500.0)
         ->and($quote->fresh()->products)->toHaveCount(1);
 })->with([
-    'sin líneas' => [['customer_id' => '00000000-0000-0000-0000-000000000000', 'articulos' => []]],
-    'sin cliente' => [['articulos' => [['articulo_id' => '00000000-0000-0000-0000-000000000000', 'cantidad' => 1, 'precio' => 1]]]],
+    'sin líneas' => [['customer_id' => '00000000-0000-0000-0000-000000000000', 'products' => []]],
+    'sin cliente' => [['products' => [['product_id' => '00000000-0000-0000-0000-000000000000', 'quantity' => 1, 'price' => 1]]]],
 ]);
 
 it('PRE-1.10 no edita un presupuesto ya convertido en venta', function (string $method, string $route) {
@@ -235,7 +235,7 @@ it('PRE-1.10 no edita un presupuesto ya convertido en venta', function (string $
 
     $this->call($method, route($route, $quote), [
         'customer_id' => $quote->customer_id,
-        'articulos' => [['articulo_id' => $product->id, 'cantidad' => 9, 'precio' => 1]],
+        'products' => [['product_id' => $product->id, 'quantity' => 9, 'price' => 1]],
     ])->assertForbidden();
 
     expect((float) $quote->fresh()->total)->toBe(1500.0)
@@ -250,7 +250,7 @@ it('PRE-1.10 el vendedor no edita el presupuesto de otro y el administrador sí'
     $product = Product::query()->first();
     $payload = [
         'customer_id' => $quote->customer_id,
-        'articulos' => [['articulo_id' => $product->id, 'cantidad' => 2, 'precio' => 100]],
+        'products' => [['product_id' => $product->id, 'quantity' => 2, 'price' => 100]],
     ];
 
     $this->get(route('quotes.edit', $quote))->assertForbidden();
@@ -267,7 +267,7 @@ function createQuoteFromForm(): Quote
 {
     test()->post(route('quotes.store'), [
         'customer_id' => Customer::query()->value('id'),
-        'articulos' => [['articulo_id' => Product::query()->value('id'), 'cantidad' => 1, 'precio' => 1500]],
+        'products' => [['product_id' => Product::query()->value('id'), 'quantity' => 1, 'price' => 1500]],
     ])->assertRedirect(route('quotes.index'));
 
     return Quote::query()->latest('quote_number')->first();
