@@ -11,14 +11,14 @@ class WarehouseController extends Controller
 {
     public function index()
     {
-        return Inertia::render('Almacenes/Index', [
+        return Inertia::render('Warehouses/Index', [
             'warehouses' => Warehouse::orderBy('is_default', 'desc')->orderBy('name')->paginate(10),
         ]);
     }
 
     public function create()
     {
-        return Inertia::render('Almacenes/Create');
+        return Inertia::render('Warehouses/Create');
     }
 
     public function store(Request $request)
@@ -45,7 +45,7 @@ class WarehouseController extends Controller
 
     public function edit(Warehouse $almacen)
     {
-        return Inertia::render('Almacenes/Edit', [
+        return Inertia::render('Warehouses/Edit', [
             'warehouse' => $almacen,
         ]);
     }

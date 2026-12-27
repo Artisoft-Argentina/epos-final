@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
-class AsistenteComprasController extends Controller
+class PurchaseAssistantController extends Controller
 {
     private PdfProcessorService $pdfProcessor;
 
@@ -26,7 +26,7 @@ class AsistenteComprasController extends Controller
 
     public function index()
     {
-        return Inertia::render('AsistenteCompras/Index');
+        return Inertia::render('PurchaseAssistant/Index');
     }
 
     public function processPdf(Request $request)

@@ -6,7 +6,7 @@ use App\Models\Sale;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
-class ClientDashboardController extends Controller
+class ClientPortalController extends Controller
 {
     public function index()
     {

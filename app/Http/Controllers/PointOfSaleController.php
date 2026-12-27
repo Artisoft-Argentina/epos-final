@@ -13,7 +13,7 @@ class PointOfSaleController extends Controller
 {
     public function index()
     {
-        return Inertia::render('PuntosVenta/Index', [
+        return Inertia::render('PointsOfSale/Index', [
             'puntosVenta' => PointOfSale::with('warehouse')
                 ->orderBy('is_default', 'desc')
                 ->orderBy('pos_number')
@@ -23,7 +23,7 @@ class PointOfSaleController extends Controller
 
     public function create()
     {
-        return Inertia::render('PuntosVenta/Create', [
+        return Inertia::render('PointsOfSale/Create', [
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(),
         ]);
     }
@@ -52,7 +52,7 @@ class PointOfSaleController extends Controller
 
     public function edit(PointOfSale $puntoVenta)
     {
-        return Inertia::render('PuntosVenta/Edit', [
+        return Inertia::render('PointsOfSale/Edit', [
             'puntoVenta' => $puntoVenta,
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(),
         ]);

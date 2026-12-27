@@ -129,4 +129,4 @@ no crea stock (`STK-09`).
 | Qué | Detalle |
 |---|---|
 | **Cambiar de almacén solo en entregas pendientes** | Para sacar stock de otro almacén después de entregar, hay que revertir la entrega |
-| **Nombres en español** | `InventarioController`, `MovimientoController`, `WarehouseController` (`almacenes`) y `StockTransferController` (`transferencias`) todavía no se migraron a inglés |
+| **Nombres en español** | `StockController`, `StockMovementController`, `WarehouseController` (`almacenes`) y `StockTransferController` (`transferencias`) todavía no se migraron a inglés |

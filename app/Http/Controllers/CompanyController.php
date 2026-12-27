@@ -11,13 +11,13 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use RuntimeException;
 
-class EmpresaController extends Controller
+class CompanyController extends Controller
 {
     public function index()
     {
         $empresa = Setting::first() ?? new Setting;
 
-        return Inertia::render('Empresa/Index', [
+        return Inertia::render('Company/Index', [
             'empresa' => $empresa,
             'warehouses' => Warehouse::active()->orderBy('is_default', 'desc')->orderBy('name')->get(['id', 'name', 'is_default']),
             'puntosVenta' => PointOfSale::active()->orderBy('is_default', 'desc')->orderBy('pos_number')->get(['id', 'name', 'pos_number', 'is_default']),

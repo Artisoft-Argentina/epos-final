@@ -7,7 +7,7 @@ use App\Models\Stock;
 use App\Models\StockMovement;
 use Inertia\Inertia;
 
-class MovimientoController extends Controller
+class StockMovementController extends Controller
 {
     /**
      * Muestra el historial de movimientos de stock de un producto.
