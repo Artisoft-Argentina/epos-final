@@ -238,6 +238,12 @@ Un presupuesto es una cotización: **no toca stock, pagos ni entregas** (`PRE-1.
 
 Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../casos-prueba/ventas.md).
 
+## Decisiones tomadas
+
+| Qué | Decisión |
+|---|---|
+| **Notas de crédito solo totales** | Se emiten por el total de la factura. Por ahora no hay notas parciales ni de débito, y solo las emite el administrador. Se reevalúa si el negocio lo pide |
+
 ## Gaps conocidos
 
 | Qué | Detalle |
@@ -247,4 +253,3 @@ Los casos que las verifican son la sección 4 de [../casos-prueba/ventas.md](../
 | **El crédito a favor es informativo** | Queda en el cliente y se ve en el estado de cuenta, pero no se descuenta solo en una venta futura |
 | **El cliente no ve su saldo** | El portal lista sus compras y estados, sin saldo ni crédito |
 | **Carreras simultáneas sin verificación automática** | `VEN-6.*` prueban que repetir una operación se rechaza con el estado ya guardado. Que dos pedidos al mismo instante no se pisen depende de `lockForUpdate` y no se puede simular en un test de un solo proceso |
-| **Notas de crédito solo totales** | No hay notas parciales ni de débito, y solo las emite el administrador |
