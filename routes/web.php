@@ -54,8 +54,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('roles/{role}', [\App\Http\Controllers\RoleController::class, 'update'])->name('roles.update')->middleware('can:roles.update');
     Route::delete('roles/{role}', [\App\Http\Controllers\RoleController::class, 'destroy'])->name('roles.destroy')->middleware('can:roles.destroy');
 
-    Route::get('empresa', [\App\Http\Controllers\EmpresaController::class, 'index'])->name('empresa.index')->middleware('can:empresa.index');
-    Route::post('empresa', [\App\Http\Controllers\EmpresaController::class, 'store'])->name('empresa.store')->middleware('can:empresa.store');
+    Route::get('empresa', [\App\Http\Controllers\CompanyController::class, 'index'])->name('empresa.index')->middleware('can:empresa.index');
+    Route::post('empresa', [\App\Http\Controllers\CompanyController::class, 'store'])->name('empresa.store')->middleware('can:empresa.store');
     Route::get('activity-log', [\App\Http\Controllers\ActivityLogController::class, 'index'])->name('activity-log.index')->middleware('can:activity-log.index');
     // });
 
@@ -95,7 +95,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('products/{product}/qr', [\App\Http\Controllers\CodeController::class, 'generateQrCode'])->name('products.qr')->middleware('can:products.qr');
     Route::get('products/{product}/codes', [\App\Http\Controllers\CodeController::class, 'generateCodes'])->name('products.codes')->middleware('can:products.codes');
     Route::post('products/print-labels', [\App\Http\Controllers\CodeController::class, 'printLabels'])->name('products.print-labels')->middleware('can:products.print-labels');
-    Route::get('products/{product}/movements', [\App\Http\Controllers\MovimientoController::class, 'index'])->name('products.movements')->middleware('can:products.movements');
+    Route::get('products/{product}/movements', [\App\Http\Controllers\StockMovementController::class, 'index'])->name('products.movements')->middleware('can:products.movements');
 
     // Suppliers
     Route::get('suppliers', [\App\Http\Controllers\SupplierController::class, 'index'])->name('suppliers.index')->middleware('can:suppliers.index');
@@ -118,14 +118,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('orders/{order}/convert-inventory', [\App\Http\Controllers\OrderController::class, 'convertToInventory'])->name('orders.convert-inventory')->middleware('can:orders.convert-inventory');
 
     // Inventarios (only create, store, edit, update, destroy)
-    Route::get('inventarios/create', [\App\Http\Controllers\InventarioController::class, 'create'])->name('inventarios.create')->middleware('can:inventarios.create');
-    Route::post('inventarios', [\App\Http\Controllers\InventarioController::class, 'store'])->name('inventarios.store')->middleware('can:inventarios.store');
-    Route::get('inventarios/{inventario}/edit', [\App\Http\Controllers\InventarioController::class, 'edit'])->name('inventarios.edit')->middleware('can:inventarios.edit');
-    Route::put('inventarios/{inventario}', [\App\Http\Controllers\InventarioController::class, 'update'])->name('inventarios.update')->middleware('can:inventarios.update');
-    Route::delete('inventarios/{inventario}', [\App\Http\Controllers\InventarioController::class, 'destroy'])->name('inventarios.destroy')->middleware('can:inventarios.destroy');
-    Route::post('inventarios/reconcile-all', [\App\Http\Controllers\InventarioController::class, 'reconcileAll'])->name('inventarios.reconcile-all')->middleware('can:inventarios.reconcile-all');
-    Route::post('inventarios/{inventario}/reconcile', [\App\Http\Controllers\InventarioController::class, 'reconcile'])->name('inventarios.reconcile')->middleware('can:inventarios.reconcile');
-    Route::post('inventarios/{inventario}/adjust', [\App\Http\Controllers\InventarioController::class, 'adjust'])->name('inventarios.adjust')->middleware('can:inventarios.adjust');
+    Route::get('inventarios/create', [\App\Http\Controllers\StockController::class, 'create'])->name('inventarios.create')->middleware('can:inventarios.create');
+    Route::post('inventarios', [\App\Http\Controllers\StockController::class, 'store'])->name('inventarios.store')->middleware('can:inventarios.store');
+    Route::get('inventarios/{inventario}/edit', [\App\Http\Controllers\StockController::class, 'edit'])->name('inventarios.edit')->middleware('can:inventarios.edit');
+    Route::put('inventarios/{inventario}', [\App\Http\Controllers\StockController::class, 'update'])->name('inventarios.update')->middleware('can:inventarios.update');
+    Route::delete('inventarios/{inventario}', [\App\Http\Controllers\StockController::class, 'destroy'])->name('inventarios.destroy')->middleware('can:inventarios.destroy');
+    Route::post('inventarios/reconcile-all', [\App\Http\Controllers\StockController::class, 'reconcileAll'])->name('inventarios.reconcile-all')->middleware('can:inventarios.reconcile-all');
+    Route::post('inventarios/{inventario}/reconcile', [\App\Http\Controllers\StockController::class, 'reconcile'])->name('inventarios.reconcile')->middleware('can:inventarios.reconcile');
+    Route::post('inventarios/{inventario}/adjust', [\App\Http\Controllers\StockController::class, 'adjust'])->name('inventarios.adjust')->middleware('can:inventarios.adjust');
 
     // Almacenes
     Route::get('almacenes', [\App\Http\Controllers\WarehouseController::class, 'index'])->name('almacenes.index')->middleware('can:almacenes.index');
@@ -186,8 +186,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('customers/{customer}/export-pdf', [\App\Http\Controllers\CustomerController::class, 'exportPdf'])->name('customers.export-pdf')->middleware('can:customers.export-pdf');
 
     // Inventario y productos — lectura
-    Route::get('inventarios', [\App\Http\Controllers\InventarioController::class, 'index'])->name('inventarios.index')->middleware('can:inventarios.index');
-    Route::get('inventarios/{inventario}', [\App\Http\Controllers\InventarioController::class, 'show'])->name('inventarios.show')->middleware('can:inventarios.show');
+    Route::get('inventarios', [\App\Http\Controllers\StockController::class, 'index'])->name('inventarios.index')->middleware('can:inventarios.index');
+    Route::get('inventarios/{inventario}', [\App\Http\Controllers\StockController::class, 'show'])->name('inventarios.show')->middleware('can:inventarios.show');
     Route::get('products/{product}/stock-by-warehouse', [\App\Http\Controllers\ProductController::class, 'stockByWarehouse'])->name('products.stock-by-warehouse')->middleware('can:products.stock-by-warehouse');
 
     // Scanner
@@ -232,9 +232,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('chat', [\App\Http\Controllers\ChatController::class, 'index'])->name('chat.index')->middleware('can:chat.index');
     Route::post('chat/send', [\App\Http\Controllers\ChatController::class, 'send'])->name('chat.send')->middleware('can:chat.send');
 
-    Route::get('asistente-compras', [\App\Http\Controllers\AsistenteComprasController::class, 'index'])->name('asistente-compras.index')->middleware('can:asistente-compras.index');
-    Route::post('asistente-compras/process', [\App\Http\Controllers\AsistenteComprasController::class, 'processPdf'])->name('asistente-compras.process')->middleware('can:asistente-compras.process');
-    Route::post('asistente-compras/add-inventory', [\App\Http\Controllers\AsistenteComprasController::class, 'addToInventory'])->name('asistente-compras.add-inventory')->middleware('can:asistente-compras.add-inventory');
+    Route::get('asistente-compras', [\App\Http\Controllers\PurchaseAssistantController::class, 'index'])->name('asistente-compras.index')->middleware('can:asistente-compras.index');
+    Route::post('asistente-compras/process', [\App\Http\Controllers\PurchaseAssistantController::class, 'processPdf'])->name('asistente-compras.process')->middleware('can:asistente-compras.process');
+    Route::post('asistente-compras/add-inventory', [\App\Http\Controllers\PurchaseAssistantController::class, 'addToInventory'])->name('asistente-compras.add-inventory')->middleware('can:asistente-compras.add-inventory');
 
     Route::post('sales/{sale}/credit-note', [\App\Http\Controllers\CreditNoteController::class, 'store'])->name('credit-notes.store')->middleware('can:notas-credito.store');
     Route::get('sales/{sale}/credit-note/pdf', [\App\Http\Controllers\CreditNoteController::class, 'pdf'])->name('credit-notes.pdf')->middleware('can:facturas.pdf');
@@ -267,9 +267,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Rutas para clientes
     // Route::middleware(['role:cliente'])->group(function () {
-    Route::get('client/dashboard', [\App\Http\Controllers\ClientDashboardController::class, 'index'])->name('client.dashboard')->middleware(['verified', 'can:client.dashboard']);
-    Route::get('client/profile', [\App\Http\Controllers\ClientDashboardController::class, 'profile'])->name('client.profile')->middleware(['verified', 'can:client.profile']);
-    Route::put('client/profile', [\App\Http\Controllers\ClientDashboardController::class, 'updateProfile'])->name('client.profile.update')->middleware(['verified', 'can:client.profile.update']);
+    Route::get('client/dashboard', [\App\Http\Controllers\ClientPortalController::class, 'index'])->name('client.dashboard')->middleware(['verified', 'can:client.dashboard']);
+    Route::get('client/profile', [\App\Http\Controllers\ClientPortalController::class, 'profile'])->name('client.profile')->middleware(['verified', 'can:client.profile']);
+    Route::put('client/profile', [\App\Http\Controllers\ClientPortalController::class, 'updateProfile'])->name('client.profile.update')->middleware(['verified', 'can:client.profile.update']);
     // });
 });
 

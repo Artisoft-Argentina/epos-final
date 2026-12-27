@@ -31,7 +31,7 @@ class StockTransferController extends Controller
             });
         }
 
-        return Inertia::render('Inventario/Transferencias/Index', [
+        return Inertia::render('StockTransfers/Index', [
             'transfers' => $query->paginate(15),
             'warehouses' => Warehouse::active()->orderBy('name')->get(),
             'filters' => $request->only(['status', 'warehouse_id']),
@@ -54,7 +54,7 @@ class StockTransferController extends Controller
             ])
             ->values();
 
-        return Inertia::render('Inventario/Transferencias/Create', [
+        return Inertia::render('StockTransfers/Create', [
             'warehouses' => $warehouses,
             'stocks' => $stocks,
         ]);
@@ -95,7 +95,7 @@ class StockTransferController extends Controller
             'items.product',
         ]);
 
-        return Inertia::render('Inventario/Transferencias/Show', [
+        return Inertia::render('StockTransfers/Show', [
             'transfer' => $transferencia,
         ]);
     }

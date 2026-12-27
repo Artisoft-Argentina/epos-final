@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use RuntimeException;
 
-class InventarioController extends Controller
+class StockController extends Controller
 {
     public function __construct(private MovimientoService $movimientoService) {}
 

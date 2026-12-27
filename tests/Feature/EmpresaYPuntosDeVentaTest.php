@@ -243,3 +243,15 @@ it('ADM-06 el punto de venta no tiene letra por defecto: se crea y se edita sin 
     $this->put(route('puntos-venta.update', $pos), posData(['name' => 'Sucursal Norte', 'voucher_letter_default' => 'A']))->assertSessionHasNoErrors();
     expect($pos->fresh()->name)->toBe('Sucursal Norte')->and($pos->fresh()->getAttributes())->not->toHaveKey('voucher_letter_default');
 });
+
+it('ADM-38 las pantallas de almacenes, puntos de venta, empresa y transferencias usan páginas con nombre en inglés', function () {
+    $this->signIn('admin');
+
+    $this->get(route('almacenes.index'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('Warehouses/Index'));
+    $this->get(route('almacenes.create'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('Warehouses/Create'));
+    $this->get(route('puntos-venta.index'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('PointsOfSale/Index'));
+    $this->get(route('puntos-venta.create'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('PointsOfSale/Create'));
+    $this->get(route('empresa.index'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('Company/Index'));
+    $this->get(route('transferencias.index'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('StockTransfers/Index'));
+    $this->get(route('asistente-compras.index'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('PurchaseAssistant/Index'));
+});
