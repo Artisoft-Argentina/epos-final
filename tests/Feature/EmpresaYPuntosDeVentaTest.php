@@ -180,7 +180,9 @@ it('ADM-07 el panel y el Excel dejan afuera las ventas canceladas y dan los mism
             && $resumen[3][1] === $total
             && (int) $products[0][1] === 2
             && count($sellers) === 1 && $sellers[0][2] === $total
-            && count($daily) === 1 && $daily[0][1] === $total;
+            && count($daily) === 1 && $daily[0][1] === $total
+            && collect($export->sheets())->map(fn ($sheet) => $sheet->title())->all() === ['Resumen', 'Productos Más Vendidos', 'Ventas por Vendedor', 'Ventas Diarias']
+            && collect($export->sheets())->every(fn ($sheet) => count($sheet->headings()) >= 2);
     });
 });
 
