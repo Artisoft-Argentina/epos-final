@@ -1,96 +1,65 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
+import { ArcElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, LineElement, PointElement, Title, Tooltip } from 'chart.js';
+import { AlertTriangle, CalendarDays, DollarSign, Download, Filter, Package, Plus, TrendingUp, Users } from 'lucide-react';
 import React, { useState } from 'react';
 import { Line, Pie } from 'react-chartjs-2';
-import {
-    Chart as ChartJS,
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    Title,
-    Tooltip,
-    Legend,
-    ArcElement,
-} from 'chart.js';
-import {
-    DollarSign,
-    Users,
-    TrendingUp,
-    AlertTriangle,
-    Plus,
-    Package,
-    Download,
-    CalendarDays,
-    Filter,
-} from 'lucide-react';
 
-ChartJS.register(
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    Title,
-    Tooltip,
-    Legend,
-    ArcElement
-);
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, ArcElement);
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: '/dashboard' },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
 
 interface DashboardProps {
-    totalVentas: number;
-    clientesNuevos: number;
-    ventasDelMes: number;
-    saldoImpagas: number;
-    productosVendidos: Array<{
+    totalSales: number;
+    newCustomers: number;
+    monthSales: number;
+    unpaidBalance: number;
+    topProducts: Array<{
         name: string;
-        total_vendido: number;
+        total_sold: number;
     }>;
-    ventasPorDia: Array<{
-        dia: string;
-        total_dia: number;
+    dailySales: Array<{
+        sale_day: string;
+        day_total: number;
     }>;
-    ventasPorVendedor: Array<{
+    salesBySeller: Array<{
         name: string;
-        total_ventas: number;
-        monto_total: string;
+        sales_count: number;
+        total_amount: string;
     }>;
-    fechaInicio: string;
-    fechaFin: string;
+    startDate: string;
+    endDate: string;
 }
 
 const kpiCards = [
     {
-        key: 'totalVentas',
+        key: 'totalSales',
         label: 'Total Ventas',
         icon: DollarSign,
         format: 'currency',
         colorClass: 'bg-primary/5 text-primary',
     },
     {
-        key: 'clientesNuevos',
+        key: 'newCustomers',
         label: 'Clientes Nuevos',
         icon: Users,
         format: 'number',
         colorClass: 'bg-blue-50 text-blue-500',
     },
     {
-        key: 'ventasDelMes',
+        key: 'monthSales',
         label: 'Ventas del Mes',
         icon: TrendingUp,
         format: 'currency',
         colorClass: 'bg-emerald-50 text-emerald-500',
     },
     {
-        key: 'saldoImpagas',
+        key: 'unpaidBalance',
         label: 'Saldo Impagas',
         icon: AlertTriangle,
         format: 'currency',
@@ -105,41 +74,41 @@ function formatValue(value: number, format: string) {
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
-    totalVentas,
-    clientesNuevos,
-    ventasDelMes,
-    saldoImpagas,
-    productosVendidos,
-    ventasPorDia,
-    ventasPorVendedor,
-    fechaInicio,
-    fechaFin,
+    totalSales,
+    newCustomers,
+    monthSales,
+    unpaidBalance,
+    topProducts,
+    dailySales,
+    salesBySeller,
+    startDate: initialStartDate,
+    endDate: initialEndDate,
 }) => {
     const { auth } = usePage<SharedData>().props;
-    const [startDate, setStartDate] = useState(fechaInicio);
-    const [endDate, setEndDate] = useState(fechaFin);
+    const [startDate, setStartDate] = useState(initialStartDate);
+    const [endDate, setEndDate] = useState(initialEndDate);
     const [showFilters, setShowFilters] = useState(false);
 
-    const values: Record<string, number> = { totalVentas, clientesNuevos, ventasDelMes, saldoImpagas };
+    const values: Record<string, number> = { totalSales, newCustomers, monthSales, unpaidBalance };
 
     const handleFilter = () => {
-        router.get('/dashboard', { fecha_inicio: startDate, fecha_fin: endDate });
+        router.get('/dashboard', { start_date: startDate, end_date: endDate });
     };
 
     const firstName = auth.user.name.split(' ')[0];
 
     // Chart.js theme colors (teal palette)
-    const chartTeal = 'rgba(15, 118, 110, 1)';       // teal-700
+    const chartTeal = 'rgba(15, 118, 110, 1)'; // teal-700
     const chartTealSoft = 'rgba(15, 118, 110, 0.15)';
     const chartColors = [
-        'rgba(15, 118, 110, 0.9)',   // teal-700
-        'rgba(5, 150, 105, 0.9)',    // emerald-600
-        'rgba(59, 130, 246, 0.8)',   // blue-500
-        'rgba(217, 119, 6, 0.8)',    // amber-600
-        'rgba(220, 38, 38, 0.8)',    // red-600
-        'rgba(13, 148, 136, 0.7)',   // teal-600
-        'rgba(16, 185, 129, 0.7)',   // emerald-500
-        'rgba(99, 102, 241, 0.7)',   // indigo-500
+        'rgba(15, 118, 110, 0.9)', // teal-700
+        'rgba(5, 150, 105, 0.9)', // emerald-600
+        'rgba(59, 130, 246, 0.8)', // blue-500
+        'rgba(217, 119, 6, 0.8)', // amber-600
+        'rgba(220, 38, 38, 0.8)', // red-600
+        'rgba(13, 148, 136, 0.7)', // teal-600
+        'rgba(16, 185, 129, 0.7)', // emerald-500
+        'rgba(99, 102, 241, 0.7)', // indigo-500
     ];
 
     return (
@@ -149,12 +118,10 @@ const Dashboard: React.FC<DashboardProps> = ({
                 {/* Welcome Header + Quick Actions */}
                 <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                     <div>
-                        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
-                            ¡Hola, {firstName}!
-                        </h2>
-                        <p className="text-muted-foreground text-sm">
-                            Resumen de tu negocio del {new Date(fechaInicio).toLocaleDateString('es-AR')} al{' '}
-                            {new Date(fechaFin).toLocaleDateString('es-AR')}
+                        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">¡Hola, {firstName}!</h2>
+                        <p className="text-sm text-muted-foreground">
+                            Resumen de tu negocio del {new Date(initialStartDate).toLocaleDateString('es-AR')} al{' '}
+                            {new Date(initialEndDate).toLocaleDateString('es-AR')}
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -179,26 +146,16 @@ const Dashboard: React.FC<DashboardProps> = ({
                         <CardContent className="pt-6">
                             <div className="flex flex-col items-end gap-3 sm:flex-row">
                                 <div className="flex flex-1 items-center gap-2">
-                                    <CalendarDays className="text-muted-foreground size-4 shrink-0" />
-                                    <Input
-                                        type="date"
-                                        value={startDate}
-                                        onChange={(e) => setStartDate(e.target.value)}
-                                        className="flex-1"
-                                    />
-                                    <span className="text-muted-foreground text-sm">a</span>
-                                    <Input
-                                        type="date"
-                                        value={endDate}
-                                        onChange={(e) => setEndDate(e.target.value)}
-                                        className="flex-1"
-                                    />
+                                    <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
+                                    <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="flex-1" />
+                                    <span className="text-sm text-muted-foreground">a</span>
+                                    <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="flex-1" />
                                 </div>
                                 <div className="flex gap-2">
                                     <Button onClick={handleFilter} size="sm">
                                         Aplicar
                                     </Button>
-                                    <a href={route('dashboard.export', { fecha_inicio: startDate, fecha_fin: endDate })}>
+                                    <a href={route('dashboard.export', { start_date: startDate, end_date: endDate })}>
                                         <Button variant="outline" size="sm">
                                             <Download className="size-4" />
                                             Excel
@@ -216,10 +173,10 @@ const Dashboard: React.FC<DashboardProps> = ({
                         const Icon = kpi.icon;
                         return (
                             <Card key={kpi.key} className="gap-0 py-0">
-                                <CardContent className="p-4 flex flex-col gap-4">
+                                <CardContent className="flex flex-col gap-4 p-4">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-2.5">
-                                            <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${kpi.colorClass}`}>
+                                            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${kpi.colorClass}`}>
                                                 <Icon className="size-4" />
                                             </div>
                                             <span className="text-sm font-medium text-foreground">{kpi.label}</span>
@@ -244,23 +201,23 @@ const Dashboard: React.FC<DashboardProps> = ({
                             <div className="flex items-center justify-between">
                                 <div>
                                     <CardTitle>Tendencia de Ventas</CardTitle>
-                                    <p className="text-muted-foreground text-sm">Ventas diarias en el período</p>
+                                    <p className="text-sm text-muted-foreground">Ventas diarias en el período</p>
                                 </div>
                             </div>
                         </CardHeader>
                         <CardContent>
                             <div className="h-64">
-                                {ventasPorDia.length > 0 ? (
+                                {dailySales.length > 0 ? (
                                     <Line
                                         data={{
-                                            labels: ventasPorDia.map((v) => {
-                                                const f = v.dia.split('-');
+                                            labels: dailySales.map((v) => {
+                                                const f = v.sale_day.split('-');
                                                 return `${f[2]}/${f[1]}`;
                                             }),
                                             datasets: [
                                                 {
                                                     label: 'Ventas',
-                                                    data: ventasPorDia.map((v) => v.total_dia),
+                                                    data: dailySales.map((v) => v.day_total),
                                                     borderColor: chartTeal,
                                                     backgroundColor: chartTealSoft,
                                                     tension: 0.3,
@@ -292,7 +249,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                                         }}
                                     />
                                 ) : (
-                                    <div className="text-muted-foreground flex h-full items-center justify-center">
+                                    <div className="flex h-full items-center justify-center text-muted-foreground">
                                         No hay ventas en el período seleccionado
                                     </div>
                                 )}
@@ -307,22 +264,22 @@ const Dashboard: React.FC<DashboardProps> = ({
                         </CardHeader>
                         <CardContent>
                             <div className="space-y-4">
-                                {productosVendidos.length > 0 ? (
-                                    productosVendidos.map((producto, index) => (
+                                {topProducts.length > 0 ? (
+                                    topProducts.map((producto, index) => (
                                         <div key={index} className="flex items-center justify-between gap-2">
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                <span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold">
+                                            <div className="flex min-w-0 items-center gap-3">
+                                                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary">
                                                     {index + 1}
                                                 </span>
                                                 <span className="truncate text-sm">{producto.name}</span>
                                             </div>
                                             <Badge variant="secondary" className="shrink-0 tabular-nums">
-                                                {producto.total_vendido}
+                                                {producto.total_sold}
                                             </Badge>
                                         </div>
                                     ))
                                 ) : (
-                                    <p className="text-muted-foreground text-sm">Sin datos en el período</p>
+                                    <p className="text-sm text-muted-foreground">Sin datos en el período</p>
                                 )}
                             </div>
                         </CardContent>
@@ -337,21 +294,21 @@ const Dashboard: React.FC<DashboardProps> = ({
                             <div className="flex items-center justify-between">
                                 <div>
                                     <CardTitle>Ventas por Vendedor</CardTitle>
-                                    <p className="text-muted-foreground text-sm">Distribución de montos en el período</p>
+                                    <p className="text-sm text-muted-foreground">Distribución de montos en el período</p>
                                 </div>
                             </div>
                         </CardHeader>
                         <CardContent>
                             <div className="h-72">
-                                {ventasPorVendedor.length > 0 ? (
+                                {salesBySeller.length > 0 ? (
                                     <Pie
                                         data={{
-                                            labels: ventasPorVendedor.map((v) => v.name),
+                                            labels: salesBySeller.map((v) => v.name),
                                             datasets: [
                                                 {
                                                     label: 'Monto de Ventas',
-                                                    data: ventasPorVendedor.map((v) => parseFloat(v.monto_total)),
-                                                    backgroundColor: chartColors.slice(0, ventasPorVendedor.length),
+                                                    data: salesBySeller.map((v) => Number.parseFloat(v.total_amount)),
+                                                    backgroundColor: chartColors.slice(0, salesBySeller.length),
                                                     borderColor: '#fff',
                                                     borderWidth: 2,
                                                 },
@@ -368,8 +325,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                                                 tooltip: {
                                                     callbacks: {
                                                         label: (ctx) => {
-                                                            const v = ventasPorVendedor[ctx.dataIndex];
-                                                            return `${ctx.label}: $${Number(ctx.parsed).toLocaleString()} (${v.total_ventas} ventas)`;
+                                                            const v = salesBySeller[ctx.dataIndex];
+                                                            return `${ctx.label}: $${Number(ctx.parsed).toLocaleString()} (${v.sales_count} ventas)`;
                                                         },
                                                     },
                                                 },
@@ -377,7 +334,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                                         }}
                                     />
                                 ) : (
-                                    <div className="text-muted-foreground flex h-full items-center justify-center">
+                                    <div className="flex h-full items-center justify-center text-muted-foreground">
                                         No hay datos de vendedores en el período
                                     </div>
                                 )}
@@ -388,17 +345,13 @@ const Dashboard: React.FC<DashboardProps> = ({
                     {/* Quick Stats Sidebar */}
                     <div className="space-y-4">
                         {/* Resumen del Período */}
-                        <Card className="bg-primary text-primary-foreground border-0">
+                        <Card className="border-0 bg-primary text-primary-foreground">
                             <CardContent className="pt-6">
-                                <p className="text-xs font-semibold uppercase tracking-wider opacity-80">
-                                    Resumen del Período
-                                </p>
-                                <p className="mt-2 text-2xl font-bold">
-                                    ${totalVentas.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
-                                </p>
+                                <p className="text-xs font-semibold tracking-wider uppercase opacity-80">Resumen del Período</p>
+                                <p className="mt-2 text-2xl font-bold">${totalSales.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</p>
                                 <p className="mt-1 text-sm opacity-90">en ventas totales</p>
                                 <div className="mt-4 flex items-center justify-between text-sm">
-                                    <span className="opacity-80">{clientesNuevos} clientes nuevos</span>
+                                    <span className="opacity-80">{newCustomers} clientes nuevos</span>
                                 </div>
                             </CardContent>
                         </Card>
@@ -411,29 +364,29 @@ const Dashboard: React.FC<DashboardProps> = ({
                             <CardContent>
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-muted-foreground text-sm">Cobrado</span>
-                                        <span className="text-sm font-bold tabular-nums text-success">
-                                            ${(totalVentas - saldoImpagas).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                                        <span className="text-sm text-muted-foreground">Cobrado</span>
+                                        <span className="text-sm font-bold text-success tabular-nums">
+                                            ${(totalSales - unpaidBalance).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                                         </span>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span className="text-muted-foreground text-sm">Pendiente</span>
-                                        <span className="text-sm font-bold tabular-nums text-destructive">
-                                            ${saldoImpagas.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                                        <span className="text-sm text-muted-foreground">Pendiente</span>
+                                        <span className="text-sm font-bold text-destructive tabular-nums">
+                                            ${unpaidBalance.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                                         </span>
                                     </div>
-                                    {totalVentas > 0 && (
+                                    {totalSales > 0 && (
                                         <div className="mt-2">
-                                            <div className="bg-muted h-2 w-full overflow-hidden rounded-full">
+                                            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                                                 <div
-                                                    className="bg-primary h-full rounded-full transition-all"
+                                                    className="h-full rounded-full bg-primary transition-all"
                                                     style={{
-                                                        width: `${Math.round(((totalVentas - saldoImpagas) / totalVentas) * 100)}%`,
+                                                        width: `${Math.round(((totalSales - unpaidBalance) / totalSales) * 100)}%`,
                                                     }}
                                                 />
                                             </div>
-                                            <p className="text-muted-foreground mt-1 text-xs">
-                                                {Math.round(((totalVentas - saldoImpagas) / totalVentas) * 100)}% cobrado
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {Math.round(((totalSales - unpaidBalance) / totalSales) * 100)}% cobrado
                                             </p>
                                         </div>
                                     )}

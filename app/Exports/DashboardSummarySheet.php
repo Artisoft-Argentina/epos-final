@@ -3,10 +3,10 @@
 namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithTitle;
 
-class DashboardResumenSheet implements FromArray, WithTitle, WithHeadings
+class DashboardSummarySheet implements FromArray, WithHeadings, WithTitle
 {
     protected $data;
 
@@ -18,10 +18,10 @@ class DashboardResumenSheet implements FromArray, WithTitle, WithHeadings
     public function array(): array
     {
         return [
-            ['Total Ventas Acumulado', '$' . number_format($this->data['totalVentas'], 2)],
-            ['Clientes Nuevos', $this->data['clientesNuevos']],
-            ['Ventas del Mes', '$' . number_format($this->data['ventasDelMes'], 2)],
-            ['Saldo Impagas', '$' . number_format($this->data['saldoImpagas'], 2)],
+            ['Total Ventas Acumulado', '$'.number_format($this->data['totalSales'], 2)],
+            ['Clientes Nuevos', $this->data['newCustomers']],
+            ['Ventas del Mes', '$'.number_format($this->data['monthSales'], 2)],
+            ['Saldo Impagas', '$'.number_format($this->data['unpaidBalance'], 2)],
         ];
     }
 

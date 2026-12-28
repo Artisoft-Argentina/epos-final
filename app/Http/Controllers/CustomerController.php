@@ -207,7 +207,7 @@ class CustomerController extends Controller
         [$sales, $summary] = $this->accountStatement($customer);
 
         return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\EstadoCuentaExport($customer, $this->accountMovements($sales), $summary),
+            new \App\Exports\AccountStatementExport($customer, $this->accountMovements($sales), $summary),
             $this->statementFilename($customer, 'xlsx')
         );
     }

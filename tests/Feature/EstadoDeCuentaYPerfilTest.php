@@ -1,6 +1,6 @@
 <?php
 
-use App\Exports\EstadoCuentaExport;
+use App\Exports\AccountStatementExport;
 use App\Models\Customer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -34,14 +34,16 @@ it('CLI-06 el Excel dice lo mismo que la pantalla', function () {
     $screen = AssertableInertia::fromTestResponse($this->get(route('customers.show', $customer)))->toArray()['props'];
     $this->get(route('customers.export-excel', $customer))->assertOk();
 
-    Excel::assertDownloaded('estado-cuenta-ferreteria-sur.xlsx', function (EstadoCuentaExport $export) use ($screen) {
+    Excel::assertDownloaded('estado-cuenta-ferreteria-sur.xlsx', function (AccountStatementExport $export) use ($screen) {
         $rows = collect($export->array());
         $money = fn (float $v) => '$'.number_format($v, 2);
 
         return $rows->contains(['Total Compras:', $money($screen['summary']['total_sales'])])
             && $rows->contains(['Saldo Pendiente:', $money($screen['summary']['balance_due'])])
             && $rows->where(0, '!=', '')->count() > 0
-            && $rows->last()[4] === $money(end($screen['movements'])['balance'] ?? 0);
+            && $rows->last()[4] === $money(end($screen['movements'])['balance'] ?? 0)
+            && $export->columnWidths()['B'] === 34
+            && array_key_exists(1, $export->styles(new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet));
     });
     expect($screen['summary']['total_sales'])->toEqual(3000)
         ->and($screen['summary']['balance_due'])->toEqual(2000);
@@ -164,7 +166,7 @@ it('VEN-4.5 el Excel trae los mismos importes que la pantalla, con la cancelada 
 
     $this->get(route('customers.export-excel', $customer))->assertOk();
 
-    Excel::assertDownloaded('estado-cuenta-ferreteria-sur.xlsx', function (EstadoCuentaExport $export) use ($screen) {
+    Excel::assertDownloaded('estado-cuenta-ferreteria-sur.xlsx', function (AccountStatementExport $export) use ($screen) {
         $rows = collect($export->array());
         $money = fn (float $v) => '$'.number_format($v, 2);
         $summary = $screen['summary'];

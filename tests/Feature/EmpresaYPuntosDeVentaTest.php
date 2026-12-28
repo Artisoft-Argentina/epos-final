@@ -161,18 +161,28 @@ it('ADM-07 el panel y el Excel dejan afuera las ventas canceladas y dan los mism
     $this->signIn('admin');
 
     $panel = props(route('admin.dashboard'));
-    expect((float) $panel['totalVentas'])->toBe((float) $vigente->total)
-        ->and((float) $panel['saldoImpagas'])->toBe((float) $vigente->total)
-        ->and((int) $panel['productosVendidos'][0]['total_vendido'])->toBe(2)
-        ->and($panel['ventasPorVendedor'])->toHaveCount(1);
+    expect((float) $panel['totalSales'])->toBe((float) $vigente->total)
+        ->and((float) $panel['unpaidBalance'])->toBe((float) $vigente->total)
+        ->and((int) $panel['topProducts'][0]['total_sold'])->toBe(2)
+        ->and($panel['salesBySeller'])->toHaveCount(1);
 
     Excel::fake();
     $this->get(route('dashboard.export'))->assertOk();
     Excel::assertDownloaded('reporte-dashboard-'.now()->startOfMonth()->format('Y-m-d').'-'.now()->endOfMonth()->format('Y-m-d').'.xlsx', function ($export) use ($vigente) {
         $resumen = $export->sheets()[0]->array();
 
-        return $resumen[0][1] === '$'.number_format((float) $vigente->total, 2)
-            && $resumen[3][1] === '$'.number_format((float) $vigente->total, 2);
+        $total = '$'.number_format((float) $vigente->total, 2);
+        $products = $export->sheets()[1]->array();
+        $sellers = $export->sheets()[2]->array();
+        $daily = $export->sheets()[3]->array();
+
+        return $resumen[0][1] === $total
+            && $resumen[3][1] === $total
+            && (int) $products[0][1] === 2
+            && count($sellers) === 1 && $sellers[0][2] === $total
+            && count($daily) === 1 && $daily[0][1] === $total
+            && collect($export->sheets())->map(fn ($sheet) => $sheet->title())->all() === ['Resumen', 'Productos Más Vendidos', 'Ventas por Vendedor', 'Ventas Diarias']
+            && collect($export->sheets())->every(fn ($sheet) => count($sheet->headings()) >= 2);
     });
 });
 

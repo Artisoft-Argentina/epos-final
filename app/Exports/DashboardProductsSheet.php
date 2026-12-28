@@ -3,24 +3,24 @@
 namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithTitle;
 
-class DashboardProductosSheet implements FromArray, WithTitle, WithHeadings
+class DashboardProductsSheet implements FromArray, WithHeadings, WithTitle
 {
-    protected $productos;
+    protected $products;
 
-    public function __construct($productos)
+    public function __construct($products)
     {
-        $this->productos = $productos;
+        $this->products = $products;
     }
 
     public function array(): array
     {
-        return collect($this->productos)->map(function ($producto) {
+        return collect($this->products)->map(function ($product) {
             return [
-                $producto->name,
-                $producto->total_vendido,
+                $product->name,
+                $product->total_sold,
             ];
         })->toArray();
     }
