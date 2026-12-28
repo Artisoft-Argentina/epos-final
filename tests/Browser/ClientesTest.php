@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Customer;
+use App\Models\Setting;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 it('CLI-01 da de alta un cliente', function () {
@@ -32,10 +34,9 @@ it('CLI-02 muestra en la ficha del cliente lo que debe', function () {
 it('ARC-10 completa con lo de ARCA los datos de un cliente ya cargado, desde su edición', function () {
     $this->signIn('vendedor');
     $customer = $this->createCustomer(['business_name' => 'Nombre viejo', 'person_type' => 'juridica', 'tax_id' => '30710955057', 'dni' => null]);
-    Http::fake(['soa.afip.gob.ar/sr-padron/v2/persona/*' => Http::response(['datosGenerales' => [
-        'razonSocial' => 'FERRETERIA SUR SRL',
-        'domicilioFiscal' => ['direccion' => 'AV COLON 123', 'localidad' => 'Córdoba', 'descripcionProvincia' => 'Córdoba', 'idProvincia' => 4, 'codPostal' => '5000'],
-    ], 'datosRegimenGeneral' => ['impuesto' => [['idImpuesto' => 30, 'estado' => 'ACTIVO']]]])]);
+    Setting::first()->update(['afip_environment' => 'homologacion']);
+    Cache::put('afip_auth_ws_sr_constancia_inscripcion', ['token' => 't', 'sign' => 's']);
+    Http::fake(['awshomo.afip.gov.ar/*' => Http::response('<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><ns2:getPersonaResponse xmlns:ns2="http://a5.soap.ws.server.puc.sr/"><personaReturn><datosGenerales><razonSocial>FERRETERIA SUR SRL</razonSocial><domicilioFiscal><direccion>AV COLON 123</direccion><localidad>Córdoba</localidad><descripcionProvincia>Córdoba</descripcionProvincia><idProvincia>4</idProvincia><codPostal>5000</codPostal></domicilioFiscal></datosGenerales><datosRegimenGeneral><impuesto><idImpuesto>30</idImpuesto></impuesto></datosRegimenGeneral></personaReturn></ns2:getPersonaResponse></soap:Body></soap:Envelope>')]);
 
     visit("/customers/{$customer->id}/edit")
         ->click('Buscar en ARCA')
@@ -50,7 +51,9 @@ it('ARC-10 completa con lo de ARCA los datos de un cliente ya cargado, desde su 
 it('ARC-10 si ARCA no encuentra el número avisa y conserva los datos del cliente', function () {
     $this->signIn('vendedor');
     $customer = $this->createCustomer(['person_type' => 'juridica', 'tax_id' => '30710955057', 'dni' => null]);
-    Http::fake(['soa.afip.gob.ar/sr-padron/v2/persona/*' => Http::response(['success' => false], 404)]);
+    Setting::first()->update(['afip_environment' => 'homologacion']);
+    Cache::put('afip_auth_ws_sr_constancia_inscripcion', ['token' => 't', 'sign' => 's']);
+    Http::fake(['awshomo.afip.gov.ar/*' => Http::response('<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultstring>No existe persona con ese Id</faultstring></soap:Fault></soap:Body></soap:Envelope>', 500)]);
 
     visit("/customers/{$customer->id}/edit")
         ->click('Buscar en ARCA')

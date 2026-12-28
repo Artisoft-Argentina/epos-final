@@ -91,11 +91,14 @@ En el alta de un cliente, el botón **Buscar en ARCA** (`POST /afip/consultar-cu
 si es una persona física sin CUIT) y completa razón social, domicilio, código postal, condición IVA, provincia y
 localidad. Pueden usarlo los roles con `afip.consultar-cuit` (administrador y vendedor).
 
-- Consulta primero el padrón público de ARCA (con la verificación SSL activa) y, si no responde, el servicio
-  autenticado con el certificado de la empresa.
+- Consulta el padrón de ARCA con el certificado de la empresa (servicio "Constancia de Inscripción"). El servicio
+  público que se usaba antes ya no existe, y no se consulta.
 - Acepta 11 dígitos (CUIT) u 8 (DNI); otra cosa se rechaza sin consultar.
-- Si ARCA no encuentra el número o no responde, avisa y deja cargar los datos a mano. No guarda nada: solo completa
-  el formulario.
+- Una persona sin domicilio fiscal en el padrón igual completa la razón social y lo que haya.
+- Si no se puede, el aviso dice qué hacer (`ARC-19`): cargar el certificado, autorizar el servicio en ARCA, revisar
+  el número o probar más tarde. En **homologación** el padrón solo conoce CUITs de prueba de ARCA (por ejemplo
+  `30000000007`); con uno real contesta que no existe.
+- No guarda nada: solo completa el formulario y deja cargar los datos a mano.
 
 ## Flujo 3: Autorizar una venta
 
