@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\City;
+use App\Models\Setting;
 use App\Models\State;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -95,11 +96,42 @@ it('ARC-07 el vendedor no ve el estado de los servicios', function () {
     $this->getJson(route('afip.health'))->assertForbidden();
 });
 
+/**
+ * Respuesta SOAP del padrón de ARCA (personaServiceA5).
+ *
+ * @param  string  $general  Contenido de datosGenerales
+ */
+function padronSoap(string $general, string $rest = ''): string
+{
+    return '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>'
+        .'<ns2:getPersonaResponse xmlns:ns2="http://a5.soap.ws.server.puc.sr/"><personaReturn>'
+        .'<datosGenerales>'.$general.'</datosGenerales>'.$rest
+        .'</personaReturn></ns2:getPersonaResponse></soap:Body></soap:Envelope>';
+}
+
+function padronFault(string $message): string
+{
+    return '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault>'
+        .'<faultcode>soap:Server</faultcode><faultstring>'.$message.'</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+}
+
+/** Deja listo el ingreso al padrón: ambiente y token vigente del servicio. */
+function readyPadron(string $environment = 'homologacion'): void
+{
+    Setting::first()->update(['afip_environment' => $environment]);
+    Cache::put('afip_auth_ws_sr_constancia_inscripcion', ['token' => 't', 'sign' => 's']);
+}
+
 it('ARC-08 completa los datos del cliente con lo que informa ARCA', function () {
     $this->signIn('vendedor');
     $cordoba = State::firstOrCreate(['name' => 'Córdoba']);
     $ciudad = City::firstOrCreate(['name' => 'Córdoba', 'state_id' => $cordoba->id]);
-    Http::fake([PADRON_URL => Http::response(padronResponse())]);
+    readyPadron();
+    Http::fake(['awshomo.afip.gov.ar/*' => Http::response(padronSoap(
+        '<razonSocial>FERRETERIA SUR SRL</razonSocial><domicilioFiscal><direccion>AV COLON 123</direccion><localidad>Córdoba</localidad>'
+        .'<descripcionProvincia>Córdoba</descripcionProvincia><idProvincia>4</idProvincia><codPostal>5000</codPostal></domicilioFiscal>',
+        '<datosRegimenGeneral><impuesto><idImpuesto>30</idImpuesto></impuesto></datosRegimenGeneral>'
+    ))]);
 
     $this->postJson(route('afip.consultar-cuit'), ['cuit' => '30-71095505-7'])->assertOk()
         ->assertJsonPath('success', true)
@@ -110,25 +142,75 @@ it('ARC-08 completa los datos del cliente con lo que informa ARCA', function () 
         ->assertJsonPath('data.state_id', $cordoba->id)
         ->assertJsonPath('data.city_id', $ciudad->id);
 
-    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/persona/30710955057'));
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'personaServiceA5') && str_contains($request->body(), '<idPersona>30710955057</idPersona>'));
 });
 
-it('ARC-08 avisa cuando ARCA no encuentra el número y deja cargar a mano', function () {
+it('ARC-08 completa lo que haya cuando la persona no tiene domicilio fiscal', function () {
     $this->signIn('vendedor');
-    Http::fake([PADRON_URL => Http::response(['success' => false], 404)]);
+    readyPadron();
+    Http::fake(['awshomo.afip.gov.ar/*' => Http::response(padronSoap('<apellido>CARINE</apellido><nombre>LUCAS MANUEL</nombre>'))]);
+
+    $this->postJson(route('afip.consultar-cuit'), ['cuit' => '20000000095'])->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.business_name', 'CARINE, LUCAS MANUEL')
+        ->assertJsonPath('data.address', '')
+        ->assertJsonPath('data.state_id', null);
+});
+
+it('ARC-08 no consulta el servicio público de ARCA, que ya no existe', function () {
+    $this->signIn('vendedor');
+    readyPadron();
+    Http::fake(['awshomo.afip.gov.ar/*' => Http::response(padronSoap('<razonSocial>FERRETERIA SUR SRL</razonSocial>'))]);
+
+    $this->postJson(route('afip.consultar-cuit'), ['cuit' => '30710955057'])->assertOk();
+
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'soa.afip.gob.ar'));
+});
+
+it('ARC-19 avisa que falta el certificado de la empresa', function () {
+    $this->signIn('vendedor');
 
     $this->postJson(route('afip.consultar-cuit'), ['cuit' => '30710955057'])->assertUnprocessable()
         ->assertJsonPath('success', false)
-        ->assertJsonStructure(['error']);
+        ->assertJsonPath('error', fn (string $error) => str_contains($error, 'certificado'));
+    Http::assertNothingSent();
 });
 
-it('ARC-08 avisa cuando ARCA no responde', function () {
+it('ARC-19 avisa que el servicio de constancia no está autorizado en ARCA', function () {
     $this->signIn('vendedor');
-    Http::fake([PADRON_URL => fn () => throw new \Illuminate\Http\Client\ConnectionException('sin conexión')]);
+    installCertificate(365);
+    Http::fake(['wsaahomo.afip.gov.ar/*' => Http::response(
+        '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"><soapenv:Body><soapenv:Fault><faultstring>Computador no autorizado a acceder al servicio</faultstring></soapenv:Fault></soapenv:Body></soapenv:Envelope>',
+        500
+    )]);
 
     $this->postJson(route('afip.consultar-cuit'), ['cuit' => '30710955057'])->assertUnprocessable()
-        ->assertJsonPath('success', false);
+        ->assertJsonPath('error', fn (string $error) => str_contains($error, 'Constancia de Inscripción'));
 });
+
+it('ARC-19 avisa que ARCA no encontró el número y aclara lo de homologación', function (string $environment, string $host, string $expected) {
+    $this->signIn('vendedor');
+    readyPadron($environment);
+    Http::fake([$host => Http::response(padronFault('No existe persona con ese Id'), 500)]);
+
+    $this->postJson(route('afip.consultar-cuit'), ['cuit' => '30710955057'])->assertUnprocessable()
+        ->assertJsonPath('error', fn (string $error) => str_contains($error, 'ARCA no encontró ese número') && str_contains($error, $expected));
+})->with([
+    'homologación' => ['homologacion', 'awshomo.afip.gov.ar/*', 'homologación'],
+    'producción' => ['production', 'aws.afip.gov.ar/*', 'Revisá'],
+]);
+
+it('ARC-19 avisa cuando ARCA no responde o falla de otra forma', function (callable $fake, string $expected) {
+    $this->signIn('vendedor');
+    readyPadron();
+    Http::fake(['awshomo.afip.gov.ar/*' => $fake]);
+
+    $this->postJson(route('afip.consultar-cuit'), ['cuit' => '30710955057'])->assertUnprocessable()
+        ->assertJsonPath('error', fn (string $error) => str_contains($error, $expected));
+})->with([
+    'sin conexión' => [fn () => throw new \Illuminate\Http\Client\ConnectionException('sin conexión'), 'No se pudo conectar con ARCA'],
+    'otro error' => [fn () => Http::response(padronFault('Error interno'), 500), 'no pudo responder'],
+]);
 
 it('ARC-08 rechaza un número que no es CUIT ni DNI sin consultar a ARCA', function () {
     $this->signIn('vendedor');

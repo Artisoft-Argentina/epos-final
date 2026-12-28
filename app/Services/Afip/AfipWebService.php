@@ -355,11 +355,11 @@ XML;
         }
 
         $domicilio = $dg->getElementsByTagName('domicilioFiscal')->item(0);
-        $direccion = $domicilio->getElementsByTagName('direccion')->item(0)->nodeValue ?? '';
-        $localidad = $domicilio->getElementsByTagName('localidad')->item(0)->nodeValue ?? '';
-        $provincia = $domicilio->getElementsByTagName('descripcionProvincia')->item(0)->nodeValue ?? '';
-        $idProvincia = $domicilio->getElementsByTagName('idProvincia')->item(0)->nodeValue ?? 0;
-        $codPostal = $domicilio->getElementsByTagName('codPostal')->item(0)->nodeValue ?? '';
+        $direccion = $domicilio?->getElementsByTagName('direccion')->item(0)->nodeValue ?? '';
+        $localidad = $domicilio?->getElementsByTagName('localidad')->item(0)->nodeValue ?? '';
+        $provincia = $domicilio?->getElementsByTagName('descripcionProvincia')->item(0)->nodeValue ?? '';
+        $idProvincia = $domicilio?->getElementsByTagName('idProvincia')->item(0)->nodeValue ?? 0;
+        $codPostal = $domicilio?->getElementsByTagName('codPostal')->item(0)->nodeValue ?? '';
 
         $condicionIva = $this->determinarCondicionIvaDOM($persona);
 

@@ -8,10 +8,9 @@ use App\Services\Afip\AfipConnectionException;
 use App\Services\Afip\AfipWebService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class AfipService
@@ -301,117 +300,54 @@ class AfipService
         return $taxes;
     }
 
+    /**
+     * Looks a CUIT or DNI up in the ARCA registry with the company certificate.
+     *
+     * @return array{success: bool, error?: string, data?: array<string, mixed>}
+     */
     public function consultarDatosFiscales($cuit)
     {
+        $digits = preg_replace('/[^0-9]/', '', (string) $cuit);
+
+        if (strlen($digits) !== 11 && strlen($digits) !== 8) {
+            return ['success' => false, 'error' => 'Debe ingresar un CUIT (11 dígitos) o DNI (8 dígitos).'];
+        }
+
         try {
-            $cuitLimpio = preg_replace('/[^0-9]/', '', $cuit);
+            return ['success' => true, 'data' => (new AfipWebService)->consultarPadron($digits)];
+        } catch (\Throwable $e) {
+            Log::warning('AFIP: falló la consulta de padrón', ['error' => $e->getMessage()]);
 
-            if (strlen($cuitLimpio) !== 11 && strlen($cuitLimpio) !== 8) {
-                return ['success' => false, 'error' => 'Debe ingresar un CUIT (11 dígitos) o DNI (8 dígitos)'];
-            }
-
-            \Log::info('AFIP: Iniciando consulta de padrón', ['cuit' => $cuitLimpio]);
-
-            // Intentar primero con API pública (más confiable y sin autenticación)
-            try {
-                // API pública
-                $url = "https://soa.afip.gob.ar/sr-padron/v2/persona/{$cuitLimpio}";
-
-                try {
-                    $respuesta = Http::timeout(10)->get($url);
-                    $httpCode = $respuesta->status();
-                    $response = $respuesta->body();
-                } catch (ConnectionException) {
-                    $httpCode = 0;
-                    $response = '';
-                }
-
-                \Log::info('AFIP: Respuesta API pública', [
-                    'http_code' => $httpCode,
-                    'response_length' => strlen($response),
-                ]);
-
-                if ($httpCode === 200 && $response) {
-                    $data = json_decode($response, true);
-
-                    if (isset($data['datosGenerales'])) {
-                        $datosGenerales = $data['datosGenerales'];
-                        $domicilio = $datosGenerales['domicilioFiscal'] ?? [];
-
-                        $razonSocial = '';
-                        if (! empty($datosGenerales['razonSocial'])) {
-                            $razonSocial = $datosGenerales['razonSocial'];
-                        } elseif (! empty($datosGenerales['nombre']) && ! empty($datosGenerales['apellido'])) {
-                            $razonSocial = trim($datosGenerales['apellido'].', '.$datosGenerales['nombre']);
-                        }
-
-                        \Log::info('AFIP: Datos obtenidos de API pública', ['razon_social' => $razonSocial]);
-
-                        return [
-                            'success' => true,
-                            'data' => [
-                                'razonsocial' => $razonSocial,
-                                'direccion' => $domicilio['direccion'] ?? '',
-                                'localidad' => $domicilio['localidad'] ?? '',
-                                'provincia' => $domicilio['descripcionProvincia'] ?? '',
-                                'provincia_id_afip' => $domicilio['idProvincia'] ?? null,
-                                'codigopostal' => $domicilio['codPostal'] ?? '',
-                                'condicioniva' => $this->determinarCondicionIvaPublica($data),
-                            ],
-                        ];
-                    }
-                }
-
-                \Log::warning('AFIP: API pública no devolvió datos válidos, intentando WebService autenticado');
-
-                // Fallback a WebService autenticado
-                $afipWS = new AfipWebService;
-                $datos = $afipWS->consultarPadron($cuitLimpio);
-
-                \Log::info('AFIP: Consulta exitosa con AfipWebService', ['datos' => $datos]);
-
-                return [
-                    'success' => true,
-                    'data' => $datos,
-                ];
-
-            } catch (\Exception $e) {
-                \Log::error('AFIP: Error en consulta', ['error' => $e->getMessage()]);
-
-                return ['success' => false, 'error' => 'No se pudieron obtener los datos de AFIP: '.$e->getMessage()];
-            }
-
-        } catch (\Exception $e) {
-            \Log::error('AFIP: Error general', ['error' => $e->getMessage()]);
-
-            return ['success' => false, 'error' => 'Error al consultar AFIP: '.$e->getMessage()];
+            return ['success' => false, 'error' => $this->lookupErrorMessage($e)];
         }
     }
 
-    private function determinarCondicionIvaPublica($data)
+    /** Message for the user: what is missing or what to do, not the raw ARCA fault. */
+    private function lookupErrorMessage(\Throwable $e): string
     {
-        // Verificar monotributo
-        if (isset($data['datosMonotributo']['actividadMonotributista'])) {
-            foreach ($data['datosMonotributo']['actividadMonotributista'] as $actividad) {
-                if (isset($actividad['estado']) && $actividad['estado'] === 'ACTIVO') {
-                    return 'Monotributo';
-                }
-            }
+        $message = mb_strtolower($e->getMessage());
+
+        if (str_contains($message, 'certificados afip no encontrados')) {
+            return 'Falta cargar el certificado de ARCA de la empresa. Cargalo en Empresa para poder buscar datos.';
         }
 
-        // Verificar régimen general
-        if (isset($data['datosRegimenGeneral']['impuesto'])) {
-            foreach ($data['datosRegimenGeneral']['impuesto'] as $impuesto) {
-                if ($impuesto['idImpuesto'] == 30 && $impuesto['estado'] === 'ACTIVO') {
-                    return 'Responsable Inscripto';
-                }
-                if ($impuesto['idImpuesto'] == 32 && $impuesto['estado'] === 'ACTIVO') {
-                    return 'Exento';
-                }
-            }
+        if (str_contains($message, 'no autorizado a acceder')) {
+            return 'El certificado de la empresa no tiene autorizado el servicio "Constancia de Inscripción" en ARCA. Autorizalo desde ARCA y probá de nuevo.';
         }
 
-        return 'Consumidor Final';
+        if (str_contains($message, 'no existe persona')) {
+            $environment = Setting::first()?->afip_environment ?? config('afip.environment', 'homologacion');
+
+            return $environment === 'production'
+                ? 'ARCA no encontró ese número. Revisá que esté bien escrito o cargá los datos a mano.'
+                : 'ARCA no encontró ese número. En homologación solo existen CUITs de prueba; cargá los datos a mano.';
+        }
+
+        if ($e instanceof AfipConnectionException) {
+            return $e->getMessage();
+        }
+
+        return 'ARCA no pudo responder la consulta. Probá de nuevo o cargá los datos a mano.';
     }
 
     private function determinarCondicionIva($personaArray)
