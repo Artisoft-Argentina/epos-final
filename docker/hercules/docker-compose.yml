@@ -1,0 +1,27 @@
+# Hercules (TestZeus): agente de IA que corre casos escritos en lenguaje natural en un navegador real.
+# Uso: make hercules   (necesita GROQ_API_KEY en el entorno o en el .env de la raíz)
+# El modelo es de Groq, así que las páginas que Hercules ve (de la app local, con datos demo) viajan a Groq.
+# Panel: http://127.0.0.1:7373 (el enlace de ingreso sale con: docker logs epos-hercules)
+name: epos-hercules
+
+services:
+  hercules:
+    image: testzeus/hercules:latest
+    container_name: epos-hercules
+    restart: unless-stopped
+    command: ["serve", "--project", "/work", "--host", "0.0.0.0", "--port", "7373", "--allow-remote"]
+    ports:
+      - '127.0.0.1:7373:7373'
+    environment:
+      GROQ_API_KEY: "${GROQ_API_KEY:?Falta GROQ_API_KEY, ponela en el .env de la raíz o exportala}"
+      HERCULES_TELEMETRY: '0'
+      HERCULES_DAEMON_ALLOWED_HOSTS: localhost
+    # epos.lvh.me resuelve a 127.0.0.1: desde el contenedor hay que llevarlo al host, donde está la app.
+    extra_hosts:
+      - 'epos.lvh.me:host-gateway'
+    volumes:
+      - ../../tests/hercules:/work
+      - hercules_home:/home/hercules/.hercules
+
+volumes:
+  hercules_home:

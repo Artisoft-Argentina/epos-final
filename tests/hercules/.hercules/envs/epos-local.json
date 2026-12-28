@@ -1,0 +1,9 @@
+{
+  "name": "epos-local",
+  "base_url": "http://epos.lvh.me:8080",
+  "viewport": "1280x800",
+  "variables": {
+    "email": "vendedor@mail.com",
+    "password": "asdf1234"
+  }
+}

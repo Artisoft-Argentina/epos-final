@@ -1,0 +1,5 @@
+.hercules/*
+!.hercules/config.yaml
+!.hercules/envs/
+.hercules/envs/*
+!.hercules/envs/epos-local.json
