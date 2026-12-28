@@ -9,7 +9,7 @@ use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Services\ActivityRecorder;
-use App\Services\MovimientoService;
+use App\Services\StockMovementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -19,7 +19,7 @@ class OrderController extends Controller
 {
     private const ALREADY_RECEIVED = 'La orden ya se ingresó al stock: no se puede editar ni eliminar.';
 
-    public function __construct(private MovimientoService $movimientoService) {}
+    public function __construct(private StockMovementService $stockMovementService) {}
 
     public function index()
     {
@@ -155,7 +155,7 @@ class OrderController extends Controller
                 foreach ($order->products as $detail) {
                     $stock = Stock::forProductInWarehouse($detail->product_id, $warehouseId);
 
-                    $this->movimientoService->registrar(
+                    $this->stockMovementService->record(
                         $stock, StockMovement::TYPE_PURCHASE_ENTRY,
                         $detail->quantity, $order
                     );

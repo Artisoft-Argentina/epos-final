@@ -41,7 +41,7 @@ Sistema de gestión comercial para PyMEs argentinas. **Un deploy = una empresa**
 
 ```
 app/Http/Controllers/   Controladores delgados
-app/Services/           Lógica de negocio (SaleService, AfipService, PriceService, MovimientoService…)
+app/Services/           Lógica de negocio (SaleService, AfipService, PriceService, StockMovementService…)
 app/Models/             Eloquent
 resources/js/pages/     Páginas React, una por ruta
 routes/                 web.php, settings.php, auth.php, api.php
@@ -93,7 +93,7 @@ Lo imprescindible:
 
 ## Invariantes que no hay que romper
 
-- **El stock solo cambia por `MovimientoService::registrar()`**, y toda salida pasa por una entrega. Nunca se edita `stocks.quantity` a mano.
+- **El stock solo cambia por `StockMovementService::record()`**, y toda salida pasa por una entrega. Nunca se edita `stocks.quantity` a mano.
 - **Una venta cancelada no factura, no adeuda y no vendió**: toda consulta de totales usa `Sale::notCancelled()`.
 - **La numeración de comprobantes sale de `InvoiceNumberService`** (contador por punto de venta y letra, con `lockForUpdate`). Una venta autorizada en ARCA no se edita ni se cancela.
 - **El precio de venta siempre sale de una lista de precios** (`price_list_products`); el artículo solo tiene costo. La lista del POS es `price_lists.default_pos` y la de la tienda, `default_ecommerce`.

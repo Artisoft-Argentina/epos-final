@@ -15,7 +15,7 @@ use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\Warehouse;
-use App\Services\MovimientoService;
+use App\Services\StockMovementService;
 use Database\Seeders\InitSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SettingsSeeder;
@@ -87,7 +87,7 @@ function stockUp(int $quantity): void
 {
     $stock = Stock::forProductInWarehouse(test()->product->id, test()->warehouse->id);
     $stock->update(['quantity' => 0]);
-    app(MovimientoService::class)->registrar($stock->fresh(), StockMovement::TYPE_PURCHASE_ENTRY, $quantity);
+    app(StockMovementService::class)->record($stock->fresh(), StockMovement::TYPE_PURCHASE_ENTRY, $quantity);
 }
 
 afterEach(fn () => MercadoPagoConfig::setHttpClient(new MPDefaultHttpClient));

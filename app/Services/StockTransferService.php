@@ -10,7 +10,7 @@ use InvalidArgumentException;
 
 class StockTransferService
 {
-    public function __construct(private MovimientoService $movimientoService) {}
+    public function __construct(private StockMovementService $stockMovementService) {}
 
     /**
      * Crear transferencia en estado draft.
@@ -67,7 +67,7 @@ class StockTransferService
                     );
                 }
 
-                $this->movimientoService->registrar(
+                $this->stockMovementService->record(
                     $stock,
                     StockMovement::TYPE_TRANSFER_OUT,
                     $item->quantity,
@@ -109,7 +109,7 @@ class StockTransferService
                 $stock = Stock::forProductInWarehouse($item->product_id, $transfer->destination_warehouse_id);
                 $stock = Stock::lockForUpdate()->find($stock->id);
 
-                $this->movimientoService->registrar(
+                $this->stockMovementService->record(
                     $stock,
                     StockMovement::TYPE_TRANSFER_IN,
                     $item->quantity,
@@ -119,7 +119,7 @@ class StockTransferService
                 );
 
                 if ($missing > 0) {
-                    $this->movimientoService->registrar(
+                    $this->stockMovementService->record(
                         $stock,
                         StockMovement::TYPE_ADJUSTMENT_EXIT,
                         $missing,
@@ -160,7 +160,7 @@ class StockTransferService
                         ->first();
 
                     if ($stock) {
-                        $this->movimientoService->registrar(
+                        $this->stockMovementService->record(
                             $stock,
                             StockMovement::TYPE_RETURN,
                             $item->quantity,

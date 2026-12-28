@@ -18,7 +18,7 @@ cancelar una transferencia exige además ser administrador (`isAdmin()`); si no,
 - **`stocks`**: una fila por **artículo y almacén** (única). Tiene la cantidad **materializada** (`quantity`).
 - **`stock_movements`**: cada cambio de la cantidad es un movimiento con tipo, cantidad, usuario, fecha, motivo
   y el documento que lo originó (venta, entrega, orden de compra, transferencia).
-- **Regla de oro: la cantidad solo cambia a través de un movimiento** (`MovimientoService::registrar`). Un
+- **Regla de oro: la cantidad solo cambia a través de un movimiento** (`StockMovementService::record`). Un
   movimiento de **ingreso** suma y uno de **egreso** resta; antes de restar relee la cantidad con bloqueo y
   **rechaza cualquier salida que dejaría el stock negativo** (`VEN-2.7`).
 

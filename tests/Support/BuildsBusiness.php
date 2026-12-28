@@ -13,8 +13,8 @@ use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\Warehouse;
-use App\Services\MovimientoService;
 use App\Services\SaleService;
+use App\Services\StockMovementService;
 use Database\Seeders\InitSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SettingsSeeder;
@@ -72,7 +72,7 @@ trait BuildsBusiness
         PriceList::query()->first()->products()->syncWithoutDetaching([$product->id => ['price' => $price, 'is_manual' => false]]);
 
         if ($stock > 0) {
-            app(MovimientoService::class)->registrar(
+            app(StockMovementService::class)->record(
                 Stock::forProductInWarehouse($product->id, Warehouse::isDefault()->value('id')),
                 StockMovement::TYPE_PURCHASE_ENTRY,
                 $stock,

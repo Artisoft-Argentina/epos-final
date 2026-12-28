@@ -11,8 +11,8 @@ use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Warehouse;
-use App\Services\MovimientoService;
 use App\Services\PriceService;
+use App\Services\StockMovementService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -21,11 +21,11 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function () {
-            $brands     = $this->seedBrands();
+            $brands = $this->seedBrands();
             $categories = $this->seedCategories();
-            $suppliers  = $this->seedSuppliers();
+            $suppliers = $this->seedSuppliers();
             $this->seedPriceLists();
-            $products   = $this->seedProducts($brands, $categories, $suppliers);
+            $products = $this->seedProducts($brands, $categories, $suppliers);
             $this->seedProductPrices($products);
             $this->seedInitialStock($products);
             $this->seedCustomers();
@@ -37,12 +37,14 @@ class DemoSeeder extends Seeder
     private function seedBrands(): array
     {
         $names = ['Genérica', 'Philips', 'Samsung', 'Sony', 'LG', 'Stanley', 'Bosch'];
+
         return collect($names)->map(fn ($n) => Brand::firstOrCreate(['name' => $n], ['active' => true]))->all();
     }
 
     private function seedCategories(): array
     {
         $names = ['Electrónica', 'Herramientas', 'Hogar', 'Iluminación', 'Limpieza', 'Oficina'];
+
         return collect($names)->map(fn ($n) => Category::firstOrCreate(['name' => $n], ['active' => true]))->all();
     }
 
@@ -53,6 +55,7 @@ class DemoSeeder extends Seeder
             ['business_name' => 'Mayorista Norte SA',      'tax_id' => '30715556677', 'address' => 'San Martín 567, Córdoba',  'phone' => '11-4666-2020', 'email' => 'pedidos@mnorte.com.ar'],
             ['business_name' => 'Distribuidora Centro',    'tax_id' => '30717778899', 'address' => 'Mitre 890, Rosario',       'phone' => '11-4777-3030', 'email' => 'info@dcentro.com.ar'],
         ];
+
         return collect($data)->map(fn ($d) => Supplier::firstOrCreate(['tax_id' => $d['tax_id']], $d + ['active' => true]))->all();
     }
 
@@ -85,14 +88,14 @@ class DemoSeeder extends Seeder
             ['Lámpara LED 12W',         'LED-12W',  1200, 'Iluminación', 'Philips'],
             ['Foco Halógeno 60W',       'HAL-60',   450,  'Iluminación', 'Genérica'],
             ['Tira LED 5m RGB',         'TIRA-5M',  4500, 'Iluminación', 'LG'],
-            ['Taladro 750W',            'TAL-750',  35000,'Herramientas','Bosch'],
-            ['Sierra Caladora 600W',    'CAL-600',  42000,'Herramientas','Bosch'],
-            ['Destornillador Eléctrico','DEST-EL',  18500,'Herramientas','Stanley'],
-            ['Set Llaves 12 piezas',    'LLA-12',   12500,'Herramientas','Stanley'],
-            ['TV LED 32"',              'TV-32',    280000,'Electrónica','Samsung'],
-            ['TV LED 50"',              'TV-50',    520000,'Electrónica','LG'],
-            ['Auriculares Bluetooth',   'AUR-BT',   28000, 'Electrónica','Sony'],
-            ['Parlante Portátil',       'PARL-PT',  45000, 'Electrónica','Sony'],
+            ['Taladro 750W',            'TAL-750',  35000, 'Herramientas', 'Bosch'],
+            ['Sierra Caladora 600W',    'CAL-600',  42000, 'Herramientas', 'Bosch'],
+            ['Destornillador Eléctrico', 'DEST-EL',  18500, 'Herramientas', 'Stanley'],
+            ['Set Llaves 12 piezas',    'LLA-12',   12500, 'Herramientas', 'Stanley'],
+            ['TV LED 32"',              'TV-32',    280000, 'Electrónica', 'Samsung'],
+            ['TV LED 50"',              'TV-50',    520000, 'Electrónica', 'LG'],
+            ['Auriculares Bluetooth',   'AUR-BT',   28000, 'Electrónica', 'Sony'],
+            ['Parlante Portátil',       'PARL-PT',  45000, 'Electrónica', 'Sony'],
             ['Cafetera Express',        'CAF-EXP',  95000, 'Hogar',      'Philips'],
             ['Pava Eléctrica 1.7L',     'PAVA-17',  22000, 'Hogar',      'Philips'],
             ['Aspiradora 1400W',        'ASP-14',   78000, 'Hogar',      'LG'],
@@ -103,27 +106,28 @@ class DemoSeeder extends Seeder
             ['Caja de Birolapices x12', 'BIR-12',   3200,  'Oficina',    'Genérica'],
         ];
 
-        $brandsByName     = collect($brands)->keyBy('name');
+        $brandsByName = collect($brands)->keyBy('name');
         $categoriesByName = collect($categories)->keyBy('name');
-        $defaultSupplier  = $suppliers[0];
+        $defaultSupplier = $suppliers[0];
 
         return collect($catalog)->map(function ($row, $idx) use ($brandsByName, $categoriesByName, $defaultSupplier) {
             [$name, $sku, $cost, $catName, $brandName] = $row;
+
             return Product::firstOrCreate(
                 ['sku' => $sku],
                 [
-                    'name'          => $name,
-                    'description'   => $name . ' - producto demo',
-                    'unit'          => 'UN',
-                    'cost'          => $cost,
-                    'tax_rate'      => 21,
-                    'min_stock'     => 5,
-                    'brand_id'      => $brandsByName[$brandName]->id,
-                    'category_id'   => $categoriesByName[$catName]->id,
-                    'supplier_id'   => $defaultSupplier->id,
-                    'supplier_code' => 'SUP-' . str_pad((string) ($idx + 1), 4, '0', STR_PAD_LEFT),
-                    'barcode'       => '779' . str_pad((string) (1000000 + $idx), 10, '0', STR_PAD_LEFT),
-                    'active'        => true,
+                    'name' => $name,
+                    'description' => $name.' - producto demo',
+                    'unit' => 'UN',
+                    'cost' => $cost,
+                    'tax_rate' => 21,
+                    'min_stock' => 5,
+                    'brand_id' => $brandsByName[$brandName]->id,
+                    'category_id' => $categoriesByName[$catName]->id,
+                    'supplier_id' => $defaultSupplier->id,
+                    'supplier_code' => 'SUP-'.str_pad((string) ($idx + 1), 4, '0', STR_PAD_LEFT),
+                    'barcode' => '779'.str_pad((string) (1000000 + $idx), 10, '0', STR_PAD_LEFT),
+                    'active' => true,
                 ]
             );
         })->all();
@@ -132,15 +136,17 @@ class DemoSeeder extends Seeder
     private function seedInitialStock(array $products): void
     {
         $warehouse = Warehouse::isDefault()->first();
-        if (! $warehouse) return;
+        if (! $warehouse) {
+            return;
+        }
 
-        $service = app(MovimientoService::class);
+        $service = app(StockMovementService::class);
         foreach ($products as $product) {
             $stock = Stock::forProductInWarehouse($product->id, $warehouse->id);
             if ($stock->movements()->where('type', StockMovement::TYPE_ADJUSTMENT_ENTRY)->exists()) {
                 continue;
             }
-            $service->registrar(
+            $service->record(
                 $stock,
                 StockMovement::TYPE_ADJUSTMENT_ENTRY,
                 rand(20, 100),
@@ -159,7 +165,7 @@ class DemoSeeder extends Seeder
             ['business_name' => 'Carlos Rodríguez', 'dni' => '34567890', 'tax_status' => 'CF', 'phone' => '11-3000-0003', 'email' => 'carlos.r@mail.com'],
             ['business_name' => 'Lucía Fernández',  'dni' => '45678901', 'tax_status' => 'MO', 'phone' => '11-3000-0004', 'email' => 'lucia.f@mail.com'],
             ['business_name' => 'Diego Martínez',   'dni' => '56789012', 'tax_status' => 'CF', 'phone' => '11-3000-0005', 'email' => 'diego.m@mail.com'],
-            ['business_name' => 'Kiosco La Esquina','dni' => '67890123', 'tax_status' => 'MO', 'phone' => '11-4000-0004', 'email' => 'kioscoesquina@mail.com'],
+            ['business_name' => 'Kiosco La Esquina', 'dni' => '67890123', 'tax_status' => 'MO', 'phone' => '11-4000-0004', 'email' => 'kioscoesquina@mail.com'],
             ['business_name' => 'Almacén Don José', 'dni' => '78901234', 'tax_status' => 'MO', 'phone' => '11-4000-0005', 'email' => 'donjose@mail.com'],
         ];
 
