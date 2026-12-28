@@ -15,107 +15,107 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $fechaInicio = $request->get('fecha_inicio', Carbon::now()->startOfMonth()->format('Y-m-d'));
-        $fechaFin = $request->get('fecha_fin', Carbon::now()->endOfMonth()->format('Y-m-d'));
+        $startDate = $request->get('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
+        $endDate = $request->get('end_date', Carbon::now()->endOfMonth()->format('Y-m-d'));
 
-        $totalVentas = Sale::notCancelled()->whereDate('date', '>=', $fechaInicio)->whereDate('date', '<=', $fechaFin)->sum('total');
-        $clientesNuevos = Customer::whereDate('created_at', '>=', $fechaInicio)->whereDate('created_at', '<=', $fechaFin)->count();
-        $ventasDelMes = $totalVentas;
+        $totalSales = Sale::notCancelled()->whereDate('date', '>=', $startDate)->whereDate('date', '<=', $endDate)->sum('total');
+        $newCustomers = Customer::whereDate('created_at', '>=', $startDate)->whereDate('created_at', '<=', $endDate)->count();
+        $monthSales = $totalSales;
 
-        $facturasImpagas = Sale::whereDate('date', '>=', $fechaInicio)
-            ->whereDate('date', '<=', $fechaFin)
+        $unpaidSales = Sale::whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
             ->whereIn('payment_status', \App\Enums\PaymentStatus::owingCases())
             ->with('payments')
             ->get();
 
-        $saldoImpagas = $facturasImpagas->sum(fn ($s) => $s->total - $s->payments->sum('amount'));
+        $unpaidBalance = $unpaidSales->sum(fn ($s) => $s->total - $s->payments->sum('amount'));
 
-        $productosVendidos = DB::table('sale_products')
+        $topProducts = DB::table('sale_products')
             ->join('products', 'sale_products.product_id', '=', 'products.id')
             ->join('sales', 'sale_products.sale_id', '=', 'sales.id')
             ->where('sales.payment_status', '!=', \App\Enums\PaymentStatus::Cancelled->value)
-            ->whereDate('sales.date', '>=', $fechaInicio)
-            ->whereDate('sales.date', '<=', $fechaFin)
-            ->select('products.name', DB::raw('SUM(sale_products.quantity) as total_vendido'))
+            ->whereDate('sales.date', '>=', $startDate)
+            ->whereDate('sales.date', '<=', $endDate)
+            ->select('products.name', DB::raw('SUM(sale_products.quantity) as total_sold'))
             ->groupBy('products.id', 'products.name')
-            ->orderBy('total_vendido', 'desc')
+            ->orderBy('total_sold', 'desc')
             ->limit(5)
             ->get();
 
-        $ventasPorDia = Sale::notCancelled()->whereDate('date', '>=', $fechaInicio)
-            ->whereDate('date', '<=', $fechaFin)
-            ->select(DB::raw('DATE(date) as dia'), DB::raw('SUM(total) as total_dia'))
-            ->groupBy('dia')
-            ->orderBy('dia')
+        $dailySales = Sale::notCancelled()->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->select(DB::raw('DATE(date) as sale_day'), DB::raw('SUM(total) as day_total'))
+            ->groupBy('sale_day')
+            ->orderBy('sale_day')
             ->get();
 
-        $ventasPorVendedor = Sale::notCancelled()->join('users', 'sales.user_id', '=', 'users.id')
-            ->whereDate('sales.date', '>=', $fechaInicio)
-            ->whereDate('sales.date', '<=', $fechaFin)
-            ->select('users.name', DB::raw('COUNT(*) as total_ventas'), DB::raw('SUM(sales.total) as monto_total'))
+        $salesBySeller = Sale::notCancelled()->join('users', 'sales.user_id', '=', 'users.id')
+            ->whereDate('sales.date', '>=', $startDate)
+            ->whereDate('sales.date', '<=', $endDate)
+            ->select('users.name', DB::raw('COUNT(*) as sales_count'), DB::raw('SUM(sales.total) as total_amount'))
             ->groupBy('users.id', 'users.name')
-            ->orderBy('monto_total', 'desc')
+            ->orderBy('total_amount', 'desc')
             ->get();
 
         return Inertia::render('dashboard', [
-            'totalVentas' => $totalVentas,
-            'clientesNuevos' => $clientesNuevos,
-            'ventasDelMes' => $ventasDelMes,
-            'saldoImpagas' => $saldoImpagas,
-            'productosVendidos' => $productosVendidos,
-            'ventasPorDia' => $ventasPorDia,
-            'ventasPorVendedor' => $ventasPorVendedor,
-            'fechaInicio' => $fechaInicio,
-            'fechaFin' => $fechaFin,
+            'totalSales' => $totalSales,
+            'newCustomers' => $newCustomers,
+            'monthSales' => $monthSales,
+            'unpaidBalance' => $unpaidBalance,
+            'topProducts' => $topProducts,
+            'dailySales' => $dailySales,
+            'salesBySeller' => $salesBySeller,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
         ]);
     }
 
     public function exportExcel(Request $request)
     {
-        $fechaInicio = $request->get('fecha_inicio', Carbon::now()->startOfMonth()->format('Y-m-d'));
-        $fechaFin = $request->get('fecha_fin', Carbon::now()->endOfMonth()->format('Y-m-d'));
+        $startDate = $request->get('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
+        $endDate = $request->get('end_date', Carbon::now()->endOfMonth()->format('Y-m-d'));
 
-        $totalVentas = Sale::notCancelled()->whereDate('date', '>=', $fechaInicio)->whereDate('date', '<=', $fechaFin)->sum('total');
-        $clientesNuevos = Customer::whereDate('created_at', '>=', $fechaInicio)->whereDate('created_at', '<=', $fechaFin)->count();
+        $totalSales = Sale::notCancelled()->whereDate('date', '>=', $startDate)->whereDate('date', '<=', $endDate)->sum('total');
+        $newCustomers = Customer::whereDate('created_at', '>=', $startDate)->whereDate('created_at', '<=', $endDate)->count();
 
-        $facturasImpagas = Sale::whereDate('date', '>=', $fechaInicio)
-            ->whereDate('date', '<=', $fechaFin)
+        $unpaidSales = Sale::whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
             ->whereIn('payment_status', \App\Enums\PaymentStatus::owingCases())
             ->with('payments')
             ->get();
 
-        $saldoImpagas = $facturasImpagas->sum(fn ($s) => $s->total - $s->payments->sum('amount'));
+        $unpaidBalance = $unpaidSales->sum(fn ($s) => $s->total - $s->payments->sum('amount'));
 
-        $productosVendidos = DB::table('sale_products')
+        $topProducts = DB::table('sale_products')
             ->join('products', 'sale_products.product_id', '=', 'products.id')
             ->join('sales', 'sale_products.sale_id', '=', 'sales.id')
             ->where('sales.payment_status', '!=', \App\Enums\PaymentStatus::Cancelled->value)
-            ->whereDate('sales.date', '>=', $fechaInicio)
-            ->whereDate('sales.date', '<=', $fechaFin)
-            ->select('products.name', DB::raw('SUM(sale_products.quantity) as total_vendido'))
+            ->whereDate('sales.date', '>=', $startDate)
+            ->whereDate('sales.date', '<=', $endDate)
+            ->select('products.name', DB::raw('SUM(sale_products.quantity) as total_sold'))
             ->groupBy('products.id', 'products.name')
-            ->orderBy('total_vendido', 'desc')
+            ->orderBy('total_sold', 'desc')
             ->limit(5)
             ->get();
 
-        $ventasPorDia = Sale::notCancelled()->whereDate('date', '>=', $fechaInicio)
-            ->whereDate('date', '<=', $fechaFin)
-            ->select(DB::raw('DATE(date) as dia'), DB::raw('SUM(total) as total_dia'))
-            ->groupBy('dia')
-            ->orderBy('dia')
+        $dailySales = Sale::notCancelled()->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->select(DB::raw('DATE(date) as sale_day'), DB::raw('SUM(total) as day_total'))
+            ->groupBy('sale_day')
+            ->orderBy('sale_day')
             ->get();
 
-        $ventasPorVendedor = Sale::notCancelled()->join('users', 'sales.user_id', '=', 'users.id')
-            ->whereDate('sales.date', '>=', $fechaInicio)
-            ->whereDate('sales.date', '<=', $fechaFin)
-            ->select('users.name', DB::raw('COUNT(*) as total_ventas'), DB::raw('SUM(sales.total) as monto_total'))
+        $salesBySeller = Sale::notCancelled()->join('users', 'sales.user_id', '=', 'users.id')
+            ->whereDate('sales.date', '>=', $startDate)
+            ->whereDate('sales.date', '<=', $endDate)
+            ->select('users.name', DB::raw('COUNT(*) as sales_count'), DB::raw('SUM(sales.total) as total_amount'))
             ->groupBy('users.id', 'users.name')
-            ->orderBy('monto_total', 'desc')
+            ->orderBy('total_amount', 'desc')
             ->get();
 
-        $data = compact('totalVentas', 'clientesNuevos', 'saldoImpagas', 'productosVendidos', 'ventasPorDia', 'ventasPorVendedor');
-        $data['ventasDelMes'] = $totalVentas;
+        $data = compact('totalSales', 'newCustomers', 'unpaidBalance', 'topProducts', 'dailySales', 'salesBySeller');
+        $data['monthSales'] = $totalSales;
 
-        return Excel::download(new DashboardExport($data), 'reporte-dashboard-'.$fechaInicio.'-'.$fechaFin.'.xlsx');
+        return Excel::download(new DashboardExport($data), 'reporte-dashboard-'.$startDate.'-'.$endDate.'.xlsx');
     }
 }

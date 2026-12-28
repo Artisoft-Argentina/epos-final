@@ -1,6 +1,6 @@
 <?php
 
-use App\Exports\EstadoCuentaExport;
+use App\Exports\AccountStatementExport;
 use App\Models\Customer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -34,7 +34,7 @@ it('CLI-06 el Excel dice lo mismo que la pantalla', function () {
     $screen = AssertableInertia::fromTestResponse($this->get(route('customers.show', $customer)))->toArray()['props'];
     $this->get(route('customers.export-excel', $customer))->assertOk();
 
-    Excel::assertDownloaded('estado-cuenta-ferreteria-sur.xlsx', function (EstadoCuentaExport $export) use ($screen) {
+    Excel::assertDownloaded('estado-cuenta-ferreteria-sur.xlsx', function (AccountStatementExport $export) use ($screen) {
         $rows = collect($export->array());
         $money = fn (float $v) => '$'.number_format($v, 2);
 
@@ -164,7 +164,7 @@ it('VEN-4.5 el Excel trae los mismos importes que la pantalla, con la cancelada 
 
     $this->get(route('customers.export-excel', $customer))->assertOk();
 
-    Excel::assertDownloaded('estado-cuenta-ferreteria-sur.xlsx', function (EstadoCuentaExport $export) use ($screen) {
+    Excel::assertDownloaded('estado-cuenta-ferreteria-sur.xlsx', function (AccountStatementExport $export) use ($screen) {
         $rows = collect($export->array());
         $money = fn (float $v) => '$'.number_format($v, 2);
         $summary = $screen['summary'];

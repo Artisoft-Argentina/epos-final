@@ -240,10 +240,10 @@ it('VEN-4.7 el dashboard no cuenta la venta cancelada', function () {
     $page = visit('/admin/dashboard')->assertSee('Total Ventas');
     $props = pageProps($page);
 
-    expect((float) $props['totalVentas'])->toBe(3000.0)
-        ->and((float) collect($props['ventasPorDia'])->sum('total_dia'))->toBe(3000.0)
-        ->and((float) collect($props['ventasPorVendedor'])->sum('monto_total'))->toBe(3000.0)
-        ->and((int) collect($props['productosVendidos'])->sum('total_vendido'))->toBe(2);
+    expect((float) $props['totalSales'])->toBe(3000.0)
+        ->and((float) collect($props['dailySales'])->sum('day_total'))->toBe(3000.0)
+        ->and((float) collect($props['salesBySeller'])->sum('total_amount'))->toBe(3000.0)
+        ->and((int) collect($props['topProducts'])->sum('total_sold'))->toBe(2);
 });
 
 it('VEN-4.8 el saldo de impagas suma solo pendientes y parciales', function () {
@@ -253,7 +253,7 @@ it('VEN-4.8 el saldo de impagas suma solo pendientes y parciales', function () {
 
     $page = visit('/admin/dashboard')->assertSee('Saldo Impagas')->assertSee('$2.000,00');
 
-    expect((float) pageProps($page)['saldoImpagas'])->toBe(2000.0);
+    expect((float) pageProps($page)['unpaidBalance'])->toBe(2000.0);
 });
 
 it('VEN-4.9 la lista no ofrece acciones sobre una venta cancelada', function () {

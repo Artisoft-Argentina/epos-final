@@ -16,10 +16,10 @@ class DashboardExport implements WithMultipleSheets
     public function sheets(): array
     {
         return [
-            new DashboardResumenSheet($this->data),
-            new DashboardProductosSheet($this->data['productosVendidos']),
-            new DashboardVendedoresSheet($this->data['ventasPorVendedor']),
-            new DashboardVentasDiariasSheet($this->data['ventasPorDia']),
+            new DashboardSummarySheet($this->data),
+            new DashboardProductsSheet($this->data['topProducts']),
+            new DashboardSellersSheet($this->data['salesBySeller']),
+            new DashboardDailySalesSheet($this->data['dailySales']),
         ];
     }
 }

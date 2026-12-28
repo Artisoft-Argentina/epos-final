@@ -15,51 +15,51 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, T
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
 
 interface DashboardProps {
-    totalVentas: number;
-    clientesNuevos: number;
-    ventasDelMes: number;
-    saldoImpagas: number;
-    productosVendidos: Array<{
+    totalSales: number;
+    newCustomers: number;
+    monthSales: number;
+    unpaidBalance: number;
+    topProducts: Array<{
         name: string;
-        total_vendido: number;
+        total_sold: number;
     }>;
-    ventasPorDia: Array<{
-        dia: string;
-        total_dia: number;
+    dailySales: Array<{
+        sale_day: string;
+        day_total: number;
     }>;
-    ventasPorVendedor: Array<{
+    salesBySeller: Array<{
         name: string;
-        total_ventas: number;
-        monto_total: string;
+        sales_count: number;
+        total_amount: string;
     }>;
-    fechaInicio: string;
-    fechaFin: string;
+    startDate: string;
+    endDate: string;
 }
 
 const kpiCards = [
     {
-        key: 'totalVentas',
+        key: 'totalSales',
         label: 'Total Ventas',
         icon: DollarSign,
         format: 'currency',
         colorClass: 'bg-primary/5 text-primary',
     },
     {
-        key: 'clientesNuevos',
+        key: 'newCustomers',
         label: 'Clientes Nuevos',
         icon: Users,
         format: 'number',
         colorClass: 'bg-blue-50 text-blue-500',
     },
     {
-        key: 'ventasDelMes',
+        key: 'monthSales',
         label: 'Ventas del Mes',
         icon: TrendingUp,
         format: 'currency',
         colorClass: 'bg-emerald-50 text-emerald-500',
     },
     {
-        key: 'saldoImpagas',
+        key: 'unpaidBalance',
         label: 'Saldo Impagas',
         icon: AlertTriangle,
         format: 'currency',
@@ -74,25 +74,25 @@ function formatValue(value: number, format: string) {
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
-    totalVentas,
-    clientesNuevos,
-    ventasDelMes,
-    saldoImpagas,
-    productosVendidos,
-    ventasPorDia,
-    ventasPorVendedor,
-    fechaInicio,
-    fechaFin,
+    totalSales,
+    newCustomers,
+    monthSales,
+    unpaidBalance,
+    topProducts,
+    dailySales,
+    salesBySeller,
+    startDate: initialStartDate,
+    endDate: initialEndDate,
 }) => {
     const { auth } = usePage<SharedData>().props;
-    const [startDate, setStartDate] = useState(fechaInicio);
-    const [endDate, setEndDate] = useState(fechaFin);
+    const [startDate, setStartDate] = useState(initialStartDate);
+    const [endDate, setEndDate] = useState(initialEndDate);
     const [showFilters, setShowFilters] = useState(false);
 
-    const values: Record<string, number> = { totalVentas, clientesNuevos, ventasDelMes, saldoImpagas };
+    const values: Record<string, number> = { totalSales, newCustomers, monthSales, unpaidBalance };
 
     const handleFilter = () => {
-        router.get('/dashboard', { fecha_inicio: startDate, fecha_fin: endDate });
+        router.get('/dashboard', { start_date: startDate, end_date: endDate });
     };
 
     const firstName = auth.user.name.split(' ')[0];
@@ -120,8 +120,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                     <div>
                         <h2 className="text-2xl font-bold tracking-tight md:text-3xl">¡Hola, {firstName}!</h2>
                         <p className="text-sm text-muted-foreground">
-                            Resumen de tu negocio del {new Date(fechaInicio).toLocaleDateString('es-AR')} al{' '}
-                            {new Date(fechaFin).toLocaleDateString('es-AR')}
+                            Resumen de tu negocio del {new Date(initialStartDate).toLocaleDateString('es-AR')} al{' '}
+                            {new Date(initialEndDate).toLocaleDateString('es-AR')}
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -155,7 +155,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                                     <Button onClick={handleFilter} size="sm">
                                         Aplicar
                                     </Button>
-                                    <a href={route('dashboard.export', { fecha_inicio: startDate, fecha_fin: endDate })}>
+                                    <a href={route('dashboard.export', { start_date: startDate, end_date: endDate })}>
                                         <Button variant="outline" size="sm">
                                             <Download className="size-4" />
                                             Excel
@@ -207,17 +207,17 @@ const Dashboard: React.FC<DashboardProps> = ({
                         </CardHeader>
                         <CardContent>
                             <div className="h-64">
-                                {ventasPorDia.length > 0 ? (
+                                {dailySales.length > 0 ? (
                                     <Line
                                         data={{
-                                            labels: ventasPorDia.map((v) => {
-                                                const f = v.dia.split('-');
+                                            labels: dailySales.map((v) => {
+                                                const f = v.sale_day.split('-');
                                                 return `${f[2]}/${f[1]}`;
                                             }),
                                             datasets: [
                                                 {
                                                     label: 'Ventas',
-                                                    data: ventasPorDia.map((v) => v.total_dia),
+                                                    data: dailySales.map((v) => v.day_total),
                                                     borderColor: chartTeal,
                                                     backgroundColor: chartTealSoft,
                                                     tension: 0.3,
@@ -264,8 +264,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                         </CardHeader>
                         <CardContent>
                             <div className="space-y-4">
-                                {productosVendidos.length > 0 ? (
-                                    productosVendidos.map((producto, index) => (
+                                {topProducts.length > 0 ? (
+                                    topProducts.map((producto, index) => (
                                         <div key={index} className="flex items-center justify-between gap-2">
                                             <div className="flex min-w-0 items-center gap-3">
                                                 <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary">
@@ -274,7 +274,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                                                 <span className="truncate text-sm">{producto.name}</span>
                                             </div>
                                             <Badge variant="secondary" className="shrink-0 tabular-nums">
-                                                {producto.total_vendido}
+                                                {producto.total_sold}
                                             </Badge>
                                         </div>
                                     ))
@@ -300,15 +300,15 @@ const Dashboard: React.FC<DashboardProps> = ({
                         </CardHeader>
                         <CardContent>
                             <div className="h-72">
-                                {ventasPorVendedor.length > 0 ? (
+                                {salesBySeller.length > 0 ? (
                                     <Pie
                                         data={{
-                                            labels: ventasPorVendedor.map((v) => v.name),
+                                            labels: salesBySeller.map((v) => v.name),
                                             datasets: [
                                                 {
                                                     label: 'Monto de Ventas',
-                                                    data: ventasPorVendedor.map((v) => parseFloat(v.monto_total)),
-                                                    backgroundColor: chartColors.slice(0, ventasPorVendedor.length),
+                                                    data: salesBySeller.map((v) => parseFloat(v.total_amount)),
+                                                    backgroundColor: chartColors.slice(0, salesBySeller.length),
                                                     borderColor: '#fff',
                                                     borderWidth: 2,
                                                 },
@@ -325,8 +325,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                                                 tooltip: {
                                                     callbacks: {
                                                         label: (ctx) => {
-                                                            const v = ventasPorVendedor[ctx.dataIndex];
-                                                            return `${ctx.label}: $${Number(ctx.parsed).toLocaleString()} (${v.total_ventas} ventas)`;
+                                                            const v = salesBySeller[ctx.dataIndex];
+                                                            return `${ctx.label}: $${Number(ctx.parsed).toLocaleString()} (${v.sales_count} ventas)`;
                                                         },
                                                     },
                                                 },
@@ -348,10 +348,10 @@ const Dashboard: React.FC<DashboardProps> = ({
                         <Card className="border-0 bg-primary text-primary-foreground">
                             <CardContent className="pt-6">
                                 <p className="text-xs font-semibold tracking-wider uppercase opacity-80">Resumen del Período</p>
-                                <p className="mt-2 text-2xl font-bold">${totalVentas.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</p>
+                                <p className="mt-2 text-2xl font-bold">${totalSales.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</p>
                                 <p className="mt-1 text-sm opacity-90">en ventas totales</p>
                                 <div className="mt-4 flex items-center justify-between text-sm">
-                                    <span className="opacity-80">{clientesNuevos} clientes nuevos</span>
+                                    <span className="opacity-80">{newCustomers} clientes nuevos</span>
                                 </div>
                             </CardContent>
                         </Card>
@@ -366,27 +366,27 @@ const Dashboard: React.FC<DashboardProps> = ({
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm text-muted-foreground">Cobrado</span>
                                         <span className="text-sm font-bold text-success tabular-nums">
-                                            ${(totalVentas - saldoImpagas).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                                            ${(totalSales - unpaidBalance).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                                         </span>
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm text-muted-foreground">Pendiente</span>
                                         <span className="text-sm font-bold text-destructive tabular-nums">
-                                            ${saldoImpagas.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                                            ${unpaidBalance.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                                         </span>
                                     </div>
-                                    {totalVentas > 0 && (
+                                    {totalSales > 0 && (
                                         <div className="mt-2">
                                             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                                                 <div
                                                     className="h-full rounded-full bg-primary transition-all"
                                                     style={{
-                                                        width: `${Math.round(((totalVentas - saldoImpagas) / totalVentas) * 100)}%`,
+                                                        width: `${Math.round(((totalSales - unpaidBalance) / totalSales) * 100)}%`,
                                                     }}
                                                 />
                                             </div>
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                {Math.round(((totalVentas - saldoImpagas) / totalVentas) * 100)}% cobrado
+                                                {Math.round(((totalSales - unpaidBalance) / totalSales) * 100)}% cobrado
                                             </p>
                                         </div>
                                     )}

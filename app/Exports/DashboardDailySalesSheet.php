@@ -3,24 +3,24 @@
 namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithTitle;
 
-class DashboardVentasDiariasSheet implements FromArray, WithTitle, WithHeadings
+class DashboardDailySalesSheet implements FromArray, WithHeadings, WithTitle
 {
-    protected $ventas;
+    protected $sales;
 
-    public function __construct($ventas)
+    public function __construct($sales)
     {
-        $this->ventas = $ventas;
+        $this->sales = $sales;
     }
 
     public function array(): array
     {
-        return collect($this->ventas)->map(function ($venta) {
+        return collect($this->sales)->map(function ($sale) {
             return [
-                $venta->dia,
-                '$' . number_format($venta->total_dia, 2)
+                $sale->sale_day,
+                '$'.number_format($sale->day_total, 2),
             ];
         })->toArray();
     }

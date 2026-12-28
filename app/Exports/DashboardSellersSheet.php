@@ -3,25 +3,25 @@
 namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithTitle;
 
-class DashboardVendedoresSheet implements FromArray, WithTitle, WithHeadings
+class DashboardSellersSheet implements FromArray, WithHeadings, WithTitle
 {
-    protected $vendedores;
+    protected $sellers;
 
-    public function __construct($vendedores)
+    public function __construct($sellers)
     {
-        $this->vendedores = $vendedores;
+        $this->sellers = $sellers;
     }
 
     public function array(): array
     {
-        return collect($this->vendedores)->map(function ($vendedor) {
+        return collect($this->sellers)->map(function ($seller) {
             return [
-                $vendedor->name,
-                $vendedor->total_ventas,
-                '$' . number_format($vendedor->monto_total, 2)
+                $seller->name,
+                $seller->sales_count,
+                '$'.number_format($seller->total_amount, 2),
             ];
         })->toArray();
     }
