@@ -307,7 +307,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                                             datasets: [
                                                 {
                                                     label: 'Monto de Ventas',
-                                                    data: salesBySeller.map((v) => parseFloat(v.total_amount)),
+                                                    data: salesBySeller.map((v) => Number.parseFloat(v.total_amount)),
                                                     backgroundColor: chartColors.slice(0, salesBySeller.length),
                                                     borderColor: '#fff',
                                                     borderWidth: 2,
