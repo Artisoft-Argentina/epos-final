@@ -6,7 +6,7 @@ use App\Models\Product;
 use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
-use App\Services\MovimientoService;
+use App\Services\StockMovementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -14,7 +14,7 @@ use RuntimeException;
 
 class StockController extends Controller
 {
-    public function __construct(private MovimientoService $movimientoService) {}
+    public function __construct(private StockMovementService $stockMovementService) {}
 
     public function index(Request $request)
     {
@@ -59,7 +59,7 @@ class StockController extends Controller
         $stock = Stock::forProductInWarehouse($request->product_id, $warehouseId);
 
         if ($request->quantity > 0) {
-            $this->movimientoService->registrar(
+            $this->stockMovementService->record(
                 $stock,
                 StockMovement::TYPE_ADJUSTMENT_ENTRY,
                 $request->quantity,
@@ -96,12 +96,12 @@ class StockController extends Controller
         $diff = $request->quantity - $inventario->quantity;
 
         if ($diff > 0) {
-            $this->movimientoService->registrar(
+            $this->stockMovementService->record(
                 $inventario, StockMovement::TYPE_ADJUSTMENT_ENTRY,
                 $diff, null, null, 'Ajuste manual de inventario (+'.$diff.')'
             );
         } elseif ($diff < 0) {
-            $this->movimientoService->registrar(
+            $this->stockMovementService->record(
                 $inventario, StockMovement::TYPE_ADJUSTMENT_EXIT,
                 abs($diff), null, null, 'Ajuste manual de inventario ('.$diff.')'
             );
@@ -131,7 +131,7 @@ class StockController extends Controller
         $quantity = (int) $request->quantity;
 
         if ($quantity > 0) {
-            $this->movimientoService->registrar(
+            $this->stockMovementService->record(
                 $inventario, StockMovement::TYPE_ADJUSTMENT_ENTRY,
                 $quantity, null, null, $request->reason
             );
@@ -139,7 +139,7 @@ class StockController extends Controller
             if ($inventario->quantity < abs($quantity)) {
                 return back()->with('error', 'Stock insuficiente para realizar el ajuste.');
             }
-            $this->movimientoService->registrar(
+            $this->stockMovementService->record(
                 $inventario, StockMovement::TYPE_ADJUSTMENT_EXIT,
                 abs($quantity), null, null, $request->reason
             );
@@ -205,7 +205,7 @@ class StockController extends Controller
                 return 0;
             }
 
-            $this->movimientoService->registrar(
+            $this->stockMovementService->record(
                 $locked,
                 $diff > 0 ? StockMovement::TYPE_RECONCILIATION_ENTRY : StockMovement::TYPE_RECONCILIATION_EXIT,
                 abs($diff),

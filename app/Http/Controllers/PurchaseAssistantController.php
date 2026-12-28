@@ -6,8 +6,8 @@ use App\Models\Product;
 use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
-use App\Services\MovimientoService;
 use App\Services\PdfProcessorService;
+use App\Services\StockMovementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,7 +19,7 @@ class PurchaseAssistantController extends Controller
 
     public function __construct(
         PdfProcessorService $pdfProcessor,
-        private MovimientoService $movimientoService
+        private StockMovementService $stockMovementService
     ) {
         $this->pdfProcessor = $pdfProcessor;
     }
@@ -116,8 +116,8 @@ class PurchaseAssistantController extends Controller
             try {
                 $product = Product::findOrFail($item['product_id']);
 
-                // registrar() ya actualiza la cantidad del stock.
-                DB::transaction(fn () => $this->movimientoService->registrar(
+                // record() ya actualiza la cantidad del stock.
+                DB::transaction(fn () => $this->stockMovementService->record(
                     Stock::forProductInWarehouse($product->id, $warehouse->id),
                     StockMovement::TYPE_ASSISTANT_ENTRY,
                     (int) $item['quantity'],

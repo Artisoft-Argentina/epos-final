@@ -13,7 +13,7 @@ use RuntimeException;
 
 class DeliveryService
 {
-    public function __construct(private MovimientoService $movimientoService) {}
+    public function __construct(private StockMovementService $stockMovementService) {}
 
     /**
      * Crea una Delivery. Si status=delivered, descuenta stock del almacén indicado.
@@ -146,7 +146,7 @@ class DeliveryService
         DB::transaction(function () use ($delivery, $reason) {
             $stock = $this->lockedStock($delivery->product_id, $delivery->warehouse_id);
 
-            $this->movimientoService->registrar(
+            $this->stockMovementService->record(
                 $stock,
                 StockMovement::TYPE_RETURN,
                 $delivery->quantity,
@@ -215,7 +215,7 @@ class DeliveryService
             );
         }
 
-        $this->movimientoService->registrar(
+        $this->stockMovementService->record(
             $stock,
             StockMovement::TYPE_DELIVERY_EXIT,
             $delivery->quantity,

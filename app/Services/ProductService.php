@@ -14,7 +14,7 @@ class ProductService
 {
     public function __construct(
         private readonly ImageService $imageService,
-        private readonly MovimientoService $movimientoService,
+        private readonly StockMovementService $stockMovementService,
         private readonly PriceService $priceService
     ) {}
 
@@ -109,7 +109,7 @@ class ProductService
         ]);
 
         if ($quantity > 0) {
-            $this->movimientoService->registrar(
+            $this->stockMovementService->record(
                 $stock,
                 StockMovement::TYPE_ADJUSTMENT_ENTRY,
                 $quantity,

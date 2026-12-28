@@ -12,7 +12,7 @@ use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\Warehouse;
-use App\Services\MovimientoService;
+use App\Services\StockMovementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\BuildsBusiness;
@@ -211,7 +211,7 @@ it('VEN-2.7 rechaza una salida que dejaría el stock negativo', function () {
     $stock = Stock::forProductInWarehouse($this->product->id, Warehouse::isDefault()->value('id'));
     $movements = StockMovement::query()->count();
 
-    expect(fn () => app(MovimientoService::class)->registrar($stock, StockMovement::TYPE_ADJUSTMENT_EXIT, 11))
+    expect(fn () => app(StockMovementService::class)->record($stock, StockMovement::TYPE_ADJUSTMENT_EXIT, 11))
         ->toThrow(RuntimeException::class);
 
     expect(StockMovement::query()->count())->toBe($movements)

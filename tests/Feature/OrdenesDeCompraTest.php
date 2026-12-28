@@ -3,7 +3,7 @@
 use App\Models\Order;
 use App\Models\StockMovement;
 use App\Models\Supplier;
-use App\Services\MovimientoService;
+use App\Services\StockMovementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\BuildsBusiness;
 
@@ -79,17 +79,17 @@ it('COM-06 no deja ningún artículo ingresado si falla a mitad de camino', func
     $order = purchaseOrder(lines: 2);
     $before = StockMovement::query()->count();
 
-    $this->app->instance(MovimientoService::class, new class extends MovimientoService
+    $this->app->instance(StockMovementService::class, new class extends StockMovementService
     {
         public int $calls = 0;
 
-        public function registrar(...$arguments): StockMovement
+        public function record(...$arguments): StockMovement
         {
             if (++$this->calls === 2) {
                 throw new RuntimeException('Falla simulada en la segunda línea');
             }
 
-            return parent::registrar(...$arguments);
+            return parent::record(...$arguments);
         }
     });
 

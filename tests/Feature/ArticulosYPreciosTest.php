@@ -7,7 +7,7 @@ use App\Models\Sale;
 use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
-use App\Services\MovimientoService;
+use App\Services\StockMovementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\BuildsBusiness;
@@ -168,7 +168,7 @@ function productInTwoWarehouses(object $test, string $sku, int $minStock, int $i
     $product = $test->createProduct($inDefault, 1000, ['sku' => $sku, 'name' => $sku, 'min_stock' => $minStock]);
     $other = Warehouse::query()->firstOrCreate(['code' => 'SEC'], ['name' => 'Depósito secundario', 'active' => true]);
     if ($inOther > 0) {
-        app(MovimientoService::class)->registrar(Stock::forProductInWarehouse($product->id, $other->id), StockMovement::TYPE_PURCHASE_ENTRY, $inOther);
+        app(StockMovementService::class)->record(Stock::forProductInWarehouse($product->id, $other->id), StockMovement::TYPE_PURCHASE_ENTRY, $inOther);
     }
 
     return $product;
