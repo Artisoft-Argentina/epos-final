@@ -212,6 +212,50 @@ it('ARC-19 avisa cuando ARCA no responde o falla de otra forma', function (calla
     'otro error' => [fn () => Http::response(padronFault('Error interno'), 500), 'no pudo responder'],
 ]);
 
+it('ARC-19 en homologación suma el detalle técnico de ARCA al aviso genérico', function () {
+    $this->signIn('vendedor');
+    readyPadron();
+    Http::fake(['awshomo.afip.gov.ar/*' => Http::response(padronFault('Error interno de prueba'), 500)]);
+
+    $this->postJson(route('afip.consultar-cuit'), ['cuit' => '30710955057'])->assertUnprocessable()
+        ->assertJsonPath('error', fn (string $error) => str_contains($error, 'no pudo responder')
+            && str_contains($error, 'Detalle: SOAP Fault: Error interno de prueba'));
+});
+
+it('ARC-19 en producción no muestra el detalle técnico de ARCA', function () {
+    $this->signIn('vendedor');
+    readyPadron('production');
+    Http::fake(['aws.afip.gov.ar/*' => Http::response(padronFault('Error interno de prueba'), 500)]);
+
+    $this->postJson(route('afip.consultar-cuit'), ['cuit' => '30710955057'])->assertUnprocessable()
+        ->assertJsonPath('error', fn (string $error) => str_contains($error, 'no pudo responder')
+            && ! str_contains($error, 'Detalle') && ! str_contains($error, 'Error interno de prueba'));
+});
+
+it('ARC-20 deja vacía la razón social cuando ARCA no informa nombre', function (callable $body) {
+    $this->signIn('vendedor');
+    readyPadron();
+    Http::fake(['awshomo.afip.gov.ar/*' => Http::response($body())]);
+
+    $this->postJson(route('afip.consultar-cuit'), ['cuit' => '30000000007'])->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.business_name', '');
+})->with([
+    'constancia con error' => [fn () => '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>'
+        .'<getPersonaResponse><personaReturn><errorConstancia><error>sin datos</error></errorConstancia></personaReturn></getPersonaResponse>'
+        .'</soap:Body></soap:Envelope>'],
+    'datos generales sin nombre' => [fn () => padronSoap('<tipoPersona>JURIDICA</tipoPersona>')],
+]);
+
+it('ARC-20 conserva solo el apellido cuando falta el nombre', function () {
+    $this->signIn('vendedor');
+    readyPadron();
+    Http::fake(['awshomo.afip.gov.ar/*' => Http::response(padronSoap('<apellido>CARINE</apellido>'))]);
+
+    $this->postJson(route('afip.consultar-cuit'), ['cuit' => '20000000095'])->assertOk()
+        ->assertJsonPath('data.business_name', 'CARINE');
+});
+
 it('ARC-08 rechaza un número que no es CUIT ni DNI sin consultar a ARCA', function () {
     $this->signIn('vendedor');
 

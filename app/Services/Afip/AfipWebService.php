@@ -294,6 +294,12 @@ XML;
         }
     }
 
+    /** "Apellido, Nombre", sin la coma suelta cuando falta alguno de los dos. */
+    private function fullName(string $lastName, string $firstName): string
+    {
+        return implode(', ', array_filter([trim($lastName), trim($firstName)], fn (string $part): bool => $part !== ''));
+    }
+
     private function parsePadronResponse(string $response): array
     {
         $dom = new \DOMDocument;
@@ -329,7 +335,7 @@ XML;
             $nombre = $error->getElementsByTagName('nombre')->item(0)->nodeValue ?? '';
 
             return [
-                'razonsocial' => trim($apellido.', '.$nombre),
+                'razonsocial' => $this->fullName($apellido, $nombre),
                 'direccion' => '',
                 'localidad' => '',
                 'provincia' => '',
@@ -351,7 +357,7 @@ XML;
         if (empty($razonSocial)) {
             $apellido = $dg->getElementsByTagName('apellido')->item(0)->nodeValue ?? '';
             $nombre = $dg->getElementsByTagName('nombre')->item(0)->nodeValue ?? '';
-            $razonSocial = trim($apellido.', '.$nombre);
+            $razonSocial = $this->fullName($apellido, $nombre);
         }
 
         $domicilio = $dg->getElementsByTagName('domicilioFiscal')->item(0);
