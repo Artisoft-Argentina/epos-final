@@ -47,7 +47,7 @@ jobs:
     needs: build
     name: deploy ${{ matrix.server.name }}
     runs-on: ubuntu-latest
-    environment: dev
+    environment: ${{ matrix.server.environment || 'dev' }}
     strategy:
       fail-fast: false
       matrix:
@@ -61,7 +61,8 @@ jobs:
           # ip/username vacíos en el JSON → secrets.
           host: ${{ matrix.server.ip || secrets.VPS_HOST }}
           username: ${{ matrix.server.username || secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
+          # keySecret vacío → VPS_SSH_KEY; un servidor con su propia clave la indica por nombre (ej. VPS2_SSH_KEY).
+          key: ${{ matrix.server.keySecret && secrets[matrix.server.keySecret] || secrets.VPS_SSH_KEY }}
           port: ${{ matrix.server.port }}
           command_timeout: 30m
           envs: IMG
