@@ -98,6 +98,10 @@ localidad. Pueden usarlo los roles con `afip.consultar-cuit` (administrador y ve
 - Si no se puede, el aviso dice qué hacer (`ARC-19`): cargar el certificado, autorizar el servicio en ARCA, revisar
   el número o probar más tarde. En **homologación** el padrón solo conoce CUITs de prueba de ARCA (por ejemplo
   `30000000007`); con uno real contesta que no existe.
+- Si falla por un motivo que no reconoce, en **homologación** el aviso suma el detalle técnico de ARCA (`Detalle: …`)
+  para poder diagnosticar; en **producción** queda el aviso genérico, sin detalle (`ARC-19`).
+- Si ARCA contesta sin nombre ni apellido (pasa con algunos CUITs de prueba), la razón social queda vacía, no `,`
+  (`ARC-20`).
 - No guarda nada: solo completa el formulario y deja cargar los datos a mano.
 
 ## Flujo 3: Autorizar una venta
