@@ -63,7 +63,24 @@ composer run test                     # limpia config y corre Pest (Unit y Featu
 vendor/bin/pest tests/Feature/X.php   # un archivo puntual
 make e2e                              # casos de prueba por módulo (f=VEN-1.1 para uno solo)
 make sonar                            # análisis SonarQube (make sonar-down lo apaga)
+make hercules                         # pruebas con IA (opcional, ver abajo; make hercules-down lo apaga)
 ```
+
+### Hercules: pruebas con IA (opcional)
+
+[Hercules](https://github.com/test-zeus-ai/testzeus-hercules) corre casos escritos en lenguaje natural en un navegador
+real, manejado por un modelo de lenguaje (aquí, Groq). Sirve para explorar un flujo nuevo o probar un ambiente; **no
+reemplaza** a `make e2e` ni forma parte del CI, porque un agente de IA no da resultados repetibles.
+
+1. Poné `GROQ_API_KEY=<tu clave>` en el `.env` de la raíz (la misma que usa el asistente).
+2. Con la app levantada (`make up`): `make hercules`. El panel queda en `http://127.0.0.1:7373`; el enlace de ingreso
+   sale con `docker logs epos-hercules`.
+3. Un caso por línea de comandos: `make hercules-run f=vendedor-inicia-sesion.feature`. Los casos están en
+   `tests/hercules/cases/` (un escenario por archivo `.feature`) y los datos del ambiente, en
+   `tests/hercules/.hercules/envs/epos-local.json` (usuarios demo de arriba, solo para local).
+
+> **Qué sale de tu máquina:** el texto y las capturas de las páginas que Hercules ve viajan a Groq. Usalo solo con la
+> app local y datos demo, nunca con datos de clientes.
 
 `pint`, `format` y `lint` **modifican archivos**: revisá el diff. Para solo chequear: `vendor/bin/pint --test`,
 `npm run format:check` y `npx eslint .`.

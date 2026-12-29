@@ -121,6 +121,16 @@ sonar:
 e2e:
 	bash docker/e2e/correr.sh $(f)
 
+hercules:
+	docker compose -f docker/hercules/docker-compose.yml --env-file .env up -d
+	@echo "Hercules en http://127.0.0.1:7373 (enlace de ingreso: docker logs epos-hercules). Corré un caso con: make hercules-run f=vendedor-inicia-sesion.feature"
+
+hercules-run:
+	docker exec epos-hercules hercules run --project /work --env epos-local /work/cases/$(f)
+
+hercules-down:
+	docker compose -f docker/hercules/docker-compose.yml down
+
 sonar-down:
 	docker compose -f docker/sonar/docker-compose.yml down
 
