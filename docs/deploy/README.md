@@ -115,6 +115,8 @@ están ahí — ver [prod.md](prod.md) para el historial completo).
 - `beforeHooks` / `afterHooks`: comandos shell antes del `docker pull` / después del `compose up`. Corren en
   el mismo shell, así que un `export` en `beforeHooks` afecta al compose. Hoy están vacíos en los tres
   archivos (ver aviso arriba).
+- `environment`: Environment de GitHub del que salen los secretos de ese servidor. Vacío → el del ambiente (`dev`).
+  Hoy solo `deploy-dev.yml` lo lee; `dev2` usa `new-dev`.
 - `keySecret`: nombre del secreto del Environment con la clave privada de ese servidor. Vacío → `VPS_SSH_KEY`.
   Hoy solo `deploy-dev.yml` lo lee. El servidor `dev2` (`189.73.133.206`, servidor de pruebas extra) usa `VPS2_SSH_KEY`;
   su clave pública está instalada para el usuario `deploy` de ese VPS.

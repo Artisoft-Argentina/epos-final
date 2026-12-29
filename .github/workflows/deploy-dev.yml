@@ -47,7 +47,7 @@ jobs:
     needs: build
     name: deploy ${{ matrix.server.name }}
     runs-on: ubuntu-latest
-    environment: dev
+    environment: ${{ matrix.server.environment || 'dev' }}
     strategy:
       fail-fast: false
       matrix:
