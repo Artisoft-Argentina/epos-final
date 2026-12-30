@@ -36,6 +36,9 @@ completo, con las fechas/commits de cada cambio, en [prod.md](prod.md).
 ```
 feature/xxx ──PR──► dev ──PR──► qa ──PR──► main
 ```
+
+`dev` despliega solo en el servidor de velto.ar. El servidor `dev2` (`dev2.epos.ar`) se despliega desde la rama `dev2`, con su
+propio workflow, y un merge a una rama no toca el servidor de la otra.
 - Ramas `dev`, `qa`, `main` **protegidas** (PR obligatorio, sin push directo).
 - El push a cada rama **dispara su deploy** automáticamente.
 - **prod** además exige **aprobación manual** (GitHub Environment `production` con *required reviewers*;

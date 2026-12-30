@@ -8,16 +8,5 @@
     "beforeHooks": "",
     "afterHooks": "",
     "path": "/var/www/html/dev"
-  },
-  {
-    "name": "dev2",
-    "ip": "189.73.133.206",
-    "username": "deploy",
-    "port": "22",
-    "environment": "new-dev",
-    "keySecret": "VPS2_SSH_KEY",
-    "beforeHooks": "",
-    "afterHooks": "",
-    "path": "/var/www/html/dev"
   }
 ]
