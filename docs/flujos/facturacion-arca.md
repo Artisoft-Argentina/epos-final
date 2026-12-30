@@ -62,8 +62,7 @@ sequenceDiagram
 **Alternativa manual** (`POST settings/afip/upload`, `ARC-06`): subir `cert.pem` y `key.pem` generados fuera de
 EPOS. Se validan igual (que coincidan entre sí y que no estén vencidos).
 
-La pantalla "Empresa" (`empresa.store`, `ARC-09`) también deja subir el par, y pasa por la misma validación: hacen falta
-los dos archivos, y si alguno falla no se guarda nada (ni los demás datos del formulario).
+Los certificados se cargan **solo** desde la configuración de ARCA (`settings/afip`). La pantalla "Empresa" (`empresa.store`, `ARC-09`) no los recibe: ignora los archivos de certificado o clave que le lleguen y muestra un enlace a esa configuración.
 
 ## Flujo 2: Estado de los servicios
 

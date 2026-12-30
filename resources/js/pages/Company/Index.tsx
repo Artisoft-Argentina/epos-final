@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 
 interface Empresa {
     id?: string;
@@ -56,8 +56,6 @@ export default function Index({ empresa }: Props) {
         shop_accent_color: empresa.shop_accent_color || '',
         auto_invoice_online: Boolean(empresa.auto_invoice_online),
         logo: null as File | null,
-        cert_file: null as File | null,
-        key_file: null as File | null,
     });
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -251,29 +249,13 @@ export default function Index({ empresa }: Props) {
                                 <p className="mt-1 text-xs text-gray-500">Usa Homologación para pruebas, Producción para facturas reales</p>
                             </div>
                             <div className="mt-2 border-t pt-4 md:col-span-2">
-                                <p className="mb-3 text-sm font-medium">Certificados Digitales</p>
-                            </div>
-                            <div>
-                                <Label htmlFor="cert_file">Certificado AFIP (.pem, .crt, .txt)</Label>
-                                <Input
-                                    id="cert_file"
-                                    type="file"
-                                    accept=".pem,.crt,.cert,.txt"
-                                    onChange={(e) => setData('cert_file', e.target.files?.[0] || null)}
-                                />
-                                <p className="mt-1 text-xs text-gray-500">
-                                    Subí el certificado y la clave juntos: se verifica que correspondan y que no estén vencidos
+                                <p className="mb-1 text-sm font-medium">Certificados digitales</p>
+                                <p className="text-xs text-gray-500">
+                                    Los certificados de ARCA se cargan desde su configuración.{' '}
+                                    <Link href="/settings/afip" className="font-medium underline">
+                                        Configurar ARCA
+                                    </Link>
                                 </p>
-                            </div>
-                            <div>
-                                <Label htmlFor="key_file">Clave Privada AFIP (.pem, .key, .txt)</Label>
-                                <Input
-                                    id="key_file"
-                                    type="file"
-                                    accept=".pem,.key,.txt"
-                                    onChange={(e) => setData('key_file', e.target.files?.[0] || null)}
-                                />
-                                <p className="mt-1 text-xs text-gray-500">Sube tu clave privada AFIP correspondiente al certificado</p>
                             </div>
                         </CardContent>
                     </Card>
