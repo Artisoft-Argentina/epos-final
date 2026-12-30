@@ -12,7 +12,6 @@ use App\Services\Afip\CertificateService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use RuntimeException;
@@ -34,7 +33,8 @@ class AfipController extends Controller
 
         return Inertia::render('settings/afip', [
             'config' => [
-                'cuit' => $empresa?->tax_id,
+                'cuit' => $empresa?->tax_id ?: config('afip.cuit'),
+                'cuit_is_fallback' => ! $empresa?->tax_id,
                 'ambiente' => $empresa?->afip_environment ?? 'homologacion',
                 'punto_venta' => $empresa?->pos_number ?? 1,
                 'cert_exists' => file_exists("{$afipDir}/cert.pem"),
@@ -52,30 +52,12 @@ class AfipController extends Controller
     public function healthCheck()
     {
         $results = [
-            'api_publica' => $this->checkApiPublica(),
             'wsfe' => $this->checkWsfe(),
             'padron' => $this->checkPadron(),
             'certificados' => $this->checkCertificados(),
         ];
 
         return response()->json($results);
-    }
-
-    private function checkApiPublica(): array
-    {
-        try {
-            $response = Http::timeout(10)->connectTimeout(5)
-                ->get('https://soa.afip.gob.ar/sr-padron/v2/persona/33693450239');
-
-            if ($response->ok() && $response->json('datosGenerales')) {
-                return ['status' => 'ok', 'message' => 'API pública funcionando correctamente'];
-            }
-
-        } catch (\Exception) {
-            // ARCA no garantiza este servicio: su caída no impide facturar.
-        }
-
-        return ['status' => 'warning', 'message' => 'ARCA no lo tiene disponible. No hace falta para facturar ni depende de tu certificado.'];
     }
 
     private function checkWsfe(): array

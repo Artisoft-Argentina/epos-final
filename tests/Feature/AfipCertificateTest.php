@@ -279,7 +279,7 @@ it('el padrón usa el servicio vigente y acepta el anterior si es el autorizado'
     $response = $this->getJson('/settings/afip/health')->assertOk()
         ->assertJsonPath('padron.status', $status)
         ->assertJsonPath('wsfe.status', 'error')
-        ->assertJsonPath('api_publica.status', 'warning');
+        ->assertJsonMissingPath('api_publica');
 
     if ($status === 'error') {
         expect($response->json('padron.message'))->toContain('ws_sr_constancia_inscripcion');

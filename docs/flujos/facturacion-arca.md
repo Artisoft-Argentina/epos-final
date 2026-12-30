@@ -66,14 +66,15 @@ Los certificados se cargan **solo** desde la configuración de ARCA (`settings/a
 
 ## Flujo 2: Estado de los servicios
 
-`GET settings/afip/health` (`ARC-07`) devuelve cuatro chequeos:
+`GET settings/afip/health` (`ARC-07`) devuelve tres chequeos:
 
 | Chequeo | Qué verifica |
 |---|---|
 | `certificados` | Que existan, sean legibles y cuántos días faltan: aviso a menos de 30 días, error si vencieron |
 | `wsfe` | Que se pueda obtener token de facturación |
 | `padron` | Que se pueda obtener token del servicio de constancia de inscripción |
-| `api_publica` | El padrón público de ARCA; es informativo, no hace falta para facturar |
+
+La pantalla `settings/afip` (`ARC-21`) muestra el CUIT con el que se factura: el de la empresa o, si no tiene, el de respaldo de `AFIP_CUIT`, rotulado como tal.
 
 Distingue "el certificado no coincide con el CUIT" de "el certificado es válido pero falta autorizarlo para el
 servicio" (paso 4 del asistente).
