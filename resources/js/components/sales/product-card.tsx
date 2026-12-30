@@ -22,6 +22,8 @@ interface ProductCardProps {
     dense?: boolean;
     /** Stock del artículo en el almacén del punto de venta. */
     stock?: number | null;
+    /** El artículo no tiene precio en la lista elegida: se ve apagado y no se agrega. */
+    noPrice?: boolean;
     onAdd: () => void;
     onHover?: () => void;
 }
@@ -41,9 +43,16 @@ function primaryImage(product: CatalogProduct) {
  * botón de eliminar. Esa diferencia es deliberada: si se parecieran, volvería
  * la confusión entre lo que se puede agregar y lo que ya está cargado.
  */
-export function ProductCard({ product, price, view, highlighted, dense, stock, onAdd, onHover }: ProductCardProps) {
+export function ProductCard({ product, price, view, highlighted, dense, stock, noPrice, onAdd, onHover }: ProductCardProps) {
     const img = primaryImage(product);
     const outOfStock = stock !== undefined && stock !== null && stock <= 0;
+
+    // `aria-disabled` y no `disabled`: el clic tiene que llegar para explicar por qué no se agrega.
+    const priceLabel = noPrice ? (
+        <span className="text-xs font-medium text-destructive">Sin precio en esta lista</span>
+    ) : (
+        <span className="text-sm font-semibold text-primary tabular-nums">{fmt(price)}</span>
+    );
 
     const stockBadge =
         stock === undefined || stock === null ? null : (
@@ -61,11 +70,12 @@ export function ProductCard({ product, price, view, highlighted, dense, stock, o
             <button
                 type="button"
                 onClick={onAdd}
+                aria-disabled={noPrice || undefined}
                 onMouseEnter={onHover}
                 className={cn(
                     'flex w-full flex-col gap-0.5 rounded-lg border bg-card px-3 py-2 text-left transition-colors',
                     highlighted ? 'border-primary bg-accent' : 'hover:bg-accent',
-                    outOfStock && 'opacity-60',
+                    (outOfStock || noPrice) && 'opacity-60',
                 )}
             >
                 <div className="flex w-full items-start gap-2">
@@ -75,7 +85,7 @@ export function ProductCard({ product, price, view, highlighted, dense, stock, o
 
                 <div className="flex w-full items-center gap-2">
                     <span className="truncate text-xs text-muted-foreground">{product.sku}</span>
-                    <span className="ml-auto shrink-0 text-sm font-semibold text-primary tabular-nums">{fmt(price)}</span>
+                    <span className="ml-auto shrink-0">{priceLabel}</span>
                     <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
                         <Plus className="size-3.5" />
                     </span>
@@ -89,11 +99,12 @@ export function ProductCard({ product, price, view, highlighted, dense, stock, o
             <button
                 type="button"
                 onClick={onAdd}
+                aria-disabled={noPrice || undefined}
                 onMouseEnter={onHover}
                 className={cn(
                     'flex w-full items-center gap-3 rounded-lg border bg-card px-3 py-2 text-left transition-colors',
                     highlighted ? 'border-primary bg-accent' : 'hover:bg-accent',
-                    outOfStock && 'opacity-60',
+                    (outOfStock || noPrice) && 'opacity-60',
                 )}
             >
                 {img ? (
@@ -113,7 +124,7 @@ export function ProductCard({ product, price, view, highlighted, dense, stock, o
                 </div>
 
                 {stockBadge}
-                <span className="shrink-0 text-sm font-semibold text-primary tabular-nums">{fmt(price)}</span>
+                <span className="shrink-0">{priceLabel}</span>
                 <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
                     <Plus className="size-4" />
                 </span>
@@ -125,11 +136,12 @@ export function ProductCard({ product, price, view, highlighted, dense, stock, o
         <button
             type="button"
             onClick={onAdd}
+            aria-disabled={noPrice || undefined}
             onMouseEnter={onHover}
             className={cn(
                 'flex flex-col overflow-hidden rounded-xl border bg-card text-left shadow-sm transition-colors',
                 highlighted ? 'border-primary ring-2 ring-primary/20' : 'hover:border-primary/30',
-                outOfStock && 'opacity-60',
+                (outOfStock || noPrice) && 'opacity-60',
             )}
         >
             <div className="relative flex h-24 items-center justify-center bg-muted">
@@ -145,7 +157,7 @@ export function ProductCard({ product, price, view, highlighted, dense, stock, o
                 <p className="line-clamp-2 text-sm leading-snug font-medium">{product.name}</p>
                 <p className="text-xs text-muted-foreground">{product.sku}</p>
                 <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                    <span className="text-sm font-semibold text-primary tabular-nums">{fmt(price)}</span>
+                    {priceLabel}
                     <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
                         <Plus className="size-4" />
                     </span>

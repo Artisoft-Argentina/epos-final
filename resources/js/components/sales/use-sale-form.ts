@@ -2,6 +2,7 @@ import type { CatalogView } from '@/components/sales/product-card';
 import type { SaleItem, WarehouseStock } from '@/components/sales/sale-line';
 import { useForm, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 
 export interface Customer {
     id: string;
@@ -353,6 +354,9 @@ export function useSaleForm({
         return 0;
     };
 
+    /** El artículo tiene precio en la lista elegida. Sin él no se puede vender por esa lista. */
+    const hasListPrice = (product: Product): boolean => priceForProduct(product) > 0;
+
     const fetchStockForProduct = async (productId: string) => {
         if (stockByProduct[productId]) return;
         try {
@@ -392,6 +396,11 @@ export function useSaleForm({
     };
 
     const addProduct = (product: Product) => {
+        if (!hasListPrice(product)) {
+            toast.error(`«${product.name}» no tiene precio en esta lista.`);
+            return;
+        }
+
         const productId = product.id.toString();
         fetchStockForProduct(productId);
 
@@ -555,10 +564,23 @@ export function useSaleForm({
     const itemErrorKeys = Object.keys(errors).filter((k) => k.startsWith('items'));
     const unitCount = items.reduce((sum, item) => sum + item.quantity, 0);
     // Sin lista de precios no hay precio de línea: la venta no se puede facturar.
+    // Un renglón en cero llega así cuando se cambia a una lista donde el artículo no tiene precio.
+    const hasUnpricedLine = items.some((item) => !!item.product_id && Number(item.price) <= 0);
     const canSubmit =
-        !processing && !!data.customer_id && !!data.price_list_id && items.length > 0 && !hasEmptyLine && Number(data.payment_amount) <= total;
+        !processing &&
+        !!data.customer_id &&
+        !!data.price_list_id &&
+        items.length > 0 &&
+        !hasEmptyLine &&
+        !hasUnpricedLine &&
+        Number(data.payment_amount) <= total;
 
-    const submit = () => post(route('sales.store'));
+    /**
+     * Registra la venta. `onFinish` corre cuando el servidor respondió, sea cual sea el resultado, y deja que quien
+     * abrió un diálogo o una hoja de confirmación la cierre: si la venta se rechaza, el error tiene que verse en el
+     * comprobante y no quedar tapado.
+     */
+    const submit = (options?: { onFinish?: () => void }) => post(route('sales.store'), { onFinish: () => options?.onFinish?.() });
 
     const errorFor = (index: number): string | undefined =>
         (errors[`items.${index}.price` as keyof typeof errors] ||
@@ -607,6 +629,8 @@ export function useSaleForm({
         setMobileView,
         stockOf,
         priceForProduct,
+        hasListPrice,
+        hasUnpricedLine,
 
         // escáner
         isScanning,

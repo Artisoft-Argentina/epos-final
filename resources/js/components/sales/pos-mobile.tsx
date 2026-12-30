@@ -63,6 +63,7 @@ export function PosMobile({ sale }: { sale: SaleForm }) {
         setMobileView,
         stockOf,
         priceForProduct,
+        hasListPrice,
         setIsScanning,
         items,
         unitCount,
@@ -273,6 +274,7 @@ export function PosMobile({ sale }: { sale: SaleForm }) {
                                             key={product.id}
                                             product={product}
                                             price={priceForProduct(product)}
+                                            noPrice={!hasListPrice(product)}
                                             view={mobileView}
                                             dense
                                             stock={stockOf(product)}
@@ -474,7 +476,7 @@ export function PosMobile({ sale }: { sale: SaleForm }) {
                                 {/* `type="button"` y no submit: el Sheet se dibuja en un
                                     portal, así que en el DOM queda fuera del <form> y un
                                     submit nativo no encontraría el formulario. */}
-                                <Button type="button" size="lg" disabled={!canSubmit} onClick={submit}>
+                                <Button type="button" size="lg" disabled={!canSubmit} onClick={() => submit({ onFinish: () => closePayment(false) })}>
                                     {processing ? 'Procesando...' : 'Confirmar venta'}
                                 </Button>
                             </div>

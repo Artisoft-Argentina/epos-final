@@ -66,6 +66,8 @@ export function SaleLine({ item, product, products, warehouses, stocks, error, o
     const stockHere = selectedStock?.quantity ?? 0;
     const missing = item.product_id ? item.quantity - stockHere : 0;
     const insufficient = missing > 0;
+    // Llega en cero cuando se cambia a una lista donde el artículo no tiene precio.
+    const noPrice = !!item.product_id && Number(item.price) <= 0;
     const otherStock = stocks.filter((s) => String(s.warehouse_id) !== item.warehouse_id && s.quantity >= item.quantity);
 
     // El selector de almacén sólo aparece si hay entre qué elegir. Con uno solo
@@ -148,7 +150,12 @@ export function SaleLine({ item, product, products, warehouses, stocks, error, o
                 <div className="shrink-0 text-right">
                     {editingPrice ? (
                         <div ref={priceRef} onBlur={() => setEditingPrice(false)}>
-                            <MoneyInput value={item.price} onValueChange={(v) => onChange({ price: v })} className="h-7 w-24 text-xs" />
+                            <MoneyInput
+                                id={`price-${item.product_id}`}
+                                value={item.price}
+                                onValueChange={(v) => onChange({ price: v })}
+                                className="h-7 w-24 text-xs"
+                            />
                         </div>
                     ) : item.quantity > 1 ? (
                         <>
@@ -185,6 +192,7 @@ export function SaleLine({ item, product, products, warehouses, stocks, error, o
                 </Button>
             </div>
 
+            {noPrice && <p className="text-xs text-destructive">Sin precio en esta lista. Cargá un precio o cambiá de lista.</p>}
             {error && <p className="text-xs text-destructive">{error}</p>}
 
             {showExtra && (

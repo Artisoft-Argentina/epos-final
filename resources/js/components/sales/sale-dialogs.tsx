@@ -92,7 +92,7 @@ export function ConfirmSaleDialog({ open, onOpenChange, sale }: ConfirmSaleDialo
                     </Button>
                     {/* `autoFocus` para que la secuencia siga siendo teclado: F2 abre,
                         Enter confirma. */}
-                    <Button type="button" autoFocus disabled={!canSubmit} onClick={submit}>
+                    <Button type="button" autoFocus disabled={!canSubmit} onClick={() => submit({ onFinish: () => onOpenChange(false) })}>
                         {processing ? 'Procesando...' : 'Confirmar venta'}
                     </Button>
                 </DialogFooter>
