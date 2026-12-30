@@ -1,12 +1,13 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
+import { FormField } from '@/components/form-field';
+import { fmt } from '@/components/sales/use-sale-form';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { FormField } from '@/components/form-field';
-import { ArrowLeft, AlertTriangle } from 'lucide-react';
+import AppLayout from '@/layouts/app-layout';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { AlertTriangle, ArrowLeft } from 'lucide-react';
 
 interface Factura {
     id: string;
@@ -54,24 +55,20 @@ export default function Edit({ factura }: Props) {
             <Head title={`Editar Factura #${factura.invoice_number}`} />
 
             <div className="p-6">
-                <div className="flex items-center gap-4 mb-6">
+                <div className="mb-6 flex items-center gap-4">
                     <Link href={route('sales.index')}>
                         <Button variant="outline" size="sm">
-                            <ArrowLeft className="w-4 h-4 mr-2" />
+                            <ArrowLeft className="mr-2 h-4 w-4" />
                             Volver
                         </Button>
                     </Link>
-                    <h1 className="text-2xl font-semibold text-foreground">
-                        Editar Factura #{factura.invoice_number}
-                    </h1>
+                    <h1 className="text-2xl font-semibold text-foreground">Editar Factura #{factura.invoice_number}</h1>
                 </div>
 
                 {factura.cae && (
                     <Alert variant="warning">
                         <AlertTriangle className="size-4" />
-                        <AlertDescription>
-                            Esta factura ya está autorizada en AFIP (CAE: {factura.cae}) y no puede ser editada.
-                        </AlertDescription>
+                        <AlertDescription>Esta factura ya está autorizada en AFIP (CAE: {factura.cae}) y no puede ser editada.</AlertDescription>
                     </Alert>
                 )}
 
@@ -91,7 +88,7 @@ export default function Edit({ factura }: Props) {
                             </div>
                             <div>
                                 <Label>Subtotal</Label>
-                                <p className="text-sm font-semibold">${Number(subtotal).toFixed(2)}</p>
+                                <p className="text-sm font-semibold">{fmt(subtotal)}</p>
                             </div>
                         </CardContent>
                     </Card>
@@ -103,16 +100,40 @@ export default function Edit({ factura }: Props) {
                         <CardContent>
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 <FormField label="Recargo" htmlFor="surcharge" error={errors.surcharge}>
-                                    <Input id="surcharge" type="text" min="0" value={data.surcharge.toString()} onChange={(e) => { const v = e.target.value; const n = v.includes('.') ? parseFloat(v) : parseFloat(v + '.00'); setData('surcharge', isNaN(n) ? 0 : n); }} disabled={!!factura.cae} placeholder="0.00" />
+                                    <Input
+                                        id="surcharge"
+                                        type="text"
+                                        min="0"
+                                        value={data.surcharge.toString()}
+                                        onChange={(e) => {
+                                            const v = e.target.value;
+                                            const n = v.includes('.') ? Number.parseFloat(v) : Number.parseFloat(v + '.00');
+                                            setData('surcharge', Number.isNaN(n) ? 0 : n);
+                                        }}
+                                        disabled={!!factura.cae}
+                                        placeholder="0.00"
+                                    />
                                 </FormField>
                                 <FormField label="Descuento" htmlFor="additional_discount" error={errors.additional_discount}>
-                                    <Input id="additional_discount" type="text" min="0" value={data.additional_discount.toString()} onChange={(e) => { const v = e.target.value; const n = v.includes('.') ? parseFloat(v) : parseFloat(v + '.00'); setData('additional_discount', isNaN(n) ? 0 : n); }} disabled={!!factura.cae} placeholder="0.00" />
+                                    <Input
+                                        id="additional_discount"
+                                        type="text"
+                                        min="0"
+                                        value={data.additional_discount.toString()}
+                                        onChange={(e) => {
+                                            const v = e.target.value;
+                                            const n = v.includes('.') ? Number.parseFloat(v) : Number.parseFloat(v + '.00');
+                                            setData('additional_discount', Number.isNaN(n) ? 0 : n);
+                                        }}
+                                        disabled={!!factura.cae}
+                                        placeholder="0.00"
+                                    />
                                 </FormField>
 
-                                <div className="pt-4 border-t">
-                                    <div className="flex justify-between items-center">
+                                <div className="border-t pt-4">
+                                    <div className="flex items-center justify-between">
                                         <Label className="text-lg font-semibold">Total Final</Label>
-                                        <span className="text-lg font-bold">${total.toFixed(2)}</span>
+                                        <span className="text-lg font-bold">{fmt(total)}</span>
                                     </div>
                                 </div>
 
@@ -141,13 +162,13 @@ export default function Edit({ factura }: Props) {
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Subtotal</th>
                                     </tr>
                                 </thead>
-                                <tbody className="bg-white divide-y divide-gray-200">
+                                <tbody className="divide-y divide-gray-200 bg-white">
                                     {factura.products.map((p, index) => (
                                         <tr key={index}>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm">{p.pivot.name}</td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm">{p.pivot.quantity}</td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm">${p.pivot.unit_price}</td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold">${p.pivot.subtotal}</td>
+                                            <td className="px-6 py-4 text-sm whitespace-nowrap">{p.pivot.name}</td>
+                                            <td className="px-6 py-4 text-sm whitespace-nowrap">{p.pivot.quantity}</td>
+                                            <td className="px-6 py-4 text-sm whitespace-nowrap">${p.pivot.unit_price}</td>
+                                            <td className="px-6 py-4 text-sm font-semibold whitespace-nowrap">${p.pivot.subtotal}</td>
                                         </tr>
                                     ))}
                                 </tbody>

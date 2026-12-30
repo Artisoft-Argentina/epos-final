@@ -1,5 +1,6 @@
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog';
+import { fmt } from '@/components/sales/use-sale-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -149,7 +150,7 @@ export default function Show({ factura, warehouses }: Props) {
                             <ConfirmActionDialog
                                 url={route('credit-notes.store', factura.id)}
                                 title={factura.credit_note ? 'Reintentar nota de crédito' : 'Emitir nota de crédito'}
-                                description={`¿Emitir en ARCA la nota de crédito de la ${voucher} de ${factura.customer.business_name} por ${Number(factura.total).toFixed(2)}? Anula la factura por completo: se restaurará el inventario entregado y se acreditará lo pagado al cliente. No se puede deshacer.`}
+                                description={`¿Emitir en ARCA la nota de crédito de la ${voucher} de ${factura.customer.business_name} por ${fmt(factura.total)}? Anula la factura por completo: se restaurará el inventario entregado y se acreditará lo pagado al cliente. No se puede deshacer.`}
                                 field={{ name: 'reason', label: 'Motivo (opcional)', placeholder: 'Ej.: devolución de mercadería', maxLength: 255 }}
                                 confirmLabel="Emitir nota de crédito"
                                 processingLabel="Emitiendo..."
@@ -166,7 +167,7 @@ export default function Show({ factura, warehouses }: Props) {
                                 url={route('sales.cancel', factura.id)}
                                 method="patch"
                                 title="Cancelar venta"
-                                description={`¿Cancelar la ${voucher} de ${factura.customer.business_name} por $${Number(factura.total).toFixed(2)}? Se restaurará el inventario entregado y se acreditará lo pagado al cliente. La cancelación no se puede deshacer.`}
+                                description={`¿Cancelar la ${voucher} de ${factura.customer.business_name} por ${fmt(factura.total)}? Se restaurará el inventario entregado y se acreditará lo pagado al cliente. La cancelación no se puede deshacer.`}
                                 confirmLabel="Cancelar venta"
                                 processingLabel="Cancelando..."
                                 trigger={
@@ -242,42 +243,40 @@ export default function Show({ factura, warehouses }: Props) {
                         <CardContent className="space-y-4">
                             <div>
                                 <span className="block text-sm font-medium text-gray-500">Subtotal</span>
-                                <p className="text-sm">${Number(factura.subtotal).toFixed(2)}</p>
+                                <p className="text-sm">{fmt(factura.subtotal)}</p>
                             </div>
                             {factura.surcharge && Number(factura.surcharge) > 0 && (
                                 <div>
                                     <span className="block text-sm font-medium text-gray-500">Recargo</span>
-                                    <p className="text-sm text-orange-600">+${Number(factura.surcharge).toFixed(2)}</p>
+                                    <p className="text-sm text-orange-600">+{fmt(factura.surcharge)}</p>
                                 </div>
                             )}
                             {factura.additional_discount && Number(factura.additional_discount) > 0 && (
                                 <div>
                                     <span className="block text-sm font-medium text-gray-500">Descuento</span>
-                                    <p className="text-sm text-green-600">-${Number(factura.additional_discount).toFixed(2)}</p>
+                                    <p className="text-sm text-green-600">-{fmt(factura.additional_discount)}</p>
                                 </div>
                             )}
                             <div>
                                 <span className="block text-sm font-medium text-gray-500">Total</span>
-                                <p className="text-lg font-bold">${Number(factura.total).toFixed(2)}</p>
+                                <p className="text-lg font-bold">{fmt(factura.total)}</p>
                             </div>
                             <div>
                                 <span className="block text-sm font-medium text-gray-500">Total Pagado</span>
-                                <p className="text-sm font-semibold text-green-600">${totalPagado.toFixed(2)}</p>
+                                <p className="text-sm font-semibold text-green-600">{fmt(totalPagado)}</p>
                             </div>
                             {/* Una venta cancelada no adeuda: lo pagado se acreditó al cliente. */}
                             {cancelada
                                 ? totalPagado > 0 && (
                                       <div>
                                           <span className="block text-sm font-medium text-muted-foreground">Saldo Pendiente</span>
-                                          <p className="text-sm text-muted-foreground">
-                                              Venta cancelada — ${totalPagado.toFixed(2)} acreditados al cliente
-                                          </p>
+                                          <p className="text-sm text-muted-foreground">Venta cancelada — {fmt(totalPagado)} acreditados al cliente</p>
                                       </div>
                                   )
                                 : saldoPendiente > 0 && (
                                       <div>
                                           <span className="block text-sm font-medium text-muted-foreground">Saldo Pendiente</span>
-                                          <p className="text-lg font-bold text-destructive">${saldoPendiente.toFixed(2)}</p>
+                                          <p className="text-lg font-bold text-destructive">{fmt(saldoPendiente)}</p>
                                       </div>
                                   )}
                         </CardContent>
@@ -309,8 +308,8 @@ export default function Show({ factura, warehouses }: Props) {
                                             <td className="p-2 font-mono text-sm">{product.sku}</td>
                                             <td className="p-2 font-medium">{product.name}</td>
                                             <td className="p-2">{product.pivot.quantity}</td>
-                                            <td className="p-2">${Number(product.pivot.unit_price).toFixed(2)}</td>
-                                            <td className="p-2">${Number(product.pivot.subtotal).toFixed(2)}</td>
+                                            <td className="p-2">{fmt(product.pivot.unit_price)}</td>
+                                            <td className="p-2">{fmt(product.pivot.subtotal)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -342,7 +341,7 @@ export default function Show({ factura, warehouses }: Props) {
                                     <tbody>
                                         {factura.payments.map((payment) => (
                                             <tr key={payment.id} className="border-b">
-                                                <td className="p-2 font-medium">${Number(payment.amount).toFixed(2)}</td>
+                                                <td className="p-2 font-medium">{fmt(payment.amount)}</td>
                                                 <td className="p-2">{metodoPagoLabels[payment.payment_method] || payment.payment_method}</td>
                                                 <td className="p-2">{new Date(payment.payment_date).toLocaleDateString()}</td>
                                                 <td className="p-2">{payment.notes || '-'}</td>
@@ -351,7 +350,7 @@ export default function Show({ factura, warehouses }: Props) {
                                                         <DeleteConfirmationDialog
                                                             url={route('payments.destroy', payment.id)}
                                                             title="Eliminar pago"
-                                                            description={`¿Está seguro que desea eliminar este pago de $${Number(payment.amount).toFixed(2)}?`}
+                                                            description={`¿Está seguro que desea eliminar este pago de ${fmt(payment.amount)}?`}
                                                             trigger={
                                                                 <Button variant="outline" size="sm">
                                                                     <Trash2 className="h-4 w-4" />

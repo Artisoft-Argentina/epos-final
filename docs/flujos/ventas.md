@@ -162,6 +162,8 @@ venta está cancelada, si ya tiene CAE, o si se envió a ARCA y falta confirmar 
 bloqueada se recalcula el total, y **el total nunca puede quedar por debajo de lo ya cobrado**: habría un saldo
 negativo que ninguna pantalla sabe mostrar (`VEN-1.13`, `VEN-1.14`).
 
+El detalle de la venta (`VEN-4.10`) y la pantalla de ajuste de total muestran los importes con el mismo formato que el resto: punto de miles, coma decimal y dos decimales.
+
 ## Flujo 4: Entregas y stock
 
 **El stock solo se mueve por entregas.** Toda salida tiene su `StockMovement` y el servicio rechaza cualquier
