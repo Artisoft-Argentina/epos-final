@@ -5,7 +5,7 @@ el POS y la tienda online. El artículo en sí (alta, imágenes, códigos) está
 [articulos.md](articulos.md).
 
 > **Qué se verifica y cómo:** los casos están en [../casos-prueba/articulos.md](../casos-prueba/articulos.md)
-> (`ART-01` a `ART-06`). El cálculo se prueba en `tests/Feature/PriceServiceTest.php`.
+> (`ART-01` a `ART-06` y `ART-12`). El cálculo se prueba en `tests/Feature/PriceServiceTest.php`.
 
 ## Quién puede hacer qué
 
@@ -55,6 +55,13 @@ precio en **todas las listas activas** con `is_manual = false` (`ART-01`).
 - Los precios **manuales quedan intactos**.
 
 Si el costo nuevo es igual al anterior (con tolerancia de medio centavo), no hace nada.
+
+### Reactivar un artículo
+
+Un artículo desactivado no recibe precio cuando se crea una lista (solo se calculan los activos). Al reactivarlo,
+con el botón de activar o desde el formulario de edición, `PriceService::fillMissingPrices()` le crea el precio
+automático en las listas activas donde todavía no tiene uno (`ART-12`). Los precios que ya tenía, manuales o no,
+no se tocan.
 
 ## Flujo 3: Fijar un precio a mano
 

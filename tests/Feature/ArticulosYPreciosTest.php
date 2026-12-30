@@ -140,6 +140,50 @@ it('ART-08 al volver a activar un artículo tiene el precio actual de la lista',
     expect(priceOf($this->product, $this->list))->toBe([2000.0, false]);
 });
 
+/** Crea una lista mientras el artículo está desactivado y devuelve la lista nueva. */
+function listCreatedWhileInactive(Product $product): PriceList
+{
+    test()->signIn('admin');
+    test()->patch(route('products.toggle-active', $product));
+    test()->post(route('price-lists.store'), [
+        'name' => 'Gremio', 'percentage' => 100, 'pricing_strategy' => 'list', 'default_pos' => false, 'default_ecommerce' => false,
+    ])->assertRedirect();
+
+    return PriceList::query()->where('name', 'Gremio')->firstOrFail();
+}
+
+it('ART-12 un artículo desactivado no recibe precio en la lista nueva y lo recibe al activarlo', function () {
+    $gremio = listCreatedWhileInactive($this->product);
+    expect($gremio->products()->whereKey($this->product->id)->exists())->toBeFalse();
+
+    $this->patch(route('products.toggle-active', $this->product));
+
+    expect(priceOf($this->product, $gremio))->toBe([2000.0, false]);
+});
+
+it('ART-12 al activarlo desde la edición también recibe el precio de la lista nueva', function () {
+    $gremio = listCreatedWhileInactive($this->product);
+    $product = $this->product->fresh();
+
+    $this->put(route('products.update', $product), [
+        'name' => $product->name, 'unit' => $product->unit, 'cost' => $product->cost, 'tax_rate' => $product->tax_rate,
+        'min_stock' => 0, 'category_id' => $product->category_id, 'active' => true, 'published' => true,
+    ])->assertRedirect();
+
+    expect($product->fresh()->active)->toBeTrue()
+        ->and(priceOf($product, $gremio))->toBe([2000.0, false]);
+});
+
+it('ART-12 al activarlo conserva el precio manual que ya tenía en otra lista', function () {
+    $gremio = listCreatedWhileInactive($this->product);
+    $this->post(route('price-lists.override-price', $this->list), ['product_id' => $this->product->id, 'price' => 1800]);
+
+    $this->patch(route('products.toggle-active', $this->product));
+
+    expect(priceOf($this->product, $this->list))->toBe([1800.0, true])
+        ->and(priceOf($this->product, $gremio))->toBe([2000.0, false]);
+});
+
 it('ART-08 las ventas anteriores conservan sus líneas cuando se elimina el artículo', function () {
     $sale = $this->createSale($this->signIn('vendedor'), $this->customer, $this->product, 2, ['auto_delivery' => false]);
     $this->signIn('admin');

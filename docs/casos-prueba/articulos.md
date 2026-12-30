@@ -13,3 +13,4 @@
 | ART-09 | Media | Administrador | Imprimir etiquetas con código | El código impreso (EAN o SKU) encuentra el artículo en el lector | products.barcode, products.qr, products.codes, products.print-labels, scanner.buscar | Feature |
 | ART-10 | Media | Administrador | Administrar categorías y marcas | Se pueden crear, editar y desactivar; no se elimina una con artículos | categories.*, brands.* | Feature |
 | ART-11 | Alta | Administrador | Ver el stock de un artículo repartido en varios almacenes | La lista, el detalle y los indicadores de stock bajo y sin stock suman todos los almacenes | products.index, products.show | Feature |
+| ART-12 | Alta | Administrador | Reactivar un artículo que quedó sin precio en una lista creada mientras estaba desactivado | Al reactivarlo, con el botón o desde la edición, recibe su precio en esa lista; los precios que ya tenía no cambian | products.toggle-active, products.update, price-lists.store | Feature |

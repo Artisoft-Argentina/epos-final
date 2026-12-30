@@ -32,7 +32,7 @@ class PriceService
         $sync = [];
         foreach ($lists as $list) {
             $sync[$list->id] = [
-                'price'     => $this->resolvePrice($product, $list),
+                'price' => $this->resolvePrice($product, $list),
                 'is_manual' => false,
             ];
         }
@@ -41,9 +41,32 @@ class PriceService
     }
 
     /**
+     * Crea el precio automático del artículo en las listas activas donde todavía no tiene uno
+     * (por ejemplo, una lista creada mientras el artículo estaba desactivado). No toca los precios existentes.
+     */
+    public function fillMissingPrices(Product $product): void
+    {
+        $existing = DB::table('price_list_products')
+            ->where('product_id', $product->id)
+            ->pluck('price_list_id');
+
+        $sync = [];
+        foreach (PriceList::where('active', true)->whereNotIn('id', $existing)->get() as $list) {
+            $sync[$list->id] = [
+                'price' => $this->resolvePrice($product, $list),
+                'is_manual' => false,
+            ];
+        }
+
+        if ($sync !== []) {
+            $product->priceLists()->syncWithoutDetaching($sync);
+        }
+    }
+
+    /**
      * Recalcula masivamente los precios de una lista.
      *
-     * @param string $strategy 'all' = sobreescribe manuales | 'auto_only' = respeta manuales
+     * @param  string  $strategy  'all' = sobreescribe manuales | 'auto_only' = respeta manuales
      */
     public function recalculateList(PriceList $priceList, string $strategy, ?User $user = null): void
     {
@@ -61,8 +84,8 @@ class PriceService
                     continue;
                 }
 
-                $newPrice     = $this->resolvePrice($product, $priceList);
-                $oldPrice     = $pivot ? (float) $pivot->price : 0.0;
+                $newPrice = $this->resolvePrice($product, $priceList);
+                $oldPrice = $pivot ? (float) $pivot->price : 0.0;
                 $priceChanged = ! $pivot || ! $this->sameMoney($oldPrice, $newPrice);
                 // strategy 'all' debe resetear is_manual aunque el precio no cambie
                 $needsManualReset = $strategy === 'all' && $pivot && $pivot->is_manual;
@@ -73,19 +96,19 @@ class PriceService
 
                 $priceList->products()->syncWithoutDetaching([
                     $product->id => [
-                        'price'     => $newPrice,
+                        'price' => $newPrice,
                         'is_manual' => false,
                     ],
                 ]);
 
                 if ($user && $priceChanged) {
                     PriceHistory::create([
-                        'product_id'    => $product->id,
+                        'product_id' => $product->id,
                         'price_list_id' => $priceList->id,
-                        'type'          => 'bulk_recalculation',
-                        'old_value'     => $oldPrice,
-                        'new_value'     => $newPrice,
-                        'user_id'       => $user->id,
+                        'type' => 'bulk_recalculation',
+                        'old_value' => $oldPrice,
+                        'new_value' => $newPrice,
+                        'user_id' => $user->id,
                     ]);
                 }
             }
@@ -108,12 +131,12 @@ class PriceService
 
             if ($user) {
                 PriceHistory::create([
-                    'product_id'    => $product->id,
+                    'product_id' => $product->id,
                     'price_list_id' => null,
-                    'type'          => 'cost_update',
-                    'old_value'     => $oldCost,
-                    'new_value'     => $newCost,
-                    'user_id'       => $user->id,
+                    'type' => 'cost_update',
+                    'old_value' => $oldCost,
+                    'new_value' => $newCost,
+                    'user_id' => $user->id,
                 ]);
             }
 
@@ -164,12 +187,12 @@ class PriceService
 
             if ($user) {
                 PriceHistory::create([
-                    'product_id'    => $product->id,
+                    'product_id' => $product->id,
                     'price_list_id' => $list->id,
-                    'type'          => 'bulk_recalculation',
-                    'old_value'     => $oldPrice,
-                    'new_value'     => $newPrice,
-                    'user_id'       => $user->id,
+                    'type' => 'bulk_recalculation',
+                    'old_value' => $oldPrice,
+                    'new_value' => $newPrice,
+                    'user_id' => $user->id,
                 ]);
             }
         }
@@ -189,18 +212,18 @@ class PriceService
 
         $priceList->products()->syncWithoutDetaching([
             $product->id => [
-                'price'     => $price,
+                'price' => $price,
                 'is_manual' => true,
             ],
         ]);
 
         PriceHistory::create([
-            'product_id'    => $product->id,
+            'product_id' => $product->id,
             'price_list_id' => $priceList->id,
-            'type'          => 'price_override',
-            'old_value'     => $oldPrice,
-            'new_value'     => $price,
-            'user_id'       => $user->id,
+            'type' => 'price_override',
+            'old_value' => $oldPrice,
+            'new_value' => $price,
+            'user_id' => $user->id,
         ]);
     }
 
