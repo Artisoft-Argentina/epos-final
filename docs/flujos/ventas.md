@@ -124,6 +124,12 @@ cuando ARCA autoriza la factura, el número oficial lo reemplaza** (ver [factura
 **Piso de precio por línea:** el precio nunca puede ser ≤ 0 ni menor al costo del artículo. Si el precio queda
 por debajo del de la lista elegida, la diferencia se guarda como descuento de línea (`discount`).
 
+**En la pantalla del POS:** un artículo que no tiene precio en la lista elegida muestra «Sin precio en esta lista»
+y no se puede agregar (`VEN-7.3`). Si el vendedor cambia de lista con artículos ya cargados y alguno no tiene
+precio en la nueva, ese renglón avisa lo mismo y la venta no avanza hasta quitarlo o volver a cambiar de lista
+(`VEN-7.4`). Si el servidor rechaza la venta, el diálogo de confirmación se cierra para que el error se vea en el
+comprobante (`VEN-7.5`).
+
 **Totales:** `subtotal` = Σ cantidad × precio; `total` = subtotal + recargo − descuento adicional
 (`VEN-1.12`). El pago inicial se recorta al total por seguridad.
 
