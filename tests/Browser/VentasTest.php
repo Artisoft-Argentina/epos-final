@@ -330,6 +330,6 @@ it('VEN-9.14 ofrece el recibo en el detalle y en la lista solo de una venta vige
     $list = visit('/sales')->assertSee('Cancelada')->assertPresent('[aria-label="Recibo"]');
     expect($list->script('document.querySelectorAll(\'a[href$="/receipt"]\').length'))->toBe(1);
 
-    visit("/sales/{$open->id}")->assertPresent('a[href$="/receipt"]');
-    visit("/sales/{$cancelled->id}")->assertNotPresent('a[href$="/receipt"]');
+    visit("/sales/{$open->id}")->assertPresent('[href$="/receipt"]');
+    visit("/sales/{$cancelled->id}")->assertNotPresent('[href$="/receipt"]');
 });
