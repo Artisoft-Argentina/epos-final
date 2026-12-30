@@ -46,12 +46,17 @@ class ProductService
     {
         $previousCost = (float) $product->cost;
         $previousMarkup = $product->markup_percent;
+        $wasInactive = ! $product->active;
 
         // Persistir primero todos los campos menos el costo (incluye markup_percent,
         // que PriceService necesita actualizado al recalcular). El costo lo aplica
         // PriceService: recibe el valor previo en memoria para comparar, recalcular
         // las listas no-manuales y registrar el historial.
         $product->update(Arr::except($data, ['cost']));
+
+        if ($wasInactive && $product->active) {
+            $this->priceService->fillMissingPrices($product);
+        }
 
         $norm = fn ($v) => ($v === null || $v === '') ? null : number_format((float) $v, 2, '.', '');
         $costChanged = array_key_exists('cost', $data) && (float) $data['cost'] !== $previousCost;
@@ -73,6 +78,7 @@ class ProductService
         $product->update(['active' => ! $product->active]);
 
         if ($product->active) {
+            $this->priceService->fillMissingPrices($product);
             $this->priceService->recalculateProductPrices($product, Auth::user());
         }
     }

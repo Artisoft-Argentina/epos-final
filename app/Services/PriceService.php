@@ -41,6 +41,29 @@ class PriceService
     }
 
     /**
+     * Crea el precio automático del artículo en las listas activas donde todavía no tiene uno
+     * (por ejemplo, una lista creada mientras el artículo estaba desactivado). No toca los precios existentes.
+     */
+    public function fillMissingPrices(Product $product): void
+    {
+        $existing = DB::table('price_list_products')
+            ->where('product_id', $product->id)
+            ->pluck('price_list_id');
+
+        $sync = [];
+        foreach (PriceList::where('active', true)->whereNotIn('id', $existing)->get() as $list) {
+            $sync[$list->id] = [
+                'price' => $this->resolvePrice($product, $list),
+                'is_manual' => false,
+            ];
+        }
+
+        if ($sync !== []) {
+            $product->priceLists()->syncWithoutDetaching($sync);
+        }
+    }
+
+    /**
      * Recalcula masivamente los precios de una lista.
      *
      * @param  string  $strategy  'all' = sobreescribe manuales | 'auto_only' = respeta manuales
