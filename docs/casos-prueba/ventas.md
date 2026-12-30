@@ -109,6 +109,7 @@ pantalla.
 | VEN-4.7 | Alta | Administrador | Dashboard | Abrir el dashboard | Total de ventas, tendencia, ranking de vendedores y de productos excluyen la cancelada | Navegador |
 | VEN-4.8 | Alta | Administrador | Dashboard: saldo de impagas | Abrir el dashboard | Suma solo las ventas Pendientes y Parciales | Navegador |
 | VEN-4.9 | Alta | Administrador | Lista de ventas | Mirar la fila de una venta cancelada | No ofrece editar, pagar, entregar, ARCA ni cancelar | Navegador |
+| VEN-4.10 | Media | Administrador | Detalle de una venta | Abrir el detalle de una venta con pago parcial | Subtotal, total, pagado, saldo y precios de las líneas se ven con el formato argentino (`$3.000,00`), igual que en el resto de las pantallas | Navegador |
 
 **4.3** es el chequeo más barato para detectar cualquier desvío: si el acumulado
 no cierra con la tarjeta, algo quedó fuera del criterio.

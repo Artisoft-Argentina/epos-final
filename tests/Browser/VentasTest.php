@@ -124,8 +124,8 @@ it('VEN-1.10 muestra los importes de una venta con dos pagos', function () {
     $sale->recalcPaymentStatus();
 
     visit("/sales/{$sale->id}")
-        ->assertSee('$1000.00')
-        ->assertSee('$500.00')
+        ->assertSee('$1.000,00')
+        ->assertSee('$500,00')
         ->assertDontSee('NaN');
 });
 
@@ -194,8 +194,19 @@ it('VEN-4.1 el detalle de una venta cancelada no muestra saldo', function () {
     [, $cancelled] = openAndCancelledSales();
 
     visit("/sales/{$cancelled->id}")
-        ->assertSee('Venta cancelada — $500.00 acreditados al cliente')
-        ->assertDontSee('$1000.00');
+        ->assertSee('Venta cancelada — $500,00 acreditados al cliente')
+        ->assertDontSee('$1.000,00');
+});
+
+it('VEN-4.10 el detalle de una venta muestra los importes con formato argentino', function () {
+    [$open] = openAndCancelledSales();
+
+    visit("/sales/{$open->id}")
+        ->assertSee('$3.000,00')
+        ->assertSee('$1.000,00')
+        ->assertSee('$2.000,00')
+        ->assertSee('$1.500,00')
+        ->assertDontSee('$3000.00');
 });
 
 it('VEN-4.2 las tarjetas del estado de cuenta excluyen la venta cancelada', function () {

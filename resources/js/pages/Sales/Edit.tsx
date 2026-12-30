@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FormField } from '@/components/form-field';
+import { fmt } from '@/components/sales/use-sale-form';
 import { ArrowLeft, AlertTriangle } from 'lucide-react';
 
 interface Factura {
@@ -91,7 +92,7 @@ export default function Edit({ factura }: Props) {
                             </div>
                             <div>
                                 <Label>Subtotal</Label>
-                                <p className="text-sm font-semibold">${Number(subtotal).toFixed(2)}</p>
+                                <p className="text-sm font-semibold">{fmt(subtotal)}</p>
                             </div>
                         </CardContent>
                     </Card>
@@ -112,7 +113,7 @@ export default function Edit({ factura }: Props) {
                                 <div className="pt-4 border-t">
                                     <div className="flex justify-between items-center">
                                         <Label className="text-lg font-semibold">Total Final</Label>
-                                        <span className="text-lg font-bold">${total.toFixed(2)}</span>
+                                        <span className="text-lg font-bold">{fmt(total)}</span>
                                     </div>
                                 </div>
 
