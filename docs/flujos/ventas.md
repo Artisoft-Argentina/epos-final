@@ -250,7 +250,7 @@ fiscal** en A4: lo que se llevó el cliente. Es independiente de la factura de A
   `pending_balance`, los mismos que el detalle (`VEN-9.4`). Una venta saldada lleva el sello PAGADA y una sin
   pagos omite la sección (`VEN-9.5`).
 - **Pie:** "Documento no válido como factura" y la fecha y hora de emisión. Si la venta tiene CAE, cita
-  "Factura N° … · CAE …" (`VEN-9.8`, `VEN-9.9`). El recibo no tiene numeración propia.
+  "Factura electrónica N° … · CAE …" (`VEN-9.8`, `VEN-9.9`). El recibo no tiene numeración propia.
 - **Se genera al pedirlo:** muestra los pagos de ese momento; un PDF ya descargado no se actualiza.
 - El papel es parámetro del controlador (hoy A4 vertical), para sumar media hoja sin otra plantilla.
 

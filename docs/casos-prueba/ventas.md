@@ -184,7 +184,7 @@ casos `ARC-04`): se puede pedir con o sin CAE y no la reemplaza.
 | VEN-9.6 | Alta | Vendedor | Pago eliminado | Eliminar un pago y abrir el recibo | El pago eliminado no aparece y el saldo lo refleja | Feature |
 | VEN-9.7 | Alta | Vendedor | Total con recargo o descuento | Abrir el recibo de una venta con recargo y descuento | Muestra subtotal, recargo, descuento y un total igual al de la venta | Feature |
 | VEN-9.8 | Alta | Vendedor | Venta sin autorizar en ARCA | Abrir el recibo de una venta sin CAE | Se genera, dice "Documento no válido como factura" y no muestra datos de factura | Feature |
-| VEN-9.9 | Alta | Vendedor | Venta ya autorizada | Abrir el recibo de una venta con CAE | Se genera con el número vigente y cita "Factura N° … · CAE …"; la factura fiscal (`sales.pdf`) sigue siendo otro PDF y no cambia | Feature |
+| VEN-9.9 | Alta | Vendedor | Venta ya autorizada | Abrir el recibo de una venta con CAE | Se genera con el número vigente y cita "Factura electrónica N° … · CAE …"; la factura fiscal (`sales.pdf`) sigue siendo otro PDF y no cambia | Feature |
 | VEN-9.10 | Crítica | Vendedor | Venta cancelada | Abrir el recibo de una venta cancelada | Se rechaza con un error y no genera PDF | Feature |
 | VEN-9.11 | Crítica | Cliente | Sin permiso | Un usuario con rol cliente pide el recibo de una venta | Responde 403 | Feature |
 | VEN-9.12 | Media | Vendedor | Cliente sin CUIT ni domicilio | Abrir el recibo de una venta a Consumidor Final sin esos datos | Se genera sin errores y sin dejar campos vacíos con etiqueta | Feature |

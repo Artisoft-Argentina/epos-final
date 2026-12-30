@@ -37,7 +37,7 @@ class SalePdfController extends Controller
         $this->ensureSaleVisible($sale);
 
         if ($sale->isCancelled()) {
-            return redirect()->back()->with('error', 'Una venta cancelada no tiene recibo.');
+            return redirect()->route('sales.show', $sale)->with('error', 'Una venta cancelada no tiene recibo.');
         }
 
         return $this->renderReceipt($sale)->stream($this->receiptFilename($sale));

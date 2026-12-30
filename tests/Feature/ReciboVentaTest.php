@@ -97,6 +97,9 @@ it('VEN-9.3 convierte a PNG un logo WebP, que DomPDF no dibuja', function () {
     Storage::fake('public');
     Storage::disk('public')->put('logos/logo.webp', (function () {
         $image = imagecreatetruecolor(120, 60);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
         ob_start();
         imagewebp($image);
 
@@ -105,7 +108,11 @@ it('VEN-9.3 convierte a PNG un logo WebP, que DomPDF no dibuja', function () {
     Setting::query()->first()->update(['logo' => 'logos/logo.webp']);
     $sale = $this->createSale($this->seller, $this->customer, $this->product, 1, ['auto_delivery' => false]);
 
-    expect(Setting::query()->first()->logoDataUri())->toStartWith('data:image/png;base64,')
+    $logo = Setting::query()->first()->logoDataUri();
+    $converted = imagecreatefromstring(base64_decode(substr($logo, strlen('data:image/png;base64,'))));
+
+    expect($logo)->toStartWith('data:image/png;base64,')
+        ->and((imagecolorat($converted, 0, 0) >> 24) & 127)->toBe(127)
         ->and(receiptPdf($sale))->toContain('/Subtype /Image');
 })->skip(! function_exists('imagewebp'), 'Este PHP no tiene GD con soporte WebP');
 
