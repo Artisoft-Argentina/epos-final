@@ -107,8 +107,8 @@ export default function Edit({ factura }: Props) {
                                         value={data.surcharge.toString()}
                                         onChange={(e) => {
                                             const v = e.target.value;
-                                            const n = v.includes('.') ? parseFloat(v) : parseFloat(v + '.00');
-                                            setData('surcharge', isNaN(n) ? 0 : n);
+                                            const n = v.includes('.') ? Number.parseFloat(v) : Number.parseFloat(v + '.00');
+                                            setData('surcharge', Number.isNaN(n) ? 0 : n);
                                         }}
                                         disabled={!!factura.cae}
                                         placeholder="0.00"
@@ -122,8 +122,8 @@ export default function Edit({ factura }: Props) {
                                         value={data.additional_discount.toString()}
                                         onChange={(e) => {
                                             const v = e.target.value;
-                                            const n = v.includes('.') ? parseFloat(v) : parseFloat(v + '.00');
-                                            setData('additional_discount', isNaN(n) ? 0 : n);
+                                            const n = v.includes('.') ? Number.parseFloat(v) : Number.parseFloat(v + '.00');
+                                            setData('additional_discount', Number.isNaN(n) ? 0 : n);
                                         }}
                                         disabled={!!factura.cae}
                                         placeholder="0.00"
