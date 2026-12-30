@@ -1,16 +1,16 @@
 import { type BreadcrumbItem } from '@/types';
 import { Transition } from '@headlessui/react';
 import { Form, Head } from '@inertiajs/react';
-import { useState, useEffect } from 'react';
-import { CheckCircle, XCircle, AlertTriangle, RefreshCw, Loader2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Loader2, RefreshCw, XCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 import { type AfipCertificate, type AfipPendingRequest, CertificateWizard } from '@/components/afip/certificate-wizard';
 import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
@@ -85,10 +85,14 @@ export default function Afip({ config, company, certificate, pending }: Props) {
 
     const getStatusBadge = (status: string) => {
         switch (status) {
-            case 'ok':      return <Badge variant="success">Operativo</Badge>;
-            case 'warning': return <Badge variant="warning">Advertencia</Badge>;
-            case 'error':   return <Badge variant="destructive">Error</Badge>;
-            default:        return null;
+            case 'ok':
+                return <Badge variant="success">Operativo</Badge>;
+            case 'warning':
+                return <Badge variant="warning">Advertencia</Badge>;
+            case 'error':
+                return <Badge variant="destructive">Error</Badge>;
+            default:
+                return null;
         }
     };
 
@@ -112,21 +116,10 @@ export default function Afip({ config, company, certificate, pending }: Props) {
                             <div className="flex items-center justify-between">
                                 <div>
                                     <CardTitle>Estado de Servicios AFIP</CardTitle>
-                                    <CardDescription>
-                                        Verificación del estado de los servicios de AFIP
-                                    </CardDescription>
+                                    <CardDescription>Verificación del estado de los servicios de AFIP</CardDescription>
                                 </div>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={runHealthCheck}
-                                    disabled={loading}
-                                >
-                                    {loading ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                        <RefreshCw className="h-4 w-4" />
-                                    )}
+                                <Button variant="outline" size="sm" onClick={runHealthCheck} disabled={loading}>
+                                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                                     <span className="ml-2">Verificar</span>
                                 </Button>
                             </div>
@@ -139,14 +132,12 @@ export default function Afip({ config, company, certificate, pending }: Props) {
                             ) : healthCheck ? (
                                 <div className="space-y-4">
                                     {/* Certificados */}
-                                    <div className="flex items-start justify-between p-4 border rounded-lg">
+                                    <div className="flex items-start justify-between rounded-lg border p-4">
                                         <div className="flex items-start gap-3">
                                             {getStatusIcon(healthCheck.certificados.status)}
                                             <div>
                                                 <p className="font-medium">Certificados</p>
-                                                <p className="text-sm text-muted-foreground">
-                                                    {healthCheck.certificados.message}
-                                                </p>
+                                                <p className="text-sm text-muted-foreground">{healthCheck.certificados.message}</p>
                                                 {healthCheck.certificados.details && (
                                                     <div className="mt-1 text-xs text-muted-foreground">
                                                         {healthCheck.certificados.details.subject && (
@@ -166,37 +157,31 @@ export default function Afip({ config, company, certificate, pending }: Props) {
                                     </div>
 
                                     {/* WSFE */}
-                                    <div className="flex items-start justify-between p-4 border rounded-lg">
+                                    <div className="flex items-start justify-between rounded-lg border p-4">
                                         <div className="flex items-start gap-3">
                                             {getStatusIcon(healthCheck.wsfe.status)}
                                             <div>
                                                 <p className="font-medium">Facturación Electrónica (WSFE)</p>
-                                                <p className="text-sm text-muted-foreground">
-                                                    {healthCheck.wsfe.message}
-                                                </p>
+                                                <p className="text-sm text-muted-foreground">{healthCheck.wsfe.message}</p>
                                             </div>
                                         </div>
                                         {getStatusBadge(healthCheck.wsfe.status)}
                                     </div>
 
                                     {/* Padrón Autenticado */}
-                                    <div className="flex items-start justify-between p-4 border rounded-lg">
+                                    <div className="flex items-start justify-between rounded-lg border p-4">
                                         <div className="flex items-start gap-3">
                                             {getStatusIcon(healthCheck.padron.status)}
                                             <div>
                                                 <p className="font-medium">Padrón Autenticado (WS)</p>
-                                                <p className="text-sm text-muted-foreground">
-                                                    {healthCheck.padron.message}
-                                                </p>
+                                                <p className="text-sm text-muted-foreground">{healthCheck.padron.message}</p>
                                             </div>
                                         </div>
                                         {getStatusBadge(healthCheck.padron.status)}
                                     </div>
                                 </div>
                             ) : (
-                                <p className="text-sm text-muted-foreground">
-                                    Error al verificar el estado de los servicios
-                                </p>
+                                <p className="text-sm text-muted-foreground">Error al verificar el estado de los servicios</p>
                             )}
                         </CardContent>
                     </Card>
@@ -206,9 +191,7 @@ export default function Afip({ config, company, certificate, pending }: Props) {
                         <Card>
                             <CardHeader>
                                 <CardTitle>Configuración Actual</CardTitle>
-                                <CardDescription>
-                                    Información de la configuración de AFIP
-                                </CardDescription>
+                                <CardDescription>Información de la configuración de AFIP</CardDescription>
                             </CardHeader>
                             <CardContent>
                                 <div className="grid grid-cols-2 gap-4 text-sm">
@@ -231,11 +214,7 @@ export default function Afip({ config, company, certificate, pending }: Props) {
                                     </div>
                                     <div>
                                         <p className="text-muted-foreground">Certificados</p>
-                                        <p className="font-medium">
-                                            {config.cert_exists && config.key_exists
-                                                ? 'Configurados'
-                                                : 'No configurados'}
-                                        </p>
+                                        <p className="font-medium">{config.cert_exists && config.key_exists ? 'Configurados' : 'No configurados'}</p>
                                     </div>
                                 </div>
                             </CardContent>
@@ -246,9 +225,7 @@ export default function Afip({ config, company, certificate, pending }: Props) {
                     <Card>
                         <CardHeader>
                             <CardTitle>Ya tengo un certificado y su clave</CardTitle>
-                            <CardDescription>
-                                Si los generaste fuera de EPOS, subí los dos archivos
-                            </CardDescription>
+                            <CardDescription>Si los generaste fuera de EPOS, subí los dos archivos</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <Form
@@ -290,10 +267,7 @@ export default function Afip({ config, company, certificate, pending }: Props) {
                                         </div>
 
                                         <div className="flex items-center gap-4">
-                                            <Button
-                                                disabled={processing || !certFile || !keyFile}
-                                                type="submit"
-                                            >
+                                            <Button disabled={processing || !certFile || !keyFile} type="submit">
                                                 Subir certificados
                                             </Button>
 
