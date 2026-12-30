@@ -1,19 +1,19 @@
-import { Head, Link, router } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
+import { ActionButton } from '@/components/action-button';
+import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
+import { DataTable, type Column } from '@/components/data-table';
+import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { PageHeader } from '@/components/page-header';
-import { DataTable, type Column } from '@/components/data-table';
-import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
-import { ActionButton } from '@/components/action-button';
-import { Pagination } from '@/components/pagination';
-import { Plus, Eye, Edit, DollarSign, Package, FileText, Download, Receipt, Search, Ban } from 'lucide-react';
-import { useState } from 'react';
 import { usePermission } from '@/hooks/use-permission';
-import { paymentStatusMeta, isOwing, isCancelled } from '@/lib/payment-status';
+import AppLayout from '@/layouts/app-layout';
+import { isCancelled, isOwing, paymentStatusMeta } from '@/lib/payment-status';
 import { formatVoucher } from '@/lib/sale-number';
 import type { PaginationLink } from '@/types';
+import { Head, Link, router } from '@inertiajs/react';
+import { Ban, DollarSign, Download, Edit, Eye, FileText, Package, Plus, Receipt, Search } from 'lucide-react';
+import { useState } from 'react';
 
 interface Sale {
     id: string;
@@ -54,11 +54,12 @@ export default function Index({ facturas }: Props) {
     const { can } = usePermission();
     const [search, setSearch] = useState('');
 
-    const filtered = facturas.data.filter((s) =>
-        s.customer.business_name.toLowerCase().includes(search.toLowerCase()) ||
-        s.invoice_number.toString().includes(search) ||
-        formatVoucher(s.voucher_letter, s.pos_number, s.invoice_number).toLowerCase().includes(search.toLowerCase()) ||
-        s.user.name.toLowerCase().includes(search.toLowerCase())
+    const filtered = facturas.data.filter(
+        (s) =>
+            s.customer.business_name.toLowerCase().includes(search.toLowerCase()) ||
+            s.invoice_number.toString().includes(search) ||
+            formatVoucher(s.voucher_letter, s.pos_number, s.invoice_number).toLowerCase().includes(search.toLowerCase()) ||
+            s.user.name.toLowerCase().includes(search.toLowerCase()),
     );
 
     const columns: Column<Sale>[] = [
@@ -66,7 +67,7 @@ export default function Index({ facturas }: Props) {
             key: 'invoice_number',
             header: 'Factura',
             render: (row) => (
-                <span className="font-medium tabular-nums text-foreground">
+                <span className="font-medium text-foreground tabular-nums">
                     {formatVoucher(row.voucher_letter, row.pos_number, row.invoice_number)}
                 </span>
             ),
@@ -85,9 +86,7 @@ export default function Index({ facturas }: Props) {
             key: 'total',
             header: 'Total',
             align: 'right',
-            render: (row) => (
-                <span className="font-semibold tabular-nums text-foreground">{fmt(row.total)}</span>
-            ),
+            render: (row) => <span className="font-semibold text-foreground tabular-nums">{fmt(row.total)}</span>,
         },
         {
             key: 'payment_status',
@@ -105,12 +104,16 @@ export default function Index({ facturas }: Props) {
                 <div className="flex items-center gap-1">
                     {can('ventas.show') && (
                         <Link href={route('sales.show', row.id)}>
-                            <ActionButton title="Ver"><Eye className="size-3.5" /></ActionButton>
+                            <ActionButton title="Ver">
+                                <Eye className="size-3.5" />
+                            </ActionButton>
                         </Link>
                     )}
                     {can('ventas.edit') && !row.cae && !isCancelled(row.payment_status) && (
                         <Link href={route('sales.edit', row.id)}>
-                            <ActionButton title="Editar"><Edit className="size-3.5" /></ActionButton>
+                            <ActionButton title="Editar">
+                                <Edit className="size-3.5" />
+                            </ActionButton>
                         </Link>
                     )}
                     {can('entregas.create') && !isCancelled(row.payment_status) && entregasPendientes(row) > 0 && (
@@ -131,17 +134,23 @@ export default function Index({ facturas }: Props) {
                     )}
                     {row.cae && (
                         <a href={route('sales.pdf', row.id)} target="_blank">
-                            <ActionButton title="Descargar PDF"><Download className="size-3.5" /></ActionButton>
+                            <ActionButton title="Descargar PDF">
+                                <Download className="size-3.5" />
+                            </ActionButton>
                         </a>
                     )}
                     {can('ventas.recibo') && !isCancelled(row.payment_status) && (
                         <a href={route('sales.receipt', row.id)} target="_blank" rel="noreferrer">
-                            <ActionButton title="Recibo"><Receipt className="size-3.5" /></ActionButton>
+                            <ActionButton title="Recibo">
+                                <Receipt className="size-3.5" />
+                            </ActionButton>
                         </a>
                     )}
                     {can('pagos.create') && isOwing(row.payment_status) && (
                         <Link href={route('payments.create', row.id)}>
-                            <ActionButton title="Registrar pago"><DollarSign className="size-3.5" /></ActionButton>
+                            <ActionButton title="Registrar pago">
+                                <DollarSign className="size-3.5" />
+                            </ActionButton>
                         </Link>
                     )}
                     {can('ventas.destroy') && !isCancelled(row.payment_status) && (
@@ -174,7 +183,9 @@ export default function Index({ facturas }: Props) {
                     actions={
                         can('ventas.create') && (
                             <Link href={route('sales.create')}>
-                                <Button><Plus className="size-4" /> Nueva Venta</Button>
+                                <Button>
+                                    <Plus className="size-4" /> Nueva Venta
+                                </Button>
                             </Link>
                         )
                     }
@@ -189,12 +200,7 @@ export default function Index({ facturas }: Props) {
                     />
                 </div>
 
-                <DataTable
-                    columns={columns}
-                    data={filtered}
-                    keyExtractor={(row) => row.id}
-                    emptyMessage="No se encontraron ventas."
-                />
+                <DataTable columns={columns} data={filtered} keyExtractor={(row) => row.id} emptyMessage="No se encontraron ventas." />
 
                 <Pagination links={facturas.links} />
             </div>
