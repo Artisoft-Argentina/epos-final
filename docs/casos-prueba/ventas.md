@@ -155,13 +155,47 @@ después del bloqueo), pero **sin ninguna verificación**.
 
 ## 8. Ventas de otro vendedor
 
-**Rutas:** `sales.index`, `sales.show`, `sales.edit`, `sales.update`, `sales.cancel`, `sales.pdf`, `payments.create`, `payments.store`, `payments.destroy`, `afip.authorize`, `customers.show`
+**Rutas:** `sales.index`, `sales.show`, `sales.edit`, `sales.update`, `sales.cancel`, `sales.pdf`, `sales.receipt`, `payments.create`, `payments.store`, `payments.destroy`, `afip.authorize`, `customers.show`
 
 | Código | Prioridad | Quién | Caso | Pasos | Resultado esperado | Prueba |
 |---|---|---|---|---|---|---|
 | VEN-8.1 | Crítica | Vendedor | Ver la lista de ventas | Abrir Ventas con ventas propias, de otro vendedor y de otro punto de venta | Ve solo las suyas, de su punto de venta o convertidas de un presupuesto. El administrador las ve todas | Feature |
-| VEN-8.2 | Crítica | Vendedor | Operar una venta ajena | Abrir, editar, cobrar, eliminar un pago, cancelar, autorizar en ARCA o bajar el PDF de una venta de otro vendedor | Se rechaza y no cambian la venta, los pagos ni el stock. El administrador sí puede | Feature |
+| VEN-8.2 | Crítica | Vendedor | Operar una venta ajena | Abrir, editar, cobrar, eliminar un pago, cancelar, autorizar en ARCA, bajar el PDF o bajar el recibo de una venta de otro vendedor | Se rechaza y no cambian la venta, los pagos ni el stock. El administrador sí puede | Feature |
 | VEN-8.3 | Media | Vendedor | Ver la cuenta de un cliente que le compró a otro | Abrir la ficha del cliente | La cuenta suma todas las ventas, pero solo las propias tienen enlace | Feature |
+
+## 9. Recibo de la venta
+
+**Rutas:** `sales.receipt`
+
+Comprobante **no fiscal** de lo que se llevó el cliente: datos de la empresa,
+artículos, totales y pagos. Es independiente de la factura de ARCA (`sales.pdf`,
+casos `ARC-04`): se puede pedir con o sin CAE y no la reemplaza.
+
+| Código | Prioridad | Quién | Caso | Pasos | Resultado esperado | Prueba |
+|---|---|---|---|---|---|---|
+| VEN-9.1 | Alta | Vendedor | Bajar el recibo | Abrir el recibo de una venta vigente | Responde un PDF (A4) que se muestra en el navegador | Feature |
+| VEN-9.2 | Alta | Vendedor | Datos de la empresa | Abrir el recibo | Trae nombre de fantasía o razón social, CUIT, condición IVA, domicilio, teléfono y email cargados en Empresa | Feature |
+| VEN-9.3 | Alta | Vendedor | Logo | Abrir el recibo con logo cargado y sin logo | Con logo lo muestra; sin logo (o con el archivo faltante) genera igual, sin error | Feature |
+| VEN-9.4 | Crítica | Vendedor | Pagos y saldo | Abrir el recibo de una venta con dos pagos | Lista cada pago (fecha, medio, importe), y *Pagado* y *Saldo* son los del detalle de la venta, nunca `$NaN` | Feature |
+| VEN-9.5 | Alta | Vendedor | Venta saldada y venta sin pagos | Abrir el recibo de una venta Pagada y de una sin pagos | La saldada lleva el sello PAGADA y saldo $0; la sin pagos omite la sección de pagos y su saldo es el total | Feature |
+| VEN-9.6 | Alta | Vendedor | Pago eliminado | Eliminar un pago y abrir el recibo | El pago eliminado no aparece y el saldo lo refleja | Feature |
+| VEN-9.7 | Alta | Vendedor | Total con recargo o descuento | Abrir el recibo de una venta con recargo y descuento | Muestra subtotal, recargo, descuento y un total igual al de la venta | Feature |
+| VEN-9.8 | Alta | Vendedor | Venta sin autorizar en ARCA | Abrir el recibo de una venta sin CAE | Se genera, dice "Documento no válido como factura" y no muestra datos de factura | Feature |
+| VEN-9.9 | Alta | Vendedor | Venta ya autorizada | Abrir el recibo de una venta con CAE | Se genera con el número vigente y cita "Factura N° … · CAE …"; la factura fiscal (`sales.pdf`) sigue siendo otro PDF y no cambia | Feature |
+| VEN-9.10 | Crítica | Vendedor | Venta cancelada | Abrir el recibo de una venta cancelada | Se rechaza con un error y no genera PDF | Feature |
+| VEN-9.11 | Crítica | Cliente | Sin permiso | Un usuario con rol cliente pide el recibo de una venta | Responde 403 | Feature |
+| VEN-9.12 | Media | Vendedor | Cliente sin CUIT ni domicilio | Abrir el recibo de una venta a Consumidor Final sin esos datos | Se genera sin errores y sin dejar campos vacíos con etiqueta | Feature |
+| VEN-9.13 | Media | Vendedor | Venta con muchos artículos | Abrir el recibo de una venta con 40 líneas | Se genera sin cortar filas y el último artículo aparece | Feature |
+| VEN-9.14 | Alta | Vendedor | Botón Recibo | Mirar el detalle y la lista de una venta vigente y de una cancelada | La vigente ofrece Recibo en ambas pantallas; la cancelada no | Navegador |
+
+**9.4** repite la regla 1: el saldo del recibo sale de `total_paid` y
+`pending_balance`, igual que el detalle. Probar siempre con dos pagos.
+
+**El recibo muestra los pagos al momento de pedirlo.** Un PDF ya descargado no se
+actualiza si después se registra otro pago: por eso lleva la fecha y hora de
+emisión.
+
+---
 
 ## Presupuestos
 

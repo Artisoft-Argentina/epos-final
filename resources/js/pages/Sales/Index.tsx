@@ -8,7 +8,7 @@ import { DataTable, type Column } from '@/components/data-table';
 import { ConfirmActionDialog } from '@/components/confirm-action-dialog';
 import { ActionButton } from '@/components/action-button';
 import { Pagination } from '@/components/pagination';
-import { Plus, Eye, Edit, DollarSign, Package, FileText, Download, Search, Ban } from 'lucide-react';
+import { Plus, Eye, Edit, DollarSign, Package, FileText, Download, Receipt, Search, Ban } from 'lucide-react';
 import { useState } from 'react';
 import { usePermission } from '@/hooks/use-permission';
 import { paymentStatusMeta, isOwing, isCancelled } from '@/lib/payment-status';
@@ -132,6 +132,11 @@ export default function Index({ facturas }: Props) {
                     {row.cae && (
                         <a href={route('sales.pdf', row.id)} target="_blank">
                             <ActionButton title="Descargar PDF"><Download className="size-3.5" /></ActionButton>
+                        </a>
+                    )}
+                    {can('ventas.recibo') && !isCancelled(row.payment_status) && (
+                        <a href={route('sales.receipt', row.id)} target="_blank" rel="noreferrer">
+                            <ActionButton title="Recibo"><Receipt className="size-3.5" /></ActionButton>
                         </a>
                     )}
                     {can('pagos.create') && isOwing(row.payment_status) && (

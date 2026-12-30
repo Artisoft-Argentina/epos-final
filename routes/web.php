@@ -240,6 +240,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('sales/{sale}/credit-note/pdf', [\App\Http\Controllers\CreditNoteController::class, 'pdf'])->name('credit-notes.pdf')->middleware('can:facturas.pdf');
 
     Route::get('sales/{sale}/pdf', [\App\Http\Controllers\SalePdfController::class, 'generate'])->name('sales.pdf')->middleware('can:facturas.pdf');
+    Route::get('sales/{sale}/receipt', [\App\Http\Controllers\SalePdfController::class, 'receipt'])->name('sales.receipt')->middleware('can:ventas.recibo');
 
     Route::post('afip/consultar-cuit', [\App\Http\Controllers\CustomerController::class, 'consultarCuit'])->name('afip.consultar-cuit')->middleware('can:afip.consultar-cuit');
 
