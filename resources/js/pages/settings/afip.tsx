@@ -28,7 +28,6 @@ interface HealthCheckResult {
 }
 
 interface HealthCheckResponse {
-    api_publica: HealthCheckResult;
     wsfe: HealthCheckResult;
     padron: HealthCheckResult;
     certificados: HealthCheckResult;
@@ -37,6 +36,7 @@ interface HealthCheckResponse {
 interface Props {
     config?: {
         cuit?: string;
+        cuit_is_fallback?: boolean;
         ambiente?: string;
         punto_venta?: number;
         cert_exists?: boolean;
@@ -165,20 +165,6 @@ export default function Afip({ config, company, certificate, pending }: Props) {
                                         {getStatusBadge(healthCheck.certificados.status)}
                                     </div>
 
-                                    {/* API Pública */}
-                                    <div className="flex items-start justify-between p-4 border rounded-lg">
-                                        <div className="flex items-start gap-3">
-                                            {getStatusIcon(healthCheck.api_publica.status)}
-                                            <div>
-                                                <p className="font-medium">API Pública (Consulta Padrón)</p>
-                                                <p className="text-sm text-muted-foreground">
-                                                    {healthCheck.api_publica.message}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        {getStatusBadge(healthCheck.api_publica.status)}
-                                    </div>
-
                                     {/* WSFE */}
                                     <div className="flex items-start justify-between p-4 border rounded-lg">
                                         <div className="flex items-start gap-3">
@@ -229,6 +215,11 @@ export default function Afip({ config, company, certificate, pending }: Props) {
                                     <div>
                                         <p className="text-muted-foreground">CUIT Empresa</p>
                                         <p className="font-medium">{config.cuit || 'No configurado'}</p>
+                                        {config.cuit_is_fallback && (
+                                            <p className="text-xs text-muted-foreground">
+                                                CUIT de respaldo del servidor: la empresa no cargó el suyo.
+                                            </p>
+                                        )}
                                     </div>
                                     <div>
                                         <p className="text-muted-foreground">Ambiente</p>

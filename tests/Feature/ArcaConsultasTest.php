@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\BuildsBusiness;
 
 uses(RefreshDatabase::class, BuildsBusiness::class);
@@ -70,7 +71,7 @@ it('ARC-07 marca conectado cada servicio con certificado válido y token', funct
         ->assertJsonPath('certificados.details.days_left', fn (int $days) => in_array($days, [364, 365], true))
         ->assertJsonPath('wsfe.status', 'ok')
         ->assertJsonPath('padron.status', 'ok')
-        ->assertJsonPath('api_publica.status', 'ok');
+        ->assertJsonMissingPath('api_publica');
 });
 
 it('ARC-07 avisa que el certificado está por vencer', function () {
@@ -83,11 +84,22 @@ it('ARC-07 avisa que el certificado está por vencer', function () {
         ->assertJsonPath('certificados.message', fn (string $message) => in_array($message, ['Certificado expira en 10 días', 'Certificado expira en 9 días'], true));
 });
 
-it('ARC-07 no rompe cuando la API pública de ARCA no responde', function () {
+it('ARC-21 la configuración de ARCA muestra el CUIT de la empresa', function () {
     $this->signIn('admin');
-    Http::fake([PADRON_URL => Http::response('', 503)]);
 
-    $this->getJson(route('afip.health'))->assertOk()->assertJsonPath('api_publica.status', 'warning');
+    $this->get('/settings/afip')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('config.cuit', '30710955057')
+        ->where('config.cuit_is_fallback', false));
+});
+
+it('ARC-21 sin CUIT en la empresa muestra el de respaldo y lo avisa', function () {
+    $this->signIn('admin');
+    Setting::first()->update(['tax_id' => null]);
+    config(['afip.cuit' => '20111111112']);
+
+    $this->get('/settings/afip')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('config.cuit', '20111111112')
+        ->where('config.cuit_is_fallback', true));
 });
 
 it('ARC-07 el vendedor no ve el estado de los servicios', function () {
