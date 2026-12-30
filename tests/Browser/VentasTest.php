@@ -3,6 +3,7 @@
 use App\Enums\PaymentStatus;
 use App\Enums\SaleCondition;
 use App\Models\Delivery;
+use App\Models\PriceList;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\StockMovement;
@@ -318,6 +319,51 @@ it('VEN-7.2 cobra una venta desde el celular', function () {
         ->assertPathIs('/sales');
 
     expect(Sale::query()->sole()->payment_status)->toBe(PaymentStatus::Paid);
+});
+
+/** Una segunda lista a la que ningún artículo tiene precio todavía. */
+function listWithoutPrices(): PriceList
+{
+    return PriceList::query()->create(['name' => 'Gremio', 'percentage' => 100, 'pricing_strategy' => 'list', 'active' => true]);
+}
+
+it('VEN-7.3 no deja agregar un artículo que no tiene precio en la lista elegida', function () {
+    listWithoutPrices();
+
+    $page = $this->pick(visit('/sales/create'), 'Mostrador', 'Gremio')->assertSee('Sin precio en esta lista');
+
+    // El clic llega igual que el de una persona: la ficha usa `aria-disabled` y no `disabled`, y Playwright no clickea lo deshabilitado.
+    $page->script("document.querySelector('[aria-disabled=\"true\"]').click()");
+
+    $page->assertSee('no tiene precio en esta lista')->assertSee('Elegí un artículo del catálogo para comenzar');
+});
+
+it('VEN-7.4 avisa y frena la venta si la nueva lista no tiene precio de un artículo del carrito', function () {
+    listWithoutPrices();
+
+    $page = $this->pick(visit('/sales/create'), 'Seleccionar', 'Ferretería Sur')
+        ->click('Martillo')
+        ->assertScript("document.querySelector('[type=\"submit\"]').disabled", false)
+        ->click('[title="Cambiar el cliente o la lista de precios"]');
+
+    $this->pick($page, 'Mostrador', 'Gremio')
+        ->assertSee('Sin precio en esta lista')
+        ->assertScript("document.querySelector('[type=\"submit\"]').disabled", true);
+});
+
+it('VEN-7.5 cierra el diálogo de confirmación cuando el servidor rechaza la venta', function () {
+    $page = $this->pick(visit('/sales/create'), 'Seleccionar', 'Ferretería Sur')
+        ->click('Martillo')
+        ->click('[title="Corregir el precio"]')
+        ->type('#price-'.$this->product->id, '500')
+        ->press('[type="submit"]')
+        ->assertSee('Revisá la venta')
+        ->press('Confirmar venta');
+
+    $page->assertSee('no puede ser menor al costo');
+    $page->assertDontSee('Revisá la venta');
+
+    expect(Sale::query()->count())->toBe(0);
 });
 
 // 9. Recibo de la venta

@@ -152,6 +152,9 @@ después del bloqueo), pero **sin ninguna verificación**.
 |---|---|---|---|---|---|---|
 | VEN-7.1 | Alta | Vendedor | Sumar artículos con el lector de códigos | Escanear el código de barras de un artículo | El código exacto agrega el artículo sin elegirlo de la lista | Navegador |
 | VEN-7.2 | Alta | Vendedor | Vender desde el celular | El mismo recorrido de 1.1, en una pantalla de celular | La venta queda Pagada | Navegador |
+| VEN-7.3 | Alta | Vendedor | Artículo sin precio en la lista elegida | Elegir una lista donde el artículo no tiene precio y buscarlo | La ficha dice «Sin precio en esta lista» y no se puede agregar | Navegador |
+| VEN-7.4 | Alta | Vendedor | Cambiar de lista con un artículo que no tiene precio en la nueva | Cargar un artículo y cambiar a una lista donde no tiene precio | El renglón avisa «Sin precio en esta lista» y no deja continuar hasta quitarlo o cambiar de lista | Navegador |
+| VEN-7.5 | Alta | Vendedor | El servidor rechaza la venta | Confirmar una venta con un precio por debajo del costo | El diálogo se cierra y el error se ve en el comprobante; no se crea la venta | Navegador |
 
 ## 8. Ventas de otro vendedor
 

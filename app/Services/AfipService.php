@@ -322,6 +322,11 @@ class AfipService
         }
     }
 
+    private function isProduction(): bool
+    {
+        return (Setting::first()?->afip_environment ?? config('afip.environment', 'homologacion')) === 'production';
+    }
+
     /** Message for the user: what is missing or what to do, not the raw ARCA fault. */
     private function lookupErrorMessage(\Throwable $e): string
     {
@@ -336,9 +341,7 @@ class AfipService
         }
 
         if (str_contains($message, 'no existe persona')) {
-            $environment = Setting::first()?->afip_environment ?? config('afip.environment', 'homologacion');
-
-            return $environment === 'production'
+            return $this->isProduction()
                 ? 'ARCA no encontró ese número. Revisá que esté bien escrito o cargá los datos a mano.'
                 : 'ARCA no encontró ese número. En homologación solo existen CUITs de prueba; cargá los datos a mano.';
         }
@@ -347,7 +350,11 @@ class AfipService
             return $e->getMessage();
         }
 
-        return 'ARCA no pudo responder la consulta. Probá de nuevo o cargá los datos a mano.';
+        $generic = 'ARCA no pudo responder la consulta. Probá de nuevo o cargá los datos a mano.';
+
+        return $this->isProduction()
+            ? $generic
+            : $generic.' Detalle: '.mb_substr($e->getMessage(), 0, 300);
     }
 
     private function determinarCondicionIva($personaArray)

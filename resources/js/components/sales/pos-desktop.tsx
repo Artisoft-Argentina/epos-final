@@ -56,6 +56,7 @@ export function PosDesktop({ sale }: { sale: SaleForm }) {
         setView,
         stockOf,
         priceForProduct,
+        hasListPrice,
         setIsScanning,
         items,
         unitCount,
@@ -303,6 +304,7 @@ export function PosDesktop({ sale }: { sale: SaleForm }) {
                                         key={product.id}
                                         product={product}
                                         price={priceForProduct(product)}
+                                        noPrice={!hasListPrice(product)}
                                         view={view}
                                         highlighted={picking && index === highlight}
                                         stock={stockOf(product)}

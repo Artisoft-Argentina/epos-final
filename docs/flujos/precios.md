@@ -5,7 +5,7 @@ el POS y la tienda online. El artículo en sí (alta, imágenes, códigos) está
 [articulos.md](articulos.md).
 
 > **Qué se verifica y cómo:** los casos están en [../casos-prueba/articulos.md](../casos-prueba/articulos.md)
-> (`ART-01` a `ART-06`). El cálculo se prueba en `tests/Feature/PriceServiceTest.php`.
+> (`ART-01` a `ART-06` y `ART-12`). El cálculo se prueba en `tests/Feature/PriceServiceTest.php`.
 
 ## Quién puede hacer qué
 
@@ -55,6 +55,13 @@ precio en **todas las listas activas** con `is_manual = false` (`ART-01`).
 - Los precios **manuales quedan intactos**.
 
 Si el costo nuevo es igual al anterior (con tolerancia de medio centavo), no hace nada.
+
+### Reactivar un artículo
+
+Un artículo desactivado no recibe precio cuando se crea una lista (solo se calculan los activos). Al reactivarlo,
+con el botón de activar o desde el formulario de edición, `PriceService::fillMissingPrices()` le crea el precio
+automático en las listas activas donde todavía no tiene uno (`ART-12`). Los precios que ya tenía, manuales o no,
+no se tocan.
 
 ## Flujo 3: Fijar un precio a mano
 
@@ -113,4 +120,5 @@ Si se elimina, es **borrado lógico** (también sus precios): se conserva todo y
 | **El historial de precios no se consulta en ningún lado** | `price_history` se escribe en cada cambio, pero ninguna pantalla ni reporte lo lee |
 | **Sin reporte de márgenes** | La pantalla de la lista muestra el margen de cada artículo (`(precio − costo) / costo`), pero no hay un reporte aparte ni una alerta cuando un precio manual queda bajo el costo |
 | **Porcentaje sin límite** | La lista acepta cualquier número en `percentage`, incluso negativo |
+| **Las listas no se pueden activar ni desactivar** | La tabla `price_lists` tiene el campo `active`, pero el formulario de listas no lo acepta, así que desde la pantalla todas las listas quedan activas. Si algún día se agrega ese interruptor, hay que completar los precios que falten al activar una lista: hoy una lista inactiva no recibe los precios de los artículos nuevos, y al activarla seguirían sin precio hasta apretar «Recalcular» |
 | **Las compras no actualizan el costo** | El costo del artículo se cambia a mano; recibir una orden de compra o usar el asistente de compras no lo modifica ([compras.md](compras.md)) |
