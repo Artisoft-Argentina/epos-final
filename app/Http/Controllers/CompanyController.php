@@ -5,11 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\PointOfSale;
 use App\Models\Setting;
 use App\Models\Warehouse;
-use App\Services\Afip\CertificateService;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use RuntimeException;
 
 class CompanyController extends Controller
 {
@@ -24,7 +21,7 @@ class CompanyController extends Controller
         ]);
     }
 
-    public function store(Request $request, CertificateService $certificates)
+    public function store(Request $request)
     {
         $validated = $request->validate([
             'tax_id' => 'nullable|integer',
@@ -44,8 +41,6 @@ class CompanyController extends Controller
             'commercial_address' => 'nullable|string|max:255',
             'tagline' => 'nullable|string|max:255',
             'logo' => 'nullable|image|max:2048',
-            'cert_file' => 'nullable|required_with:key_file|file|max:64',
-            'key_file' => 'nullable|required_with:cert_file|file|max:64',
             'default_ecommerce_warehouse_id' => 'nullable|exists:warehouses,id',
             'default_ecommerce_point_of_sale_id' => 'nullable|exists:points_of_sale,id',
             'shop_primary_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
@@ -56,18 +51,10 @@ class CompanyController extends Controller
             'shop_accent_color.regex' => 'El color tiene que ser un código como #0B7D6E.',
         ]);
 
-        $data = collect($validated)->except(['logo', 'cert_file', 'key_file'])->all();
+        $data = collect($validated)->except('logo')->all();
 
         if ($request->hasFile('logo')) {
             $data['logo'] = $request->file('logo')->store('logos', 'public');
-        }
-
-        if ($request->hasFile('cert_file')) {
-            try {
-                $certificates->installPair($request->file('cert_file')->get(), $request->file('key_file')->get());
-            } catch (RuntimeException $e) {
-                throw ValidationException::withMessages(['cert_file' => $e->getMessage()]);
-            }
         }
 
         $empresa = Setting::first();
