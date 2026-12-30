@@ -12,6 +12,7 @@ cada uno hoy.
 | Ambiente | Rama | Tag de imagen | Workflow | Config |
 |---|---|---|---|---|
 | **dev** | `dev` | `:dev` | `deploy-dev.yml` | `deployment-config.dev.json` |
+| **dev2** | `dev2` | `:dev2` | `deploy-dev2.yml` | `deployment-config.dev2.json` |
 | **qa** | `qa` | `:qa` | `deploy-qa.yml` | `deployment-config.qa.json` |
 | **prod** | `main` | `:prod` (+ `:sha-<commit>`) | `deploy-prod.yml` | `deployment-config.prod.json` |
 
@@ -36,6 +37,10 @@ completo, con las fechas/commits de cada cambio, en [prod.md](prod.md).
 ```
 feature/xxx ──PR──► dev ──PR──► qa ──PR──► main
 ```
+
+**Dos ramas de integración.** `dev` despliega solo en el servidor de velto.ar y queda para el equipo que lo usa. El trabajo
+de Franco entra por PR a `dev2`, que despliega solo en `dev2.epos.ar`: un merge a `dev2` no toca el servidor de velto.ar
+ni al revés. Cuando el equipo quiera el trabajo de `dev2`, se abre un PR `dev2` → `dev`.
 - Ramas `dev`, `qa`, `main` **protegidas** (PR obligatorio, sin push directo).
 - El push a cada rama **dispara su deploy** automáticamente.
 - **prod** además exige **aprobación manual** (GitHub Environment `production` con *required reviewers*;
@@ -54,6 +59,7 @@ feature/xxx ──PR──► dev ──PR──► qa ──PR──► main
 | Workflow | Dispara con | Qué hace |
 |---|---|---|
 | `deploy-dev.yml` | push a `dev` | build+push `:dev` → un job por servidor de `deployment-config.dev.json` |
+| `deploy-dev2.yml` | push a `dev2` | build+push `:dev2` → despliega solo en el servidor `dev2` (`dev2.epos.ar`) |
 | `deploy-qa.yml` | push a `qa` | ídem con `:qa` y `deployment-config.qa.json` |
 | `deploy-prod.yml` | push a `main` | build+push `:prod`+`:sha` → **aprobación** → un job por servidor de `deployment-config.prod.json` |
 | `lint.yml`, `tests.yml`, `e2e.yml` | push y PR a `dev`, `qa` y `main` | **Calidad**: estilo, tests y casos de prueba. **No condicionan los deploys de arriba**: cada deploy corre solo al empujar a su rama. Ver [../desarrollo/calidad-y-ci.md](../desarrollo/calidad-y-ci.md) |
@@ -116,9 +122,9 @@ están ahí — ver [prod.md](prod.md) para el historial completo).
   el mismo shell, así que un `export` en `beforeHooks` afecta al compose. Hoy están vacíos en los tres
   archivos (ver aviso arriba).
 - `environment`: Environment de GitHub del que salen los secretos de ese servidor. Vacío → el del ambiente (`dev`).
-  Hoy solo `deploy-dev.yml` lo lee; `dev2` usa `new-dev`.
+  Lo leen `deploy-dev.yml` y `deploy-dev2.yml`; `dev2` usa `new-dev`.
 - `keySecret`: nombre del secreto del Environment con la clave privada de ese servidor. Vacío → `VPS_SSH_KEY`.
-  Hoy solo `deploy-dev.yml` lo lee. El servidor `dev2` (`189.73.133.206`, servidor de pruebas extra) usa `VPS2_SSH_KEY`;
+  Lo leen `deploy-dev.yml` y `deploy-dev2.yml`. El servidor `dev2` (`189.73.133.206`, servidor de pruebas extra) usa `VPS2_SSH_KEY`;
   su clave pública está instalada para el usuario `deploy` de ese VPS.
 - Sin `keySecret`, la clave es `VPS_SSH_KEY` del ambiente → su pública tiene que estar en ese VPS.
 

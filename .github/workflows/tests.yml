@@ -4,11 +4,13 @@ on:
   push:
     branches:
       - dev
+      - dev2
       - qa
       - main
   pull_request:
     branches:
       - dev
+      - dev2
       - qa
       - main
 
