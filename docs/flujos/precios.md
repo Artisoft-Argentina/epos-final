@@ -120,4 +120,5 @@ Si se elimina, es **borrado lógico** (también sus precios): se conserva todo y
 | **El historial de precios no se consulta en ningún lado** | `price_history` se escribe en cada cambio, pero ninguna pantalla ni reporte lo lee |
 | **Sin reporte de márgenes** | La pantalla de la lista muestra el margen de cada artículo (`(precio − costo) / costo`), pero no hay un reporte aparte ni una alerta cuando un precio manual queda bajo el costo |
 | **Porcentaje sin límite** | La lista acepta cualquier número en `percentage`, incluso negativo |
+| **Las listas no se pueden activar ni desactivar** | La tabla `price_lists` tiene el campo `active`, pero el formulario de listas no lo acepta, así que desde la pantalla todas las listas quedan activas. Si algún día se agrega ese interruptor, hay que completar los precios que falten al activar una lista: hoy una lista inactiva no recibe los precios de los artículos nuevos, y al activarla seguirían sin precio hasta apretar «Recalcular» |
 | **Las compras no actualizan el costo** | El costo del artículo se cambia a mano; recibir una orden de compra o usar el asistente de compras no lo modifica ([compras.md](compras.md)) |
