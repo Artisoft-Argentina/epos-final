@@ -35,6 +35,15 @@ it('ADM-27 resume lo vendido este mes sin las canceladas, lo por cobrar y las en
         ->where('seller.pending_deliveries', Delivery::query()->pending()->whereHas('sale', fn ($q) => $q->notCancelled())->count()));
 });
 
+it('ADM-27 cuenta las ventas del último día del mes', function () {
+    $this->travelTo(now()->setDate(2026, 12, 31)->setTime(12, 0));
+    $this->createSale($this->seller, $this->customer, $this->product, 1, ['payment_amount' => 1500]);
+
+    $this->get(route('user.dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('seller.sold_this_month', 1500)
+        ->where('seller.sales_this_month', 1));
+});
+
 it('ADM-27 no suma las ventas de otro vendedor ni las de otro mes', function () {
     $other = User::factory()->create(['point_of_sale_id' => $this->seller->point_of_sale_id])->assignRole('vendedor');
     $this->createSale($other, $this->customer, $this->product, 3, ['payment_amount' => 0]);
