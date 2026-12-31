@@ -49,6 +49,15 @@ it('ADM-27 no suma las ventas de otro vendedor ni las de otro mes', function () 
         ->has('seller.latest', 2));
 });
 
+it('ADM-27 cuenta lo vendido el último día del mes', function () {
+    $this->travelTo(now()->setDate(2027, 1, 31)->setTime(12, 0));
+    $this->createSale($this->seller, $this->customer, $this->product, 1, ['payment_amount' => 1500]);
+
+    $this->get(route('user.dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('seller.sold_this_month', 1500)
+        ->where('seller.sales_this_month', 1));
+});
+
 it('ADM-28 lista las 5 últimas ventas, con la cancelada marcada, y solo las propias', function () {
     $other = User::factory()->create(['point_of_sale_id' => $this->seller->point_of_sale_id])->assignRole('vendedor');
     $this->createSale($other, $this->customer, $this->product);
