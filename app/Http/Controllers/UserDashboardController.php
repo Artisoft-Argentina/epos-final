@@ -98,7 +98,8 @@ class UserDashboardController extends Controller
     {
         $own = fn () => Sale::query()->visibleTo($user)->where('sales.user_id', $user->id);
 
-        $monthSales = $own()->notCancelled()->whereBetween('sales.date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()]);
+        $monthSales = $own()->notCancelled()->whereDate('sales.date', '>=', now()->startOfMonth()->toDateString())
+            ->whereDate('sales.date', '<=', now()->endOfMonth()->toDateString());
 
         $toCollect = $own()->whereIn('sales.payment_status', PaymentStatus::owingCases())->with('payments')->get()
             ->sum(fn (Sale $sale) => (float) $sale->total - (float) $sale->payments->sum('amount'));
