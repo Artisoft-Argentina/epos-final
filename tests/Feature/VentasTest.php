@@ -501,6 +501,7 @@ it('VEN-8.2 no deja operar una venta ajena', function (string $method, string $r
     'editar' => ['PUT', 'sales.update', ['surcharge' => 100]],
     'cancelar' => ['PATCH', 'sales.cancel'],
     'bajar el PDF' => ['GET', 'sales.pdf'],
+    'bajar el recibo' => ['GET', 'sales.receipt'],
     'abrir el cobro' => ['GET', 'payments.create'],
     'cobrar' => ['POST', 'payments.store', ['amount' => 100, 'payment_method' => 'efectivo', 'payment_date' => '2026-12-18']],
     'eliminar un pago' => ['DELETE', 'payments.destroy'],

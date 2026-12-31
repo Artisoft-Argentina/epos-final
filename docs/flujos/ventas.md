@@ -31,7 +31,8 @@ Cada ruta lleva su permiso `can:` (`ventas.*`, `presupuestos.*`, `pagos.*`, `ent
 | Cancelar | `PATCH /sales/{sale}/cancel` | `SaleController@cancel` |
 | Registrar / eliminar pago | `GET/POST /sales/{sale}/payments`, `DELETE /payments/{payment}` | `PaymentController` |
 | Entregas | `GET /deliveries`, `GET/POST /sales/{sale}/deliveries`, `POST /deliveries/{delivery}/mark-delivered`, `…/cancel`, `PATCH …/warehouse`, `DELETE` | `DeliveryController` |
-| PDF de la factura | `GET /sales/{sale}/pdf` | `SalePdfController` |
+| PDF de la factura | `GET /sales/{sale}/pdf` | `SalePdfController@generate` |
+| Recibo de la venta | `GET /sales/{sale}/receipt` | `SalePdfController@receipt` |
 | Presupuestos | `/quotes`, `POST /quotes/{quote}/convert-to-sale` | `QuoteController` |
 
 ## Conceptos
@@ -233,6 +234,25 @@ Un presupuesto es una cotización: **no toca stock, pagos ni entregas** (`PRE-1.
 
 `GET /sales/{sale}/pdf` genera el PDF con DomPDF (datos de la empresa y del cliente, artículos, totales, CAE).
 **Solo existe si la venta tiene CAE**; si no, vuelve con un error.
+
+## Flujo 8: Recibo de la venta
+
+`GET /sales/{sale}/receipt` (permiso `ventas.recibo`, admin y vendedor) genera con DomPDF un comprobante **no
+fiscal** en A4: lo que se llevó el cliente. Es independiente de la factura de ARCA y no la reemplaza
+(`VEN-9.*`).
+
+- **Se puede pedir siempre, con o sin CAE**, salvo en una venta cancelada, que vuelve con un error
+  (`VEN-9.10`). El vendedor solo pide los de sus ventas (`VEN-8.2`); el cliente no tiene acceso (`VEN-9.11`).
+- **Contenido:** datos de la empresa de `Setting` (nombre de fantasía o razón social, CUIT, condición IVA,
+  domicilio, teléfono, email) y su logo si lo cargó; número vigente de la venta (`letra-PV-número`), fecha y
+  vendedor; cliente; artículos con cantidad, precio, descuento y subtotal; subtotal, recargo, descuento y total.
+- **Pagos:** lista los pagos vigentes (fecha, medio, importe) y muestra *Pagado* y *Saldo* con `total_paid` y
+  `pending_balance`, los mismos que el detalle (`VEN-9.4`). Una venta saldada lleva el sello PAGADA y una sin
+  pagos omite la sección (`VEN-9.5`).
+- **Pie:** "Documento no válido como factura" y la fecha y hora de emisión. Si la venta tiene CAE, cita
+  "Factura electrónica N° … · CAE …" (`VEN-9.8`, `VEN-9.9`). El recibo no tiene numeración propia.
+- **Se genera al pedirlo:** muestra los pagos de ese momento; un PDF ya descargado no se actualiza.
+- El papel es parámetro del controlador (hoy A4 vertical), para sumar media hoja sin otra plantilla.
 
 ## Reglas que deben cumplirse siempre
 

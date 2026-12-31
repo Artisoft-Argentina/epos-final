@@ -9,7 +9,7 @@ import AppLayout from '@/layouts/app-layout';
 import { isCancelled, paymentStatusMeta } from '@/lib/payment-status';
 import { formatVoucher } from '@/lib/sale-number';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Ban, CheckCircle, DollarSign, FileMinus, Package, Trash2, XCircle } from 'lucide-react';
+import { ArrowLeft, Ban, CheckCircle, DollarSign, FileMinus, Package, Receipt, Trash2, XCircle } from 'lucide-react';
 
 interface Warehouse {
     id: string;
@@ -129,6 +129,14 @@ export default function Show({ factura, warehouses }: Props) {
                                 Volver
                             </Button>
                         </Link>
+                        {can('ventas.recibo') && !cancelada && (
+                            <a href={route('sales.receipt', factura.id)} target="_blank" rel="noreferrer">
+                                <Button variant="outline">
+                                    <Receipt className="mr-2 h-4 w-4" />
+                                    Recibo
+                                </Button>
+                            </a>
+                        )}
                         {can('entregas.create') && showDeliveryButton && (
                             <Link href={route('deliveries.create', factura.id)}>
                                 <Button variant="outline">

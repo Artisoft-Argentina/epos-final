@@ -365,3 +365,17 @@ it('VEN-7.5 cierra el diálogo de confirmación cuando el servidor rechaza la ve
 
     expect(Sale::query()->count())->toBe(0);
 });
+
+// 9. Recibo de la venta
+
+it('VEN-9.14 ofrece el recibo en el detalle y en la lista solo de una venta vigente', function () {
+    $open = $this->createSale($this->seller, $this->customer, $this->product, 1, ['auto_delivery' => false]);
+    $cancelled = $this->createSale($this->seller, $this->customer, $this->product, 1, ['auto_delivery' => false]);
+    app(SaleService::class)->cancel($cancelled);
+
+    $list = visit('/sales')->assertSee('Cancelada')->assertPresent('[aria-label="Recibo"]');
+    expect($list->script('document.querySelectorAll(\'a[href$="/receipt"]\').length'))->toBe(1);
+
+    visit("/sales/{$open->id}")->assertPresent('[href$="/receipt"]');
+    visit("/sales/{$cancelled->id}")->assertNotPresent('[href$="/receipt"]');
+});
